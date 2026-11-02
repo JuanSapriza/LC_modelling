@@ -13,8 +13,8 @@
 
 - Run commands from the repository root; this is a source-tree project, not an installable package. Dependencies: `python -m pip install -r requirements.txt`; source syntax requires Python 3.10+.
 - `run_experiment.py` is the working driver; `example_experiment.py` is the full-pipeline example. Running or importing either executes simulations and plotting at top level; reduce resolutions/duration and disable plotting for focused checks instead of running the full baseline by default.
-- No automated test suite or lint/typecheck configuration is present. `adc/definitions/test_adc.py` is an ADC factory, not a test suite.
-- Core syntax check: `python -m compileall -q adc model signals tools run_experiment.py example_experiment.py`. Whole-repo compilation fails on IPython `%` magics in `figures/slope_range.py` and `figures/use_cases.py`; execute those as interactive cells.
+- Focused characterization tests: `MPLBACKEND=Agg python -m unittest discover -s tests -v`. `adc/definitions/test_adc.py` is an ADC factory, not a test suite; no lint/typecheck configuration is present.
+- Core syntax check: `python -m compileall -q adc model signals tools run_characterization.py run_experiment.py example_experiment.py tests`. Whole-repo compilation fails on IPython `%` magics in `figures/slope_range.py` and `figures/use_cases.py`; execute those as interactive cells.
 - Fast headless ADC smoke check (no saved artifacts; not a statistical-model test):
 
 ```sh
@@ -35,3 +35,10 @@ MPLBACKEND=Agg python -c "from adc.definitions.test_adc import make_adc; from si
 - Cache keys include signal data/time/params and loader/generator provenance, but not model implementation code. Use `force=True` to verify algorithm changes. Empirical entries are keyed only by empirical parameters within each signal entry, so force recomputation after changing metric settings too.
 - Load stored signals with `signals.loader.load_signal()` from `signals/data/`; it accepts local `Timeseries` and portable dictionary pickles. `.gitignore` explicitly allows data-directory contents despite ignoring most pickles: input data are not disposable caches.
 - Figure scripts have separate caches under `figures/outputs/` and PDFs under `figures/figs/`; orchestration's `force=True` does not invalidate them. Inspect the script's cache signature/version and `FORCE_RECOMPUTE` control.
+
+## Paper-style matrix workflow
+
+- `run_characterization.py` creates four mock ADC bundles via `model/matrices.py`; its guarded execution is safe to import for settings. Bundles live in `runs/characterizations/`, separate from legacy W caches because interval-duration conditioning and NaN validity semantics differ. Do not feed them into legacy interpolation without an explicit adapter.
+- Store uniform bin centers only, never edges. `P` is 2D average power, not a power histogram. `report` is explanatory text; DC width is undefined for LC even if events occur. Cancellation is an explicitly labeled local circuit-law estimate, not proof of an exact no-crossing boundary.
+- Offset-injection discharge now uses `lvl_discharge_V_s * dt_s`. Recompute old affected histories; their cache keys do not encode this implementation change.
+- Power is explicitly behavioral: amplitude-dependent idle power plus actual crossing/conversion energy; reversal cost is zero. Mock power/model parameters are not calibrated Table II results.

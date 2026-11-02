@@ -16,6 +16,7 @@ Edit the configuration, signal definitions, `EXPERIMENTS`, and execution control
 ```text
 run_experiment.py
 example_experiment.py
+run_characterization.py
 adc/
   adc.py
   definitions/
@@ -118,3 +119,66 @@ Selecting a lower order avoids computing higher-order signal histograms and tran
 W-only drift uses the global characterized mean width as reconstruction step and averages
 `sign(V') * (w_global_mean - w_state_mean)` over characterized `(V,V')` states. It therefore
 reports drift per crossing, but not drift per second because W alone contains no signal event rate.
+
+## Matrix characterization (D1, W1, P1)
+
+```sh
+python run_characterization.py
+MPLBACKEND=Agg python -m unittest discover -s tests -v
+```
+
+`run_characterization.py` has editable `#In[]:` cells for uniform amplitude/derivative centers, full-scale endpoints, DC amplitudes, numerical frequency, repetitions, and plotting. It creates four **mock** converters: DAC LC, offset-injection LC, S/H LC, and a fixed-rate reference. Their parameters are illustrative, not matched/calibrated Table II results. The driver plots W1 and P1 only; D1 is not computed or plotted.
+
+The driver runs width and power characterization separately. Set their amplitude centers independently with `AMPLITUDE_BINS_V` and `POWER_AMPLITUDE_BINS_V`; neither is derived from the other's length or range. Both use the same `DERIVATIVE_BINS_V_S` ramp slopes. The current defaults give W1 a 128×128 amplitude/derivative grid (plus 127 width-histogram bins), and P1 a 13×128 grid. Power is measured directly on its own amplitude grid, not downsampled from W1 or interpolated for plotting. Both amplitude arrays must contain at least two uniformly spaced centers. `run_characterizations()` returns `results[adc_name]["width"]` and `results[adc_name]["power"]`, each a separate `CharacterizationBundle`.
+
+With `PLOT_RESULTS=True`, each ADC is saved and plotted before the next ADC starts. On an interactive graphical Matplotlib backend, the driver pauses at `plt.show(block=True)`: close the figure to continue, or interrupt the run to stop and edit settings. Completed caches remain available. Inline notebook and headless backends do not provide this blocking graphical pause. Set `ADC_FACTORIES=[make_dac]` to iterate on just the DAC ADC.
+
+The DAC mock uses a 40 µs comparator time constant and 20 µs loop delay to track signed ramps through ±200 V/s. The 250 kHz numerical frequency resolves the shortest delay with five timesteps. The FR mock has about 0.2 LSB peak static quantizer DNL, comparable to the DAC's 0.2 LSB peak step DNL; its DAC mismatch setting is 0.4 LSB because midpoint thresholds average adjacent DAC steps. These are different interval definitions, not identical transfer functions.
+
+Ramps cover 0.03–0.97 V while plotted amplitude centers cover 0.15–0.85 V. These guard bands reduce first/last-incomplete-interval gaps without extrapolating widths. Genuine no-complete-interval states near S/H leakage cancellation remain unsupported; `bundle.report` records them.
+
+Each converter supports:
+
+```python
+import numpy as np
+from adc.definitions.mock_offinj_adc import make_adc
+
+adc = make_adc()
+bundle = adc.characterize(
+    amplitude_bins_V=np.linspace(0.15, 0.85, 8),
+    derivative_bins_V_s=np.linspace(-80, 80, 9),
+    simulation_frequency_Hz=50_000,
+    runs_n=2,
+    full_scale_V=[0.1, 0.9],
+    dc_values_V=np.linspace(0.1, 0.9, 5),  # None: use amplitude centers
+    dc_max_duration_s=0.08,
+)
+```
+
+- `adc.characterize_widths(...)` and `adc.characterize_power(...)` run only the requested characterization. `adc.characterize(...)` shares sweeps for both matrices.
+- Stored axes are uniform bin centers, with at least two centers per axis; edges are derived, never persisted. Explicit `width_bins_V` or automatic `width_bins_n` controls width resolution. DC stimulus amplitudes and idle-power interpolation knots need not be uniformly spaced.
+- `bundle.W` has shape `(V, V', w)` and is **interval-duration weighted**, not an event-count histogram. Intervals contribute to amplitude bins by their overlap. Repeated runs use independent, reproducible noise seeds without changing the physical DAC mismatch realization.
+- `bundle.P` has shape `(V, V')`: **average power only**, with `P_idle(V)` plus energy per actual crossing (LC), and `Ed=0`. FR uses the clock-phase average `E_conversion * f_sample` so a short cell dwell does not invent a slope dependency from clock phase. Set `PowerParameters.idle_amplitudes_V`, `idle_power_W`, and the crossing/conversion energies; the mock factories demonstrate this. These are behavioral power estimates, not measured supply currents.
+- Each DC hold attempts at least two post-initialization events, subject to `dc_max_duration_s`. A non-leaking LC model can time out without any crossings. DC power is still measured and linearly interpolated onto amplitude centers; no extrapolation or interpolation across failed measurements is performed. Include a zero derivative center to retain DC power in P1. No separate decay dataset is stored.
+- LC width is undefined at DC because the input excursion is zero, even if leakage/noise generates events. Undefined/unmeasured width cells are `NaN`; consult `bundle.width_valid`, `bundle.power_valid`, and the explanatory `bundle.report` list. Finite observation without events is not proof of zero crossing rate.
+- `bundle.cancellation_slope_V_s` is a **local circuit-law estimate**, interpolated from DC amplitude points: zero for DAC LC, `-lvl_discharge_V_s` for offset injection, and `-V/tau` just after a held-level refresh for S/H. It is not an empirically established global no-event boundary: noise and retained analog history can move or blur it. FR cancellation is not applicable (`NaN`).
+- FR sampling frequency is separate from numerical simulation frequency. Its W describes static quantizer intervals, not input movement between clock ticks. The endpoint-spanning reconstruction convention matches the LC DAC: `LSB=(Vdd-Vss)/(2**bits-1)`, with half-width outer quantizer cells. Additive input noise affects sampled codes, not the static transfer-width definition.
+- `max_samples_per_run` caps numerical work; unsupported sweeps are reported rather than silently shortened. Reduce slope range/full scale or increase the cap deliberately for very slow ramps. Check frequency convergence before interpreting fine structure.
+
+Bundles are saved under `runs/characterizations/` as `<adc>_width_<signature>.pkl` and `<adc>_power_<signature>.pkl`, and loaded with `model.matrices.CharacterizationBundle.load(path)`. Width and power caches are independent: changing width-histogram resolution does not invalidate power, and power parameters do not invalidate width. Old combined bundles are left untouched. These versioned bundles deliberately remain separate from the legacy `model.simulation` caches: their W conditioning and missing-cell semantics differ. Use `FORCE_RECOMPUTE=True` in the driver after implementation changes; settings changes select a different cache file.
+
+**Leakage correction:** offset-injection `lvl_discharge_V_s` now means volts per second (`rate * elapsed_time`), not volts per simulation step. Recompute affected legacy histories with `force=True`; old cached results do not acquire the corrected physics automatically.
+
+### Inspecting the matrices
+
+```python
+from model.matrix_plots import plot_matrices
+
+# For the driver's separate bundles:
+fig, axes = plot_matrices(results[adc.name]["width"], results[adc.name]["power"], deviation_reference_V=0.2 * adc.dp.lsb_V, dispersion_reference_V=adc.dp.lsb_V)
+# plot_matrices(bundle) also accepts an existing combined bundle.
+```
+
+The figure contains only W1 and mean P1, with no lower-row panels or click inspector. It uses `figures/format/paper.py`, including the paper heatmap for P1; W1 keeps its custom colors. P1 uses a zero-based power scale, so measured idle-only cells between discrete crossings are not rendered as blank white; missing measurements are gray. Narrow amplitude bins can contain no crossing events even when the ramp fully traverses them: those bands are real phase-dependent event counts, not unmeasured states. No power smoothing or change to crossing-energy accounting is applied. Power cells are rendered without edges and rasterized on vector export to avoid artificial hairline gaps.
+
+W1 colors use the equally weighted mean of supported cell means: **blue = narrower, purple = no mean-width deviation, red = wider**. Increased dispersion blends the color toward white; undefined cells are gray. Purple does not mean zero total distortion. The driver shares ±0.2 LSB hue and 1 LSB dispersion scales across all four converters, making DNL visible without changing any measured PMFs. The dashed line shows the local cancellation estimate. Plotting configuration stays separate from analysis. `compute_D1` remains available separately for future dataset analysis; it pools recording durations, uses interval-midpoint amplitude and `ΔV/Δt`, and reports out-of-domain occupancy without renormalizing it away.

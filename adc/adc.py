@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 from tools.timeseries import Timeseries
 from tools.ts_params import TSP_F_HZ
 from tools.utils import timed
+from adc.characterizable import CharacterizableADC
 
 
 # ADC CIRCUIT BLOCKS
@@ -453,7 +454,7 @@ class DesignParameters:
     loop_delay_s: float         = 1e-6
 
     lvl_discharge_V_s: float    = 1e-3
-    e_l_discharge_tau_s: float  = 10,
+    e_l_discharge_tau_s: float  = 10.0
 
     dac_max_dnl: float          = 0
     dac_dnl_seed: int | None     = 0
@@ -509,11 +510,14 @@ class Components:
             if callable(reset):
                 reset()
 
-class LC_ADC:
-    def __init__( self, name="lc_unnamed", design_parameters=None, verbose=True ):
+class LC_ADC(CharacterizableADC):
+    sampling_kind = "level_crossing"
+
+    def __init__( self, name="lc_unnamed", design_parameters=None, verbose=True, power_parameters=None ):
         self.name           = name
         self.verbose        = verbose
         self.dp             = design_parameters
+        self.power_parameters = power_parameters
         self.input_signal   = None
         self.comps          = Components()
         self.reset()
@@ -586,6 +590,7 @@ class LC_ADC:
         self.eb_lvls_V      = []            # level after each event (offset injection)
         self._pending_step  = None          # (apply at t_s, +1/-1): decision travelling round the loop
         self._busy_until_s  = -np.inf       # next decision only after the previous one is applied
+        self._previous_residue_time_s = None
         self.comps.reset()
         if getattr(self, "verbose", True):
             print("----------------------------")
@@ -606,6 +611,8 @@ class LC_ADC:
 
 
     def residue_generation(self, t_s, up, dn):
+        dt_s = 0.0 if self._previous_residue_time_s is None else max(0.0, float(t_s) - self._previous_residue_time_s)
+        self._previous_residue_time_s = float(t_s)
         if t_s == 0:
             hold_V = 0
 
@@ -646,7 +653,7 @@ class LC_ADC:
                 else:
                     self._apply_step(t_s, step)
                 self._busy_until_s = t_s + self.dp.loop_delay_s
-            self.dac_out_V         -= self.comps.discharge.run(t_s)
+            self.dac_out_V         -= self.comps.discharge.run(t_s) * dt_s
             self.lvl_V              = self.dac_out_V
 
         res_V                       = self.dp.Vm_V + noisy_input - self.lvl_V
@@ -655,6 +662,18 @@ class LC_ADC:
         self.ress_V.append(res_V)
 
         return res_V
+
+    def local_level_velocity_V_s(self, held_voltage_V):
+        """Instantaneous motion just after initialization/update, not a history model."""
+        voltage = np.asarray(held_voltage_V, dtype=float)
+        if self.dp.res_gen_type == RES_GEN_TYPE.OFFSET_INJ:
+            return np.full_like(voltage, -self.dp.lvl_discharge_V_s)
+        if self.dp.res_gen_type == RES_GEN_TYPE.RETURN_TO_VM:
+            tau = float(self.dp.e_l_discharge_tau_s)
+            if tau <= 0:
+                raise ValueError("S/H retention time must be positive; use np.inf for no decay")
+            return -voltage / tau
+        return np.zeros_like(voltage)
 
     def _apply_step(self, t_s, step):
         """Offset injection: move the level by one LSB and record one event per step."""
