@@ -39,7 +39,7 @@ MAX_RUN_TIME_S = 300
 
 SIMULATION_FS_PER_SLOPE = 2000.0
 
-FORCE_RECOMPUTE = True
+FORCE_RECOMPUTE = False
 SHOW_FIGURE = True
 
 CACHE_FILE = ROOT / "outputs" / "slope_range_figure_characterization.pkl"
