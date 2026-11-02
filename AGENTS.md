@@ -12,9 +12,9 @@
 ## Execution and verification
 
 - Run commands from the repository root; this is a source-tree project, not an installable package. Dependencies: `python -m pip install -r requirements.txt`; source syntax requires Python 3.10+.
-- The current driver is `example_experiment.py`, not the missing `run_experiment.py` named in README. Running or importing it executes simulations and plotting at top level; reduce resolutions/duration and disable plotting for focused checks instead of running the full baseline by default.
+- `run_experiment.py` is the working driver; `example_experiment.py` is the full-pipeline example. Running or importing either executes simulations and plotting at top level; reduce resolutions/duration and disable plotting for focused checks instead of running the full baseline by default.
 - No automated test suite or lint/typecheck configuration is present. `adc/definitions/test_adc.py` is an ADC factory, not a test suite.
-- Core syntax check: `python -m compileall -q adc model signals tools example_experiment.py`. Whole-repo compilation fails on IPython `%` magics in `figures/slope_range.py` and `figures/use_cases.py`; execute those as interactive cells.
+- Core syntax check: `python -m compileall -q adc model signals tools run_experiment.py example_experiment.py`. Whole-repo compilation fails on IPython `%` magics in `figures/slope_range.py` and `figures/use_cases.py`; execute those as interactive cells.
 - Fast headless ADC smoke check (no saved artifacts; not a statistical-model test):
 
 ```sh
