@@ -68,14 +68,26 @@ class FR_ADC(CharacterizableADC):
         return code
 
     def run(self, tf_s=None, fs_Hz=None, progress=False):
+        """Run the conversion clock; progress accepts a bool or a (completed_steps, total_steps) callback."""
         if self.input_signal is None:
             raise ValueError("Load an input signal before running")
         if fs_Hz is not None and fs_Hz < self.dp.sampling_frequency_Hz:
             raise ValueError("Numerical simulation frequency must resolve the conversion clock")
         stop = float(self.input_signal.time[-1]) if tf_s is None else min(float(tf_s), float(self.input_signal.time[-1]))
         start = float(self.input_signal.time[0])
-        for t_s in start + np.arange(int(np.floor((stop - start) * self.dp.sampling_frequency_Hz)) + 1) / self.dp.sampling_frequency_Hz:
+        times = start + np.arange(int(np.floor((stop - start) * self.dp.sampling_frequency_Hz)) + 1) / self.dp.sampling_frequency_Hz
+        progress_step = max(1, len(times) // 100)
+        if callable(progress):
+            progress(0, len(times))
+        for completed, t_s in enumerate(times, start=1):
             self.sample(t_s, float(np.interp(t_s, self.input_signal.time, self.input_signal.data)))
+            if callable(progress):
+                if completed % progress_step == 0 or completed == len(times):
+                    progress(completed, len(times))
+            elif progress:
+                print(f"\r{100 * completed / len(times):1.2f} %", end="", flush=True)
+        if progress and not callable(progress):
+            print("")
         self.clean_up()
 
     def clean_up(self):

@@ -72,7 +72,7 @@ def _resolve_output_file(name, data_dir=None):
     return path
 
 
-def _load_raw(path):
+def _load_raw(path, source_sampling_frequency_Hz=None, source_array_index=0):
     with Path(path).open("rb") as f:
         obj = pickle.load(f)
     if isinstance(obj, Timeseries):
@@ -88,10 +88,20 @@ def _load_raw(path):
         series = Timeseries(obj.get("name", Path(path).stem), data=obj["data"], time=obj["time"], f_Hz=fs)
         series.params.update(obj.get("params", {}))
         return series
+    if isinstance(obj, (tuple, list)) and source_sampling_frequency_Hz is not None:
+        fs = float(source_sampling_frequency_Hz)
+        if not np.isfinite(fs) or fs <= 0:
+            raise ValueError("source_sampling_frequency_Hz must be finite and positive")
+        if int(source_array_index) != source_array_index or not 0 <= source_array_index < len(obj):
+            raise ValueError("source_array_index must select one stored array")
+        data = np.asarray(obj[int(source_array_index)], dtype=float)
+        if data.ndim != 1 or len(data) < 2 or not np.all(np.isfinite(data)):
+            raise ValueError("Selected source array must contain at least two finite scalar samples")
+        return Timeseries(Path(path).stem, data=data, time=np.arange(len(data), dtype=float) / fs, f_Hz=fs)
     raise TypeError(f"{path} does not contain a Timeseries-compatible pickle")
 
 
-def load_signal(name, start_s=None, end_s=None, sampling_frequency_Hz=None, offset_V=None, amplitude_Vpp=None, scale=1.0, interpolation="linear", output_name=None, data_dir=None):
+def load_signal(name, start_s=None, end_s=None, sampling_frequency_Hz=None, offset_V=None, amplitude_Vpp=None, scale=1.0, interpolation="linear", output_name=None, data_dir=None, source_sampling_frequency_Hz=None, source_array_index=0):
     """Load a stored Timeseries pickle and return a transformed copy.
 
     ``start_s``/``end_s`` crop relative to the stored signal time axis.
@@ -99,10 +109,12 @@ def load_signal(name, start_s=None, end_s=None, sampling_frequency_Hz=None, offs
     ``scale`` multiplies the signal around its midpoint.
     ``amplitude_Vpp`` optionally forces an exact peak-to-peak amplitude.
     ``offset_V`` optionally sets the midpoint of the signal to that voltage.
+    Legacy tuples of sample arrays require an explicit ``source_sampling_frequency_Hz``;
+    ``source_array_index`` selects the recording, not a timestamp array.
     """
     path = _resolve_file(name, data_dir=data_dir)
     source_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
-    series = _load_raw(path)
+    series = _load_raw(path, source_sampling_frequency_Hz=source_sampling_frequency_Hz, source_array_index=source_array_index)
 
     time = np.asarray(series.time, dtype=float)
     data = np.asarray(series.data, dtype=float)
@@ -179,6 +191,8 @@ def load_signal(name, start_s=None, end_s=None, sampling_frequency_Hz=None, offs
             "interpolation": interpolation,
         },
     }
+    if source_sampling_frequency_Hz is not None:
+        out.params[SIGNAL_SOURCE_KEY]["parameters"].update({"source_sampling_frequency_Hz": float(source_sampling_frequency_Hz), "source_array_index": int(source_array_index)})
     out.params[TSP_LENGTH_S] = float(new_t[-1] - new_t[0]) if len(new_t) > 1 else 0.0
     return out
 

@@ -715,6 +715,7 @@ class LC_ADC(CharacterizableADC):
 
     @timed("LC_ADC.run")
     def run(self, tf_s = None, fs_Hz=None, progress=True):
+        """Run the circuit; progress accepts a bool or a (completed_steps, total_steps) callback."""
         tf_s            = self.input_signal.time[-1] if tf_s == None or tf_s >= self.input_signal.time[-1] else tf_s
         tf_n            = int(tf_s*self.input_signal.params[TSP_F_HZ])
         fs_Hz           = self.input_signal.params[TSP_F_HZ] if fs_Hz == None or fs_Hz < self.input_signal.params[TSP_F_HZ] else fs_Hz
@@ -730,12 +731,18 @@ class LC_ADC(CharacterizableADC):
             print(f"▶️ Running simulation until {tf_s:1.2f} seconds ({samples} samples @ {fs_Hz/1e6:1.2f}Msps)")
 
         self.up, self.dn = 0,0
-        for t_s in self.sim_input_signal.time:
+        progress_step = max(1, samples // 100)
+        if callable(progress):
+            progress(0, samples)
+        for completed, t_s in enumerate(self.sim_input_signal.time, start=1):
             res_V                   = self.residue_generation(t_s, self.up, self.dn)
             self.up, self.dn        = self.comparison(t_s, res_V)
-            if progress:
+            if callable(progress):
+                if completed % progress_step == 0 or completed == samples:
+                    progress(completed, samples)
+            elif progress:
                 print(f"\r{100*t_s/tf_s:1.2f} %", end='')
-        if progress:
+        if progress and not callable(progress):
             print("")
 
 

@@ -120,6 +120,21 @@ W-only drift uses the global characterized mean width as reconstruction step and
 `sign(V') * (w_global_mean - w_state_mean)` over characterized `(V,V')` states. It therefore
 reports drift per crossing, but not drift per second because W alone contains no signal event rate.
 
+## Signal reconstruction grid
+
+```sh
+python run_reconstruction.py
+```
+
+`run_reconstruction.py` is an import-safe, editable `#In[]:` experiment. It runs the four mock ADCs as **rows**, and stored ECG, stored GSR, and a generated sine as **columns**. Every panel overlays the same conditioned raw ADC input (black) and the reconstructed digital output (red, zero-order hold). It requires no characterization caches. Edit the signal crop/duration, input peak-to-peak amplitude/offset, numerical frequency, and ADC factories in this file; ADC design parameters still come from their existing definitions.
+
+- `gsr.pkl` contains two sample arrays without timing metadata. The script selects the first array and uses an **assumed 200 Hz source rate**, supplied by the user; edit `GSR_SOURCE_FREQUENCY_HZ` if corrected provenance becomes available. `load_signal(..., source_sampling_frequency_Hz=..., source_array_index=...)` supports this legacy format without modifying the stored data or guessing timestamps.
+- Biological extracts are independently scaled to the configured voltage range (default 0.15–0.85 V). “Raw ADC input” means this conditioned input, not the unscaled recording. No additional smoothing/filtering is performed; numerical upsampling uses linear interpolation. The same input is used for every ADC.
+- LC reconstruction accumulates emitted UP/DOWN events using nominal LSB steps, including direction reversals; S/H uses its nominal comparator level distance. FR reconstructs nominal voltages from sampled codes. The script does not plot internal analog held levels, infer crossing voltages from the raw signal, fit gain/offset, or compensate latency. A short initial DC hold settles reset transients; the LC decoder is initialized once to the quantized first input. Drift, leakage, missed events, and overload remain visible, including excursions outside the input voltage range.
+- `PLOT_AFTER_EACH_ADC=True` previews the completed rows before starting the next ADC. Close the graphical plot to continue or interrupt to stop; inline/headless backends cannot provide a blocking graphical pause. Set `PLOT_AFTER_EACH_ADC=False` for only the final grid, or `PLOT_RESULTS=False` for headless execution.
+- `PROGRESS=True` updates one terminal line during each simulation: ADC/signal names, overall and per-ADC percentages, active-signal percentage, completed/total steps, and simulated time (including the initial hold). Updates are throttled to roughly 1% of the active simulation. Each ADC ends with one summary line, before plotting. `PROGRESS=False` keeps only those summaries. Overall progress weights signals by simulated duration within each ADC.
+- The grid is saved to `figures/figs/adc_signal_reconstructions.pdf`; with intermediate previews, each completed row updates the PDF before displaying it. `run_reconstructions()` returns the inputs and lightweight reconstructed `Timeseries` objects, not large ADC circuit histories. Long extracts are bounded by `MAX_SAMPLES_PER_RUN`.
+
 ## Matrix characterization (D1, W1, P1)
 
 ```sh
