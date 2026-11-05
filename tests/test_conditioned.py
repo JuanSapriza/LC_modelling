@@ -356,6 +356,33 @@ class ConditionedTests(unittest.TestCase):
         np.testing.assert_allclose(duration, [1, 2, 1, 1])
         np.testing.assert_allclose(directional_means(widths, signs, np.ones(len(widths))), [.25, .15], atol=1e-7)
 
+    def test_zero_input_excursion_intervals_are_retained_in_width_statistics(self):
+        signal = Timeseries("partly flat", time=[0,1,2,3], data=[.5,.5,.6,.6])
+        widths, directions, intervals = measure_width_intervals(signal, [0,1,2,3], [1,1,1,-1])
+        np.testing.assert_allclose(widths, [0,.1,0], atol=1e-7)
+        np.testing.assert_array_equal(directions, [1,1,-1])
+        np.testing.assert_array_equal(intervals, [1,1,1])
+        self.assertAlmostEqual(distribution_mean(widths, np.ones(3)), .1 / 3, places=7)
+
+    def test_real_SH_flat_input_conversions_have_valid_zero_input_widths(self):
+        signal = Timeseries("flat", time=[0,.03], data=[.5,.5], f_Hz=100000)
+        observation = reconstruct_adc(make_sh(), signal, simulation_frequency_Hz=100000, return_observation=True)
+        self.assertGreater(len(observation.event_times_s), 1)
+        widths, directions, intervals = measure_width_intervals(observation.input_signal, observation.event_times_s, observation.event_directions)
+        self.assertEqual(len(widths), len(observation.event_times_s) - 1)
+        np.testing.assert_array_equal(widths, np.zeros(len(widths)))
+        np.testing.assert_array_equal(directions, observation.event_directions[1:])
+        np.testing.assert_array_equal(intervals, np.diff(observation.event_times_s))
+
+    def test_zero_input_excursion_does_not_relax_event_validation(self):
+        signal = Timeseries("flat", time=[0,1], data=[.5,.5])
+        for times, directions in [([.1,.1],[1,1]), ([.2,.1],[1,1]), ([.1,np.nan],[1,1]), ([.1,.2],[1,0]), ([.1,.2],[1]), ([-.1,.2],[1,1]), ([.1,1.1],[1,1])]:
+            with self.subTest(times=times, directions=directions), self.assertRaises(ValueError):
+                measure_width_intervals(signal, times, directions)
+        for times, directions in [([],[]), ([.1],[1])]:
+            result = measure_width_intervals(signal, times, directions)
+            self.assertTrue(all(len(values) == 0 for values in result))
+
     def test_D1_slope_asymmetry_is_time_probability_not_crossing_probability(self):
         D = uniform_D1([.25, .75], [-2, 0, 2])
         D.D1[:] = [[.1, .2, .1], [.05, .2, .25]]
@@ -516,6 +543,11 @@ class ConditionedTests(unittest.TestCase):
             row = rows[0]
             self.assertEqual(float(row["predicted"]), 3)
             self.assertEqual(float(row["unweighted"]), 4)
+            self.assertAlmostEqual(float(row["reference"]), .2)
+            self.assertEqual(row["reference_label"], "TD σ(P)")
+            self.assertEqual(row["reference_error_unit"], "% of TD σ")
+            self.assertAlmostEqual(float(row["reference_error"]), 5)
+            self.assertAlmostEqual(float(row["uniform_reference_error"]), 10)
             sigma_row = next(row for row in rows if row["metric"] == "sigma_power_W")
             self.assertEqual(float(sigma_row["predicted"]), .5)
             self.assertFalse(any("peak" in row["metric"] or "minimum_power" in row["metric"] or "maximum_state_power" in row["metric"] for row in rows))
@@ -526,7 +558,7 @@ class ConditionedTests(unittest.TestCase):
         # Inspect without importing: this deliberately flat experiment executes its cells at top level.
         text = Path("run_conditioned_comparison.py").read_text()
         ast.parse(text)
-        for expression in ["adc     = dac_adc.make_adc()", "compute_D1(signal,", "get_weighted_characterization(D1[name], W1, P1, variant=WIDTH_VARIANT)", "extract_power_metrics(P1C)", "extract_width_metrics(W1C)", "measure_directional_rates(observation.event_directions, duration_s)", "np.geomspace(", "max_samples=MAX_SAMPLES_PER_RUN"]:
+        for expression in ["adc     = ", ".make_adc()", "compute_D1(signal,", "get_weighted_characterization(D1[name], W1, P1, variant=WIDTH_VARIANT)", "extract_power_metrics(P1C)", "extract_width_metrics(W1C)", "measure_directional_rates(observation.event_directions, duration_s)", "np.geomspace(", "max_samples=MAX_SAMPLES_PER_RUN"]:
             self.assertIn(expression, text)
         self.assertNotIn("compare_conditioned(", text)
         self.assertNotIn("ADC_FACTORY", text)
@@ -549,6 +581,7 @@ class ConditionedTests(unittest.TestCase):
         tree = ast.parse(Path("run_conditioned_comparison.py").read_text())
         with tempfile.TemporaryDirectory() as directory:
             replacements = {
+                "adc": "dac_adc.make_adc()",  # Fixed fixture ADC, independent of the user's interactive selection.
                 "ROOT": f"Path({directory!r})",
                 "AMPLITUDE_BINS_V": "np.array([.25, .5, .75])",
                 "POWER_AMPLITUDE_BINS_V": "np.array([.25, .5, .75])",

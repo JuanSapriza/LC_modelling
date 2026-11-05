@@ -7,6 +7,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 import adc.definitions.mock_dac_adc as dac_adc
+import adc.definitions.mock_offinj_adc as offinj_adc
+import adc.definitions.mock_sh_adc as sh_adc
 from signals.loader import load_signal
 from signals.generator import generate_sine
 from model.matrix_io import get_characterizations
@@ -28,7 +30,7 @@ print(f"Cell 0 — imports: {(perf_counter() - _cell_started_s) / 60:.1f} min", 
 _cell_started_s = perf_counter()
 SIGNAL_VPP_V                        = 0.70
 SIGNAL_OFFSET_V                     = 0.50
-ECG_AMPLITUDE_VPP                    = 0.50
+ECG_AMPLITUDE_VPP                   = 0.50
 ECG_START_S, ECG_DURATION_S         = 0.0, 1.2
 GSR_START_S, GSR_DURATION_S         = 0.0, 2.0
 GSR_SOURCE_FREQUENCY_HZ             = 200.0  # User estimate; first stored array.
@@ -64,7 +66,7 @@ print(f"Cell 1 — settings: {(perf_counter() - _cell_started_s) / 60:.1f} min",
 #In[]:
 # 2. Load ECG and GSR, and generate the sine. Same input voltages for all stages.
 _cell_started_s = perf_counter()
-adc     = dac_adc.make_adc()
+adc     = sh_adc.make_adc()
 ecg     = load_signal("ecg", start_s=ECG_START_S, end_s=ECG_START_S + ECG_DURATION_S, amplitude_Vpp=ECG_AMPLITUDE_VPP, offset_V=SIGNAL_OFFSET_V, output_name="ECG")
 gsr     = load_signal("gsr", start_s=GSR_START_S, end_s=GSR_START_S + GSR_DURATION_S, amplitude_Vpp=SIGNAL_VPP_V, offset_V=SIGNAL_OFFSET_V, source_sampling_frequency_Hz=GSR_SOURCE_FREQUENCY_HZ, source_array_index=0, output_name="GSR")
 sine    = generate_sine(frequency_Hz=SINE_FREQUENCY_HZ, duration_s=SINE_DURATION_S, sampling_frequency_Hz=10_000.0, amplitude_V=SIGNAL_VPP_V / 2, offset_V=SIGNAL_OFFSET_V, name="Sine")
@@ -241,6 +243,10 @@ for name, observation in observations.items():
     zero_bin_time  = float(D1[name]["width"].D1[:, DERIVATIVE_BINS_V_S == 0].sum())
     coverage       = matrix_coverage[name]
     notes = []
+    zero_width_intervals = int(np.count_nonzero(widths == 0))
+    if zero_width_intervals:
+        notes.append(f"Retained {zero_width_intervals} zero-input-excursion intervals among {len(widths)} complete event intervals. Flat-input conversions can arise from holding-level decay/noise; no events were filtered or widths replaced by an epsilon.")
+        print(f"{adc.name} / {name}: retained {zero_width_intervals} zero-input-excursion intervals (no event filtering)", flush=True)
     notes.append(f"Width model uses {W1C.supported_time:.3%} of recording time. Zero-slope bin: {zero_bin_time:.3%}; other unmeasured states are skipped, not renormalized.")
     notes.append(f"W1{WIDTH_VARIANT} uses count-normalized width PMFs. W1C = D1*C1*W1; F1C = D1*C1*F1. R1 = globally normalized F1/fₓ; R1C = normalized D1*C1*R1 after marginalization. C1 is reciprocal mean raw interval. No time-conditioned widths are reported.")
     notes.append("T-domain F1 gives each complete interval one vote; R1 uses Δt/ΣΔt. Boundary partial intervals are not invented; all direction-change intervals remain included. Model R1 moments have frequency-bin quantization error. The internal count rate is used only for the existing drift calculation, not an extra displayed metric.")

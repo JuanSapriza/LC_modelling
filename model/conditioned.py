@@ -6,7 +6,7 @@ D1 weighting and model metric extraction live in model/weighting.py.
 from dataclasses import dataclass, field
 import numpy as np
 from tools.timeseries import Timeseries
-from model.distributions import normalized_error, three_sigma_reference
+from model.distributions import normalized_error
 
 
 METRICS = [
@@ -35,19 +35,34 @@ METRICS = [
 
 
 def metric_reference(metric, measured, reconstruction_step_V):
-    """Explicit error denominators. Drift references preserve physical dimensions."""
+    """Use TD spread for power/activity; keep physical width/drift references."""
     if metric in ("average_power_W", "median_power_W", "sigma_power_W"):
-        return measured.get(metric, np.nan)
+        return measured.get("sigma_power_W", np.nan)
     if metric.endswith("event_rate_Hz") or metric == "average_crossing_rate_Hz":
-        return three_sigma_reference(measured.get("mean_event_rate_Hz", np.nan), measured.get("sigma_event_rate_Hz", np.nan))
+        return measured.get("sigma_event_rate_Hz", np.nan)
     if metric.endswith("crossing_frequency_Hz"):
-        return three_sigma_reference(measured.get("mean_crossing_frequency_Hz", np.nan), measured.get("sigma_crossing_frequency_Hz", np.nan))
+        return measured.get("sigma_crossing_frequency_Hz", np.nan)
     width = measured.get("average_level_width_V", np.nan)
     if metric in ("crossing_drift", "drift_rate_levels_s"):
         return width / reconstruction_step_V if reconstruction_step_V > 0 else np.nan
     if metric == "normalized_width_asymmetry":
         return np.nan  # The paired display compares its absolute Δw, not this ratio again.
     return width
+
+
+def metric_reference_label(metric):
+    """Name the actual denominator, including nominal-level conversions for drift."""
+    if metric in ("average_power_W", "median_power_W", "sigma_power_W"):
+        return "TD σ(P)"
+    if metric.endswith("event_rate_Hz") or metric == "average_crossing_rate_Hz":
+        return "TD σ(r)"
+    if metric.endswith("crossing_frequency_Hz"):
+        return "TD σ(fₓ)"
+    if metric in ("crossing_drift", "drift_rate_levels_s"):
+        return "TD μ(w) / nominal decoder step"
+    if metric == "normalized_width_asymmetry":
+        return "N/A (absolute Δw is compared instead)"
+    return "TD μ(w)"
 
 
 @dataclass
@@ -97,19 +112,28 @@ class ConditionedComparison:
             reference = metric_reference(key, self.empirical, self.metadata.get("reconstruction_step_V", np.nan))
             error = normalized_error(model, measured, reference)
             uniform_error = normalized_error(self.unweighted.get(key, np.nan), measured, reference)
-            error_unit = "%w/s" if key in ("drift_rate_levels_s", "drift_rate_V_s") else "%w/crossing" if key == "crossing_drift" else "%"
-            rows.append({"metric": key, "label": label, "unit": unit, "scale": scale, "unweighted": self.unweighted.get(key, np.nan), "predicted": model, "time_domain": measured, "difference": difference, "relative_difference": relative, "reference": reference, "reference_error": error, "uniform_reference_error": uniform_error, "reference_error_unit": error_unit})
+            reference_label = metric_reference_label(key)
+            error_unit = "%w/s" if key in ("drift_rate_levels_s", "drift_rate_V_s") else "%w/crossing" if key == "crossing_drift" else "% of TD σ" if reference_label.startswith("TD σ") else "% of TD μ(w)"
+            rows.append({"metric": key, "label": label, "unit": unit, "scale": scale, "unweighted": self.unweighted.get(key, np.nan), "predicted": model, "time_domain": measured, "difference": difference, "relative_difference": relative, "reference": reference, "reference_label": reference_label, "reference_error": error, "uniform_reference_error": uniform_error, "reference_error_unit": error_unit})
         return rows
 
 
 def measure_width_intervals(input_signal, event_times_s, event_directions):
-    """Every complete conversion interval, including direction changes. No event filter."""
-    events, directions = np.asarray(event_times_s), np.asarray(event_directions)
-    if directions.shape != events.shape or np.any(np.diff(events) <= 0):
-        raise ValueError("Widths require aligned signed directions and strictly increasing crossings")
-    excursion = np.diff(np.interp(events, input_signal.time, input_signal.data))
-    if np.any(np.abs(excursion) == 0):
-        raise ValueError("Zero-width conversion interval: inspect ADC same-level recrossing behavior; do not filter it out")
+    """Absolute input excursion for EVERY complete event interval, including zero.
+
+    A holding/leaky/noisy ADC can convert while the applied input stays constant.
+    Equal input values do not prove an invalid output-level recrossing. Keep the
+    interval, its ending event's direction and its duration; never filter or pad it.
+    """
+    events, directions = np.asarray(event_times_s, dtype=float), np.asarray(event_directions)
+    if events.ndim != 1 or directions.shape != events.shape or not np.all(np.isfinite(events)) or np.any(np.diff(events) <= 0) or not np.all(np.isin(directions, [-1, 1])):
+        raise ValueError("Widths require finite strictly increasing crossings and aligned signed ±1 directions")
+    time, values = np.asarray(input_signal.time, dtype=float), np.asarray(input_signal.data, dtype=float)
+    if time.ndim != 1 or len(time) < 2 or values.shape != time.shape or not np.all(np.isfinite(time)) or not np.all(np.isfinite(values)) or np.any(np.diff(time) <= 0):
+        raise ValueError("Widths require matching finite input arrays with strictly increasing timestamps")
+    if np.any((events < time[0]) | (events > time[-1])):
+        raise ValueError("Crossing times must lie within the input signal; interpolation must not clamp out-of-range events")
+    excursion = np.diff(np.interp(events, time, values))
     return np.abs(excursion), directions[1:], np.diff(events)
 
 

@@ -159,8 +159,10 @@ class CountCharacterizationTests(unittest.TestCase):
         np.testing.assert_allclose(measure_crossing_frequencies([0, .001, .003]), [1000, 500])
         with self.assertRaises(ValueError):
             measure_crossing_frequencies([0, 0])
-        with self.assertRaisesRegex(ValueError, "Zero-width"):
-            measure_width_intervals(Timeseries("flat", time=[0, 1], data=[.5, .5]), [.1, .2], [1, -1])
+        widths, directions, durations = measure_width_intervals(Timeseries("flat", time=[0, 1], data=[.5, .5]), [.1, .2], [1, -1])
+        np.testing.assert_array_equal(widths, [0])
+        np.testing.assert_array_equal(directions, [-1])
+        np.testing.assert_allclose(durations, [.1])
 
     def test_native_DAC_does_not_emit_at_opposite_same_level_recrossings(self):
         for factory in [ideal_adc, make_dac]:
