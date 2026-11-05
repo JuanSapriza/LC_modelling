@@ -1,0 +1,1513 @@
+{
+  "DAC LC": {
+    "ECG": {
+      "rate_kind": "crossing",
+      "power_window_s": 0.1,
+      "coverage": {
+        "width_domain": 1.0,
+        "width_supported_time": 0.9749580595527868,
+        "moving_time": 0.9984382499101583,
+        "power_domain": 1.0,
+        "power_supported_time": 1.0,
+        "numerical_tolerance": 1e-08
+      },
+      "report": [
+        "Measured width statistics use complete same-direction, nonzero-excursion intervals; reversals are excluded from widths but retained in total event rate, energy and reconstructed drift.",
+        "Occupied moving states lack W1 support or lie outside its domain: global width/rate/drift predictions are unavailable; supported contributions remain in arrays.",
+        "0.156% actual DC occupancy: |V'|/w cannot predict leakage/noise events there. Width statistics describe moving intervals only; global rate/drift are unavailable.",
+        "C1 uses characterized slope centers; near-zero slope binning, reversals and ADC history can bias first-order rate/drift predictions. Drift assumes event direction equals input-slope direction.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "Power extrema use complete sliding windows at numerical input timestamps (plus the last complete window), with event windows (start,end]; average power uses total energy/record duration, not an average of overlapping windows."
+      ],
+      "predicted": {
+        "average_power_W": 2.139684425542259e-06,
+        "peak_power_window_W": 2.5589031137631012e-06,
+        "minimum_power_window_W": 2.042797109537266e-06,
+        "average_crossing_rate_Hz": null,
+        "drift_rate_V_s": null,
+        "drift_per_crossing_V": null,
+        "average_level_width_V": null,
+        "sigma_level_width_V": null,
+        "positive_level_width_V": null,
+        "negative_level_width_V": null,
+        "directional_width_difference_V": null,
+        "positive_rate_Hz": 932.1266415396535,
+        "negative_rate_Hz": 842.089402054424
+      },
+      "time_domain": {
+        "average_power_W": 1.3245498454235292e-06,
+        "peak_power_window_W": 1.6783140458258293e-06,
+        "minimum_power_window_W": 1.202967328324294e-06,
+        "average_crossing_rate_Hz": 131.66692303336575,
+        "drift_rate_V_s": 0.2554706367079893,
+        "drift_per_crossing_V": 0.0019402795388728758,
+        "average_level_width_V": 0.003919692684526313,
+        "sigma_level_width_V": 0.0006298474552238033,
+        "positive_level_width_V": 0.003926142643798481,
+        "negative_level_width_V": 0.0038999844756391314,
+        "directional_width_difference_V": 2.615816815934981e-05
+      },
+      "metadata": {
+        "analysis_version": 1,
+        "implementation": {
+          "model/conditioned.py": "7466f69c09e750d14163e1643815565e08da1f7fc1c13ec95d1728627bbb4699",
+          "model/matrices.py": "5df138904fecd57df43da094f270877559f5b34a19856047fa8212f475cbf854",
+          "run_reconstruction.py": "591d29324f031fc6e113c755d2eda843d06aa5e2764dd51ddd65340b0c6e8ee9",
+          "adc/adc.py": "bcac7ffe42fb2af0f933567a9608c398c28755d1fb7a8ac83ea2b6b85a841f93",
+          "adc/fixed_rate.py": "138061e4b05f497d8f33eb168d029a687440bca01a0359e3237e166f7d64b7e1",
+          "adc/power.py": "f9919a7895fe32fa0d24c56d85831d2368d5b2f5995a99b3b2a5d5bf118b48f8",
+          "model/empirical.py": "8e019007f67fb7c0724551c65e41e5f176cb14b6da0d5d6408c3855e0eaf56f5",
+          "tools/timeseries.py": "445fb412284107704a784977d5ad5eb3ce53f8a7577a8839620c83451444c7cd"
+        },
+        "adc_id": "c2e95a6661",
+        "power": {
+          "idle_amplitudes_V": [
+            0.0,
+            1.0
+          ],
+          "idle_power_W": [
+            1e-06,
+            2e-06
+          ],
+          "crossing_energy_J": 5e-10,
+          "conversion_energy_J": 0.0,
+          "description": "Illustrative DAC LC power; not fitted to Table II"
+        },
+        "signal_id": "a0d1534e32",
+        "simulation_frequency_Hz": 250000.0,
+        "initial_hold_s": 0.002,
+        "power_window_s": 0.1,
+        "width_bundle": "51ae7106b0",
+        "power_bundle": "8515b42cb1",
+        "signal_parameters": {
+          "Frequency (Hz)": 50001.76510655432,
+          "LC-matrix signal source": {
+            "file": "ecg.pkl",
+            "file_sha256": "497778bea5943ce1f4d0240d61904004ac0966e220e400fd2c433078495b84ed",
+            "parameters": {
+              "amplitude_Vpp": 0.7,
+              "end_s": 1.2,
+              "interpolation": "linear",
+              "offset_V": 0.5,
+              "sampling_frequency_Hz": null,
+              "scale": 1.0,
+              "start_s": 0.0
+            },
+            "type": "stored"
+          },
+          "Latency history": [],
+          "Length (s)": 1.1999976375260968,
+          "Step history": []
+        },
+        "adc_parameters": {
+          "Vdd_V": 1.0,
+          "Vm_V": 0.5,
+          "Vss_V": 0.0,
+          "cmp_hyst_V": 0.0,
+          "cmp_offset_V": 0.0,
+          "cmp_tau_s": 4e-05,
+          "dac_dnl_seed": 0,
+          "dac_max_dnl": 0.2,
+          "e_l_discharge_tau_s": 10.0,
+          "emits_reversal_events": true,
+          "inj_pulse_dt_s": 1e-07,
+          "inj_scaling": 1,
+          "loop_delay_s": 2e-05,
+          "lsb_range_b": 8,
+          "lvl_discharge_V_s": 0.0,
+          "lvl_distance_lsbs": 1,
+          "lvl_offset_V": 0.0,
+          "max_noise_V": 0.0005,
+          "noise_seed": 0,
+          "noise_thermal_tau_s": 5e-05,
+          "res_gen_type": "DAC_BASED_RES"
+        },
+        "characterization_sources": {
+          "width": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_dac_adc_width_9ee832917e.pkl",
+          "power": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_dac_adc_power_c70c08f391.pkl"
+        }
+      }
+    },
+    "GSR": {
+      "rate_kind": "crossing",
+      "power_window_s": 0.1,
+      "coverage": {
+        "width_domain": 1.0,
+        "width_supported_time": 0.8952659947099164,
+        "moving_time": 0.8977659941883758,
+        "power_domain": 1.0,
+        "power_supported_time": 1.0,
+        "numerical_tolerance": 1e-08
+      },
+      "report": [
+        "Measured width statistics use complete same-direction, nonzero-excursion intervals; reversals are excluded from widths but retained in total event rate, energy and reconstructed drift.",
+        "Occupied moving states lack W1 support or lie outside its domain: global width/rate/drift predictions are unavailable; supported contributions remain in arrays.",
+        "10.223% actual DC occupancy: |V'|/w cannot predict leakage/noise events there. Width statistics describe moving intervals only; global rate/drift are unavailable.",
+        "C1 uses characterized slope centers; near-zero slope binning, reversals and ADC history can bias first-order rate/drift predictions. Drift assumes event direction equals input-slope direction.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "Power extrema use complete sliding windows at numerical input timestamps (plus the last complete window), with event windows (start,end]; average power uses total energy/record duration, not an average of overlapping windows."
+      ],
+      "predicted": {
+        "average_power_W": 2.2411881161874953e-06,
+        "peak_power_window_W": 2.5592684345849604e-06,
+        "minimum_power_window_W": 2.0501864193152905e-06,
+        "average_crossing_rate_Hz": null,
+        "drift_rate_V_s": null,
+        "drift_per_crossing_V": null,
+        "average_level_width_V": null,
+        "sigma_level_width_V": null,
+        "positive_level_width_V": null,
+        "negative_level_width_V": null,
+        "directional_width_difference_V": null,
+        "positive_rate_Hz": 812.9162760512397,
+        "negative_rate_Hz": 917.8871219114058
+      },
+      "time_domain": {
+        "average_power_W": 1.676616669286733e-06,
+        "peak_power_window_W": 2.060745570039496e-06,
+        "minimum_power_window_W": 1.3786928566737776e-06,
+        "average_crossing_rate_Hz": 744.5,
+        "drift_rate_V_s": 0.0022413432598114014,
+        "drift_per_crossing_V": 3.0105349359454688e-06,
+        "average_level_width_V": 0.0038564086568598846,
+        "sigma_level_width_V": 0.0005056624340109589,
+        "positive_level_width_V": 0.003854059417482833,
+        "negative_level_width_V": 0.0038587726945952167,
+        "directional_width_difference_V": -4.71327711238376e-06
+      },
+      "metadata": {
+        "analysis_version": 1,
+        "implementation": {
+          "model/conditioned.py": "7466f69c09e750d14163e1643815565e08da1f7fc1c13ec95d1728627bbb4699",
+          "model/matrices.py": "5df138904fecd57df43da094f270877559f5b34a19856047fa8212f475cbf854",
+          "run_reconstruction.py": "591d29324f031fc6e113c755d2eda843d06aa5e2764dd51ddd65340b0c6e8ee9",
+          "adc/adc.py": "bcac7ffe42fb2af0f933567a9608c398c28755d1fb7a8ac83ea2b6b85a841f93",
+          "adc/fixed_rate.py": "138061e4b05f497d8f33eb168d029a687440bca01a0359e3237e166f7d64b7e1",
+          "adc/power.py": "f9919a7895fe32fa0d24c56d85831d2368d5b2f5995a99b3b2a5d5bf118b48f8",
+          "model/empirical.py": "8e019007f67fb7c0724551c65e41e5f176cb14b6da0d5d6408c3855e0eaf56f5",
+          "tools/timeseries.py": "445fb412284107704a784977d5ad5eb3ce53f8a7577a8839620c83451444c7cd"
+        },
+        "adc_id": "c2e95a6661",
+        "power": {
+          "idle_amplitudes_V": [
+            0.0,
+            1.0
+          ],
+          "idle_power_W": [
+            1e-06,
+            2e-06
+          ],
+          "crossing_energy_J": 5e-10,
+          "conversion_energy_J": 0.0,
+          "description": "Illustrative DAC LC power; not fitted to Table II"
+        },
+        "signal_id": "c35e9ce9c5",
+        "simulation_frequency_Hz": 250000.0,
+        "initial_hold_s": 0.002,
+        "power_window_s": 0.1,
+        "width_bundle": "51ae7106b0",
+        "power_bundle": "8515b42cb1",
+        "signal_parameters": {
+          "Frequency (Hz)": 200.0,
+          "LC-matrix signal source": {
+            "file": "gsr.pkl",
+            "file_sha256": "9cb50ec2024260780ba3e9580a1dfffdd28af85c399214883c1101eef52301fc",
+            "parameters": {
+              "amplitude_Vpp": 0.7,
+              "end_s": 2.0,
+              "interpolation": "linear",
+              "offset_V": 0.5,
+              "sampling_frequency_Hz": null,
+              "scale": 1.0,
+              "source_array_index": 0,
+              "source_sampling_frequency_Hz": 200.0,
+              "start_s": 0.0
+            },
+            "type": "stored"
+          },
+          "Latency history": [],
+          "Length (s)": 2.0,
+          "Step history": []
+        },
+        "adc_parameters": {
+          "Vdd_V": 1.0,
+          "Vm_V": 0.5,
+          "Vss_V": 0.0,
+          "cmp_hyst_V": 0.0,
+          "cmp_offset_V": 0.0,
+          "cmp_tau_s": 4e-05,
+          "dac_dnl_seed": 0,
+          "dac_max_dnl": 0.2,
+          "e_l_discharge_tau_s": 10.0,
+          "emits_reversal_events": true,
+          "inj_pulse_dt_s": 1e-07,
+          "inj_scaling": 1,
+          "loop_delay_s": 2e-05,
+          "lsb_range_b": 8,
+          "lvl_discharge_V_s": 0.0,
+          "lvl_distance_lsbs": 1,
+          "lvl_offset_V": 0.0,
+          "max_noise_V": 0.0005,
+          "noise_seed": 0,
+          "noise_thermal_tau_s": 5e-05,
+          "res_gen_type": "DAC_BASED_RES"
+        },
+        "characterization_sources": {
+          "width": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_dac_adc_width_9ee832917e.pkl",
+          "power": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_dac_adc_power_c70c08f391.pkl"
+        }
+      }
+    },
+    "Sine": {
+      "rate_kind": "crossing",
+      "power_window_s": 0.1,
+      "coverage": {
+        "width_domain": 1.0,
+        "width_supported_time": 0.9999999996833483,
+        "moving_time": 0.9999999996833503,
+        "power_domain": 1.0,
+        "power_supported_time": 1.0,
+        "numerical_tolerance": 1e-08
+      },
+      "report": [
+        "Measured width statistics use complete same-direction, nonzero-excursion intervals; reversals are excluded from widths but retained in total event rate, energy and reconstructed drift.",
+        "C1 uses characterized slope centers; near-zero slope binning, reversals and ADC history can bias first-order rate/drift predictions. Drift assumes event direction equals input-slope direction.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "Power extrema use complete sliding windows at numerical input timestamps (plus the last complete window), with event windows (start,end]; average power uses total energy/record duration, not an average of overlapping windows."
+      ],
+      "predicted": {
+        "average_power_W": 3.3108506074678193e-06,
+        "peak_power_window_W": 3.312001597122914e-06,
+        "minimum_power_window_W": 3.3098547326606725e-06,
+        "average_crossing_rate_Hz": 3625.38414730646,
+        "drift_rate_V_s": 0.001502104287965819,
+        "drift_per_crossing_V": 4.1432968947079236e-07,
+        "average_level_width_V": 0.0039172264415721384,
+        "sigma_level_width_V": 0.0004036378567479537,
+        "positive_level_width_V": 0.003916812384682317,
+        "negative_level_width_V": 0.003917640545962082,
+        "directional_width_difference_V": -8.281612797651772e-07,
+        "positive_rate_Hz": 1812.7960426440256,
+        "negative_rate_Hz": 1812.588104662434
+      },
+      "time_domain": {
+        "average_power_W": 3.2716665966154617e-06,
+        "peak_power_window_W": 3.2850000014640904e-06,
+        "minimum_power_window_W": 3.2649999992682627e-06,
+        "average_crossing_rate_Hz": 3543.3331925339226,
+        "drift_rate_V_s": -0.013070801374483054,
+        "drift_per_crossing_V": -3.6888434319482697e-06,
+        "average_level_width_V": 0.003914646790221785,
+        "sigma_level_width_V": 0.0004445731623894043,
+        "positive_level_width_V": 0.003910254793103777,
+        "negative_level_width_V": 0.003919022182435755,
+        "directional_width_difference_V": -8.767389331977918e-06
+      },
+      "metadata": {
+        "analysis_version": 1,
+        "implementation": {
+          "model/conditioned.py": "7466f69c09e750d14163e1643815565e08da1f7fc1c13ec95d1728627bbb4699",
+          "model/matrices.py": "5df138904fecd57df43da094f270877559f5b34a19856047fa8212f475cbf854",
+          "run_reconstruction.py": "591d29324f031fc6e113c755d2eda843d06aa5e2764dd51ddd65340b0c6e8ee9",
+          "adc/adc.py": "bcac7ffe42fb2af0f933567a9608c398c28755d1fb7a8ac83ea2b6b85a841f93",
+          "adc/fixed_rate.py": "138061e4b05f497d8f33eb168d029a687440bca01a0359e3237e166f7d64b7e1",
+          "adc/power.py": "f9919a7895fe32fa0d24c56d85831d2368d5b2f5995a99b3b2a5d5bf118b48f8",
+          "model/empirical.py": "8e019007f67fb7c0724551c65e41e5f176cb14b6da0d5d6408c3855e0eaf56f5",
+          "tools/timeseries.py": "445fb412284107704a784977d5ad5eb3ce53f8a7577a8839620c83451444c7cd"
+        },
+        "adc_id": "c2e95a6661",
+        "power": {
+          "idle_amplitudes_V": [
+            0.0,
+            1.0
+          ],
+          "idle_power_W": [
+            1e-06,
+            2e-06
+          ],
+          "crossing_energy_J": 5e-10,
+          "conversion_energy_J": 0.0,
+          "description": "Illustrative DAC LC power; not fitted to Table II"
+        },
+        "signal_id": "9f5fb475e2",
+        "simulation_frequency_Hz": 250000.0,
+        "initial_hold_s": 0.002,
+        "power_window_s": 0.1,
+        "width_bundle": "51ae7106b0",
+        "power_bundle": "8515b42cb1",
+        "signal_parameters": {
+          "Frequency (Hz)": 10000.0,
+          "LC-matrix signal source": {
+            "generator": "generate_sine",
+            "parameters": {
+              "amplitude_V": 0.35,
+              "duration_s": 0.3,
+              "frequency_Hz": 10.0,
+              "offset_V": 0.5,
+              "phase_deg": 0.0,
+              "sampling_frequency_Hz": 10000.0
+            },
+            "type": "generated"
+          },
+          "Latency history": [],
+          "Length (s)": 0.3001,
+          "Step history": []
+        },
+        "adc_parameters": {
+          "Vdd_V": 1.0,
+          "Vm_V": 0.5,
+          "Vss_V": 0.0,
+          "cmp_hyst_V": 0.0,
+          "cmp_offset_V": 0.0,
+          "cmp_tau_s": 4e-05,
+          "dac_dnl_seed": 0,
+          "dac_max_dnl": 0.2,
+          "e_l_discharge_tau_s": 10.0,
+          "emits_reversal_events": true,
+          "inj_pulse_dt_s": 1e-07,
+          "inj_scaling": 1,
+          "loop_delay_s": 2e-05,
+          "lsb_range_b": 8,
+          "lvl_discharge_V_s": 0.0,
+          "lvl_distance_lsbs": 1,
+          "lvl_offset_V": 0.0,
+          "max_noise_V": 0.0005,
+          "noise_seed": 0,
+          "noise_thermal_tau_s": 5e-05,
+          "res_gen_type": "DAC_BASED_RES"
+        },
+        "characterization_sources": {
+          "width": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_dac_adc_width_9ee832917e.pkl",
+          "power": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_dac_adc_power_c70c08f391.pkl"
+        }
+      }
+    }
+  },
+  "Offset-injection LC": {
+    "ECG": {
+      "rate_kind": "crossing",
+      "power_window_s": 0.1,
+      "coverage": {
+        "width_domain": 1.0,
+        "width_supported_time": 0.9984382499105247,
+        "moving_time": 0.9984382499101583,
+        "power_domain": 1.0,
+        "power_supported_time": 1.0,
+        "numerical_tolerance": 1e-08
+      },
+      "report": [
+        "9 same-direction intervals have input motion opposite to event direction: the slope-direction drift approximation does not describe these leakage/history events.",
+        "Measured width statistics use complete same-direction, nonzero-excursion intervals; reversals are excluded from widths but retained in total event rate, energy and reconstructed drift.",
+        "0.156% actual DC occupancy: |V'|/w cannot predict leakage/noise events there. Width statistics describe moving intervals only; global rate/drift are unavailable.",
+        "C1 uses characterized slope centers; near-zero slope binning, reversals and ADC history can bias first-order rate/drift predictions. Drift assumes event direction equals input-slope direction.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "Power extrema use complete sliding windows at numerical input timestamps (plus the last complete window), with event windows (start,end]; average power uses total energy/record duration, not an average of overlapping windows."
+      ],
+      "predicted": {
+        "average_power_W": 9.553390540525658e-07,
+        "peak_power_window_W": 1.2638675289922329e-06,
+        "minimum_power_window_W": 8.533504556495281e-07,
+        "average_crossing_rate_Hz": null,
+        "drift_rate_V_s": null,
+        "drift_per_crossing_V": null,
+        "average_level_width_V": 0.03735602966331222,
+        "sigma_level_width_V": 0.030782541517854447,
+        "positive_level_width_V": 0.0319826502607537,
+        "negative_level_width_V": 0.04500570061649387,
+        "directional_width_difference_V": -0.013023050355740175,
+        "positive_rate_Hz": 127.94377956506773,
+        "negative_rate_Hz": 89.87190089718582
+      },
+      "time_domain": {
+        "average_power_W": 8.407165435681104e-07,
+        "peak_power_window_W": 1.218642481742508e-06,
+        "minimum_power_window_W": 7.202560815200575e-07,
+        "average_crossing_rate_Hz": 102.50019957660751,
+        "drift_rate_V_s": 1.0082656405375952,
+        "drift_per_crossing_V": 0.009836718803498803,
+        "average_level_width_V": 0.023466975419922213,
+        "sigma_level_width_V": 0.026579948309815277,
+        "positive_level_width_V": 0.021652766700946922,
+        "negative_level_width_V": 0.02601458766358964,
+        "directional_width_difference_V": -0.004361820962642718
+      },
+      "metadata": {
+        "analysis_version": 1,
+        "implementation": {
+          "model/conditioned.py": "7466f69c09e750d14163e1643815565e08da1f7fc1c13ec95d1728627bbb4699",
+          "model/matrices.py": "5df138904fecd57df43da094f270877559f5b34a19856047fa8212f475cbf854",
+          "run_reconstruction.py": "591d29324f031fc6e113c755d2eda843d06aa5e2764dd51ddd65340b0c6e8ee9",
+          "adc/adc.py": "bcac7ffe42fb2af0f933567a9608c398c28755d1fb7a8ac83ea2b6b85a841f93",
+          "adc/fixed_rate.py": "138061e4b05f497d8f33eb168d029a687440bca01a0359e3237e166f7d64b7e1",
+          "adc/power.py": "f9919a7895fe32fa0d24c56d85831d2368d5b2f5995a99b3b2a5d5bf118b48f8",
+          "model/empirical.py": "8e019007f67fb7c0724551c65e41e5f176cb14b6da0d5d6408c3855e0eaf56f5",
+          "tools/timeseries.py": "445fb412284107704a784977d5ad5eb3ce53f8a7577a8839620c83451444c7cd"
+        },
+        "adc_id": "e8a388df75",
+        "power": {
+          "idle_amplitudes_V": [
+            0.0,
+            1.0
+          ],
+          "idle_power_W": [
+            5e-07,
+            1.5e-06
+          ],
+          "crossing_energy_J": 8e-10,
+          "conversion_energy_J": 0.0,
+          "description": "Illustrative offset-injection LC power; not fitted to Table II"
+        },
+        "signal_id": "a0d1534e32",
+        "simulation_frequency_Hz": 250000.0,
+        "initial_hold_s": 0.002,
+        "power_window_s": 0.1,
+        "width_bundle": "b6bc908f45",
+        "power_bundle": "e5e11712cb",
+        "signal_parameters": {
+          "Frequency (Hz)": 50001.76510655432,
+          "LC-matrix signal source": {
+            "file": "ecg.pkl",
+            "file_sha256": "497778bea5943ce1f4d0240d61904004ac0966e220e400fd2c433078495b84ed",
+            "parameters": {
+              "amplitude_Vpp": 0.7,
+              "end_s": 1.2,
+              "interpolation": "linear",
+              "offset_V": 0.5,
+              "sampling_frequency_Hz": null,
+              "scale": 1.0,
+              "start_s": 0.0
+            },
+            "type": "stored"
+          },
+          "Latency history": [],
+          "Length (s)": 1.1999976375260968,
+          "Step history": []
+        },
+        "adc_parameters": {
+          "Vdd_V": 1.0,
+          "Vm_V": 0.5,
+          "Vss_V": 0.0,
+          "cmp_hyst_V": 0.0,
+          "cmp_offset_V": 0.0,
+          "cmp_tau_s": 0.0001,
+          "dac_dnl_seed": 0,
+          "dac_max_dnl": 0,
+          "e_l_discharge_tau_s": 10.0,
+          "emits_reversal_events": true,
+          "inj_pulse_dt_s": 1e-07,
+          "inj_scaling": 1,
+          "loop_delay_s": 0.0001,
+          "lsb_range_b": 5,
+          "lvl_discharge_V_s": 1.0,
+          "lvl_distance_lsbs": 1,
+          "lvl_offset_V": 0.0,
+          "max_noise_V": 0.0005,
+          "noise_seed": 0,
+          "noise_thermal_tau_s": 5e-05,
+          "res_gen_type": "OFFSET_INJ"
+        },
+        "characterization_sources": {
+          "width": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_offinj_adc_width_4389684ad9.pkl",
+          "power": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_offinj_adc_power_df90b1c758.pkl"
+        }
+      }
+    },
+    "GSR": {
+      "rate_kind": "crossing",
+      "power_window_s": 0.1,
+      "coverage": {
+        "width_domain": 1.0,
+        "width_supported_time": 0.8977659941883758,
+        "moving_time": 0.8977659941883758,
+        "power_domain": 1.0,
+        "power_supported_time": 1.0,
+        "numerical_tolerance": 1e-08
+      },
+      "report": [
+        "5 same-direction intervals have input motion opposite to event direction: the slope-direction drift approximation does not describe these leakage/history events.",
+        "Measured width statistics use complete same-direction, nonzero-excursion intervals; reversals are excluded from widths but retained in total event rate, energy and reconstructed drift.",
+        "10.223% actual DC occupancy: |V'|/w cannot predict leakage/noise events there. Width statistics describe moving intervals only; global rate/drift are unavailable.",
+        "C1 uses characterized slope centers; near-zero slope binning, reversals and ADC history can bias first-order rate/drift predictions. Drift assumes event direction equals input-slope direction.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "Power extrema use complete sliding windows at numerical input timestamps (plus the last complete window), with event windows (start,end]; average power uses total energy/record duration, not an average of overlapping windows."
+      ],
+      "predicted": {
+        "average_power_W": 1.0162844438690936e-06,
+        "peak_power_window_W": 1.467627122373205e-06,
+        "minimum_power_window_W": 8.604966717846525e-07,
+        "average_crossing_rate_Hz": null,
+        "drift_rate_V_s": null,
+        "drift_per_crossing_V": null,
+        "average_level_width_V": 0.03809868362133308,
+        "sigma_level_width_V": 0.03146873075681797,
+        "positive_level_width_V": 0.031684970376318504,
+        "negative_level_width_V": 0.04707871696307712,
+        "directional_width_difference_V": -0.015393746586758614,
+        "positive_rate_Hz": 106.41247811685668,
+        "negative_rate_Hz": 76.00184702658999
+      },
+      "time_domain": {
+        "average_power_W": 8.943666692872734e-07,
+        "peak_power_window_W": 1.4131568625818296e-06,
+        "minimum_power_window_W": 7.827230443617702e-07,
+        "average_crossing_rate_Hz": 112.5,
+        "drift_rate_V_s": 1.0124879777431488,
+        "drift_per_crossing_V": 0.008999893135494656,
+        "average_level_width_V": 0.013639647394988188,
+        "sigma_level_width_V": 0.024308434064092724,
+        "positive_level_width_V": 0.013594576229269687,
+        "negative_level_width_V": 0.013728088927718828,
+        "directional_width_difference_V": -0.0001335126984491411
+      },
+      "metadata": {
+        "analysis_version": 1,
+        "implementation": {
+          "model/conditioned.py": "7466f69c09e750d14163e1643815565e08da1f7fc1c13ec95d1728627bbb4699",
+          "model/matrices.py": "5df138904fecd57df43da094f270877559f5b34a19856047fa8212f475cbf854",
+          "run_reconstruction.py": "591d29324f031fc6e113c755d2eda843d06aa5e2764dd51ddd65340b0c6e8ee9",
+          "adc/adc.py": "bcac7ffe42fb2af0f933567a9608c398c28755d1fb7a8ac83ea2b6b85a841f93",
+          "adc/fixed_rate.py": "138061e4b05f497d8f33eb168d029a687440bca01a0359e3237e166f7d64b7e1",
+          "adc/power.py": "f9919a7895fe32fa0d24c56d85831d2368d5b2f5995a99b3b2a5d5bf118b48f8",
+          "model/empirical.py": "8e019007f67fb7c0724551c65e41e5f176cb14b6da0d5d6408c3855e0eaf56f5",
+          "tools/timeseries.py": "445fb412284107704a784977d5ad5eb3ce53f8a7577a8839620c83451444c7cd"
+        },
+        "adc_id": "e8a388df75",
+        "power": {
+          "idle_amplitudes_V": [
+            0.0,
+            1.0
+          ],
+          "idle_power_W": [
+            5e-07,
+            1.5e-06
+          ],
+          "crossing_energy_J": 8e-10,
+          "conversion_energy_J": 0.0,
+          "description": "Illustrative offset-injection LC power; not fitted to Table II"
+        },
+        "signal_id": "c35e9ce9c5",
+        "simulation_frequency_Hz": 250000.0,
+        "initial_hold_s": 0.002,
+        "power_window_s": 0.1,
+        "width_bundle": "b6bc908f45",
+        "power_bundle": "e5e11712cb",
+        "signal_parameters": {
+          "Frequency (Hz)": 200.0,
+          "LC-matrix signal source": {
+            "file": "gsr.pkl",
+            "file_sha256": "9cb50ec2024260780ba3e9580a1dfffdd28af85c399214883c1101eef52301fc",
+            "parameters": {
+              "amplitude_Vpp": 0.7,
+              "end_s": 2.0,
+              "interpolation": "linear",
+              "offset_V": 0.5,
+              "sampling_frequency_Hz": null,
+              "scale": 1.0,
+              "source_array_index": 0,
+              "source_sampling_frequency_Hz": 200.0,
+              "start_s": 0.0
+            },
+            "type": "stored"
+          },
+          "Latency history": [],
+          "Length (s)": 2.0,
+          "Step history": []
+        },
+        "adc_parameters": {
+          "Vdd_V": 1.0,
+          "Vm_V": 0.5,
+          "Vss_V": 0.0,
+          "cmp_hyst_V": 0.0,
+          "cmp_offset_V": 0.0,
+          "cmp_tau_s": 0.0001,
+          "dac_dnl_seed": 0,
+          "dac_max_dnl": 0,
+          "e_l_discharge_tau_s": 10.0,
+          "emits_reversal_events": true,
+          "inj_pulse_dt_s": 1e-07,
+          "inj_scaling": 1,
+          "loop_delay_s": 0.0001,
+          "lsb_range_b": 5,
+          "lvl_discharge_V_s": 1.0,
+          "lvl_distance_lsbs": 1,
+          "lvl_offset_V": 0.0,
+          "max_noise_V": 0.0005,
+          "noise_seed": 0,
+          "noise_thermal_tau_s": 5e-05,
+          "res_gen_type": "OFFSET_INJ"
+        },
+        "characterization_sources": {
+          "width": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_offinj_adc_width_4389684ad9.pkl",
+          "power": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_offinj_adc_power_df90b1c758.pkl"
+        }
+      }
+    },
+    "Sine": {
+      "rate_kind": "crossing",
+      "power_window_s": 0.1,
+      "coverage": {
+        "width_domain": 1.0,
+        "width_supported_time": 0.9999999996833483,
+        "moving_time": 0.9999999996833503,
+        "power_domain": 1.0,
+        "power_supported_time": 1.0,
+        "numerical_tolerance": 1e-08
+      },
+      "report": [
+        "Measured width statistics use complete same-direction, nonzero-excursion intervals; reversals are excluded from widths but retained in total event rate, energy and reconstructed drift.",
+        "C1 uses characterized slope centers; near-zero slope binning, reversals and ADC history can bias first-order rate/drift predictions. Drift assumes event direction equals input-slope direction.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "Power extrema use complete sliding windows at numerical input timestamps (plus the last complete window), with event windows (start,end]; average power uses total energy/record duration, not an average of overlapping windows."
+      ],
+      "predicted": {
+        "average_power_W": 1.3526909248494187e-06,
+        "peak_power_window_W": 1.352967285508948e-06,
+        "minimum_power_window_W": 1.3524694991654435e-06,
+        "average_crossing_rate_Hz": 412.34874118762923,
+        "drift_rate_V_s": 0.6361792722392547,
+        "drift_per_crossing_V": 0.0015428185142677007,
+        "average_level_width_V": 0.034440388011814746,
+        "sigma_level_width_V": 0.03059869948304449,
+        "positive_level_width_V": 0.032868409793326704,
+        "negative_level_width_V": 0.03617010730999654,
+        "directional_width_difference_V": -0.003301697516669838,
+        "positive_rate_Hz": 216.02450606456807,
+        "negative_rate_Hz": 196.3242351230611
+      },
+      "time_domain": {
+        "average_power_W": 1.3413333201184562e-06,
+        "peak_power_window_W": 1.3680000006338374e-06,
+        "minimum_power_window_W": 1.32000000049474e-06,
+        "average_crossing_rate_Hz": 426.6666497124573,
+        "drift_rate_V_s": 0.8602161860380099,
+        "drift_per_crossing_V": 0.002016131766140461,
+        "average_level_width_V": 0.03042347175030669,
+        "sigma_level_width_V": 0.030517147064955473,
+        "positive_level_width_V": 0.028556814417243004,
+        "negative_level_width_V": 0.0325193677032203,
+        "directional_width_difference_V": -0.003962553285977298
+      },
+      "metadata": {
+        "analysis_version": 1,
+        "implementation": {
+          "model/conditioned.py": "7466f69c09e750d14163e1643815565e08da1f7fc1c13ec95d1728627bbb4699",
+          "model/matrices.py": "5df138904fecd57df43da094f270877559f5b34a19856047fa8212f475cbf854",
+          "run_reconstruction.py": "591d29324f031fc6e113c755d2eda843d06aa5e2764dd51ddd65340b0c6e8ee9",
+          "adc/adc.py": "bcac7ffe42fb2af0f933567a9608c398c28755d1fb7a8ac83ea2b6b85a841f93",
+          "adc/fixed_rate.py": "138061e4b05f497d8f33eb168d029a687440bca01a0359e3237e166f7d64b7e1",
+          "adc/power.py": "f9919a7895fe32fa0d24c56d85831d2368d5b2f5995a99b3b2a5d5bf118b48f8",
+          "model/empirical.py": "8e019007f67fb7c0724551c65e41e5f176cb14b6da0d5d6408c3855e0eaf56f5",
+          "tools/timeseries.py": "445fb412284107704a784977d5ad5eb3ce53f8a7577a8839620c83451444c7cd"
+        },
+        "adc_id": "e8a388df75",
+        "power": {
+          "idle_amplitudes_V": [
+            0.0,
+            1.0
+          ],
+          "idle_power_W": [
+            5e-07,
+            1.5e-06
+          ],
+          "crossing_energy_J": 8e-10,
+          "conversion_energy_J": 0.0,
+          "description": "Illustrative offset-injection LC power; not fitted to Table II"
+        },
+        "signal_id": "9f5fb475e2",
+        "simulation_frequency_Hz": 250000.0,
+        "initial_hold_s": 0.002,
+        "power_window_s": 0.1,
+        "width_bundle": "b6bc908f45",
+        "power_bundle": "e5e11712cb",
+        "signal_parameters": {
+          "Frequency (Hz)": 10000.0,
+          "LC-matrix signal source": {
+            "generator": "generate_sine",
+            "parameters": {
+              "amplitude_V": 0.35,
+              "duration_s": 0.3,
+              "frequency_Hz": 10.0,
+              "offset_V": 0.5,
+              "phase_deg": 0.0,
+              "sampling_frequency_Hz": 10000.0
+            },
+            "type": "generated"
+          },
+          "Latency history": [],
+          "Length (s)": 0.3001,
+          "Step history": []
+        },
+        "adc_parameters": {
+          "Vdd_V": 1.0,
+          "Vm_V": 0.5,
+          "Vss_V": 0.0,
+          "cmp_hyst_V": 0.0,
+          "cmp_offset_V": 0.0,
+          "cmp_tau_s": 0.0001,
+          "dac_dnl_seed": 0,
+          "dac_max_dnl": 0,
+          "e_l_discharge_tau_s": 10.0,
+          "emits_reversal_events": true,
+          "inj_pulse_dt_s": 1e-07,
+          "inj_scaling": 1,
+          "loop_delay_s": 0.0001,
+          "lsb_range_b": 5,
+          "lvl_discharge_V_s": 1.0,
+          "lvl_distance_lsbs": 1,
+          "lvl_offset_V": 0.0,
+          "max_noise_V": 0.0005,
+          "noise_seed": 0,
+          "noise_thermal_tau_s": 5e-05,
+          "res_gen_type": "OFFSET_INJ"
+        },
+        "characterization_sources": {
+          "width": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_offinj_adc_width_4389684ad9.pkl",
+          "power": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_offinj_adc_power_df90b1c758.pkl"
+        }
+      }
+    }
+  },
+  "S/H LC": {
+    "ECG": {
+      "rate_kind": "crossing",
+      "power_window_s": 0.1,
+      "coverage": {
+        "width_domain": 1.0,
+        "width_supported_time": 0.9973049150539586,
+        "moving_time": 0.9984382499101583,
+        "power_domain": 1.0,
+        "power_supported_time": 1.0,
+        "numerical_tolerance": 1e-08
+      },
+      "report": [
+        "34 same-direction intervals have input motion opposite to event direction: the slope-direction drift approximation does not describe these leakage/history events.",
+        "Measured width statistics use complete same-direction, nonzero-excursion intervals; reversals are excluded from widths but retained in total event rate, energy and reconstructed drift.",
+        "Occupied moving states lack W1 support or lie outside its domain: global width/rate/drift predictions are unavailable; supported contributions remain in arrays.",
+        "0.156% actual DC occupancy: |V'|/w cannot predict leakage/noise events there. Width statistics describe moving intervals only; global rate/drift are unavailable.",
+        "C1 uses characterized slope centers; near-zero slope binning, reversals and ADC history can bias first-order rate/drift predictions. Drift assumes event direction equals input-slope direction.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "Power extrema use complete sliding windows at numerical input timestamps (plus the last complete window), with event windows (start,end]; average power uses total energy/record duration, not an average of overlapping windows."
+      ],
+      "predicted": {
+        "average_power_W": 1.0444087948722157e-06,
+        "peak_power_window_W": 1.19524448591293e-06,
+        "minimum_power_window_W": 1.0006066320818601e-06,
+        "average_crossing_rate_Hz": null,
+        "drift_rate_V_s": null,
+        "drift_per_crossing_V": null,
+        "average_level_width_V": null,
+        "sigma_level_width_V": null,
+        "positive_level_width_V": null,
+        "negative_level_width_V": null,
+        "directional_width_difference_V": null,
+        "positive_rate_Hz": 144.98503446773304,
+        "negative_rate_Hz": 74.73275924195818
+      },
+      "time_domain": {
+        "average_power_W": 9.704866840176766e-07,
+        "peak_power_window_W": 1.1437024890338879e-06,
+        "minimum_power_window_W": 9.111919574469936e-07,
+        "average_crossing_rate_Hz": 111.66688409158867,
+        "drift_rate_V_s": 2.3254725415768043,
+        "drift_per_crossing_V": 0.02082508668970706,
+        "average_level_width_V": 0.02242589900343437,
+        "sigma_level_width_V": 0.020254586131024647,
+        "positive_level_width_V": 0.02069034551580747,
+        "negative_level_width_V": 0.024697896296327765,
+        "directional_width_difference_V": -0.004007550780520296
+      },
+      "metadata": {
+        "analysis_version": 1,
+        "implementation": {
+          "model/conditioned.py": "7466f69c09e750d14163e1643815565e08da1f7fc1c13ec95d1728627bbb4699",
+          "model/matrices.py": "5df138904fecd57df43da094f270877559f5b34a19856047fa8212f475cbf854",
+          "run_reconstruction.py": "591d29324f031fc6e113c755d2eda843d06aa5e2764dd51ddd65340b0c6e8ee9",
+          "adc/adc.py": "bcac7ffe42fb2af0f933567a9608c398c28755d1fb7a8ac83ea2b6b85a841f93",
+          "adc/fixed_rate.py": "138061e4b05f497d8f33eb168d029a687440bca01a0359e3237e166f7d64b7e1",
+          "adc/power.py": "f9919a7895fe32fa0d24c56d85831d2368d5b2f5995a99b3b2a5d5bf118b48f8",
+          "model/empirical.py": "8e019007f67fb7c0724551c65e41e5f176cb14b6da0d5d6408c3855e0eaf56f5",
+          "tools/timeseries.py": "445fb412284107704a784977d5ad5eb3ce53f8a7577a8839620c83451444c7cd"
+        },
+        "adc_id": "a66dbfda2f",
+        "power": {
+          "idle_amplitudes_V": [
+            0.0,
+            1.0
+          ],
+          "idle_power_W": [
+            8e-07,
+            1.2e-06
+          ],
+          "crossing_energy_J": 6e-10,
+          "conversion_energy_J": 0.0,
+          "description": "Illustrative S/H LC power; not fitted to Table II"
+        },
+        "signal_id": "a0d1534e32",
+        "simulation_frequency_Hz": 250000.0,
+        "initial_hold_s": 0.002,
+        "power_window_s": 0.1,
+        "width_bundle": "8b60b14612",
+        "power_bundle": "e938d2e336",
+        "signal_parameters": {
+          "Frequency (Hz)": 50001.76510655432,
+          "LC-matrix signal source": {
+            "file": "ecg.pkl",
+            "file_sha256": "497778bea5943ce1f4d0240d61904004ac0966e220e400fd2c433078495b84ed",
+            "parameters": {
+              "amplitude_Vpp": 0.7,
+              "end_s": 1.2,
+              "interpolation": "linear",
+              "offset_V": 0.5,
+              "sampling_frequency_Hz": null,
+              "scale": 1.0,
+              "start_s": 0.0
+            },
+            "type": "stored"
+          },
+          "Latency history": [],
+          "Length (s)": 1.1999976375260968,
+          "Step history": []
+        },
+        "adc_parameters": {
+          "Vdd_V": 1.0,
+          "Vm_V": 0.5,
+          "Vss_V": 0.0,
+          "cmp_hyst_V": 0.0,
+          "cmp_offset_V": 0.0,
+          "cmp_tau_s": 0.0001,
+          "dac_dnl_seed": 0,
+          "dac_max_dnl": 0,
+          "e_l_discharge_tau_s": 0.1,
+          "emits_reversal_events": true,
+          "inj_pulse_dt_s": 1e-07,
+          "inj_scaling": 1,
+          "loop_delay_s": 0.0001,
+          "lsb_range_b": 5,
+          "lvl_discharge_V_s": 0.0,
+          "lvl_distance_lsbs": 1,
+          "lvl_offset_V": 0.0,
+          "max_noise_V": 0.0005,
+          "noise_seed": 0,
+          "noise_thermal_tau_s": 5e-05,
+          "res_gen_type": "RETURN_TO_VM"
+        },
+        "characterization_sources": {
+          "width": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_sh_adc_width_65941f00e8.pkl",
+          "power": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_sh_adc_power_7fb07fccba.pkl"
+        }
+      }
+    },
+    "GSR": {
+      "rate_kind": "crossing",
+      "power_window_s": 0.1,
+      "coverage": {
+        "width_domain": 1.0,
+        "width_supported_time": 0.8513679878087714,
+        "moving_time": 0.8977659941883758,
+        "power_domain": 1.0,
+        "power_supported_time": 1.0,
+        "numerical_tolerance": 1e-08
+      },
+      "report": [
+        "66 same-direction intervals have input motion opposite to event direction: the slope-direction drift approximation does not describe these leakage/history events.",
+        "Measured width statistics use complete same-direction, nonzero-excursion intervals; reversals are excluded from widths but retained in total event rate, energy and reconstructed drift.",
+        "Occupied moving states lack W1 support or lie outside its domain: global width/rate/drift predictions are unavailable; supported contributions remain in arrays.",
+        "10.223% actual DC occupancy: |V'|/w cannot predict leakage/noise events there. Width statistics describe moving intervals only; global rate/drift are unavailable.",
+        "C1 uses characterized slope centers; near-zero slope binning, reversals and ADC history can bias first-order rate/drift predictions. Drift assumes event direction equals input-slope direction.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "Power extrema use complete sliding windows at numerical input timestamps (plus the last complete window), with event windows (start,end]; average power uses total energy/record duration, not an average of overlapping windows."
+      ],
+      "predicted": {
+        "average_power_W": 1.0456852621105125e-06,
+        "peak_power_window_W": 1.19850472817229e-06,
+        "minimum_power_window_W": 1.0125651057845223e-06,
+        "average_crossing_rate_Hz": null,
+        "drift_rate_V_s": null,
+        "drift_per_crossing_V": null,
+        "average_level_width_V": null,
+        "sigma_level_width_V": null,
+        "positive_level_width_V": null,
+        "negative_level_width_V": null,
+        "directional_width_difference_V": null,
+        "positive_rate_Hz": 124.14154475032807,
+        "negative_rate_Hz": 60.088502476519324
+      },
+      "time_domain": {
+        "average_power_W": 9.823466677148362e-07,
+        "peak_power_window_W": 1.2215674364538628e-06,
+        "minimum_power_window_W": 9.347885389029974e-07,
+        "average_crossing_rate_Hz": 101.0,
+        "drift_rate_V_s": 2.641520231962204,
+        "drift_per_crossing_V": 0.02615366566299212,
+        "average_level_width_V": 0.016067722669014566,
+        "sigma_level_width_V": 0.019243407191954234,
+        "positive_level_width_V": 0.016389501094818116,
+        "negative_level_width_V": 0.015601377124371736,
+        "directional_width_difference_V": 0.0007881239704463795
+      },
+      "metadata": {
+        "analysis_version": 1,
+        "implementation": {
+          "model/conditioned.py": "7466f69c09e750d14163e1643815565e08da1f7fc1c13ec95d1728627bbb4699",
+          "model/matrices.py": "5df138904fecd57df43da094f270877559f5b34a19856047fa8212f475cbf854",
+          "run_reconstruction.py": "591d29324f031fc6e113c755d2eda843d06aa5e2764dd51ddd65340b0c6e8ee9",
+          "adc/adc.py": "bcac7ffe42fb2af0f933567a9608c398c28755d1fb7a8ac83ea2b6b85a841f93",
+          "adc/fixed_rate.py": "138061e4b05f497d8f33eb168d029a687440bca01a0359e3237e166f7d64b7e1",
+          "adc/power.py": "f9919a7895fe32fa0d24c56d85831d2368d5b2f5995a99b3b2a5d5bf118b48f8",
+          "model/empirical.py": "8e019007f67fb7c0724551c65e41e5f176cb14b6da0d5d6408c3855e0eaf56f5",
+          "tools/timeseries.py": "445fb412284107704a784977d5ad5eb3ce53f8a7577a8839620c83451444c7cd"
+        },
+        "adc_id": "a66dbfda2f",
+        "power": {
+          "idle_amplitudes_V": [
+            0.0,
+            1.0
+          ],
+          "idle_power_W": [
+            8e-07,
+            1.2e-06
+          ],
+          "crossing_energy_J": 6e-10,
+          "conversion_energy_J": 0.0,
+          "description": "Illustrative S/H LC power; not fitted to Table II"
+        },
+        "signal_id": "c35e9ce9c5",
+        "simulation_frequency_Hz": 250000.0,
+        "initial_hold_s": 0.002,
+        "power_window_s": 0.1,
+        "width_bundle": "8b60b14612",
+        "power_bundle": "e938d2e336",
+        "signal_parameters": {
+          "Frequency (Hz)": 200.0,
+          "LC-matrix signal source": {
+            "file": "gsr.pkl",
+            "file_sha256": "9cb50ec2024260780ba3e9580a1dfffdd28af85c399214883c1101eef52301fc",
+            "parameters": {
+              "amplitude_Vpp": 0.7,
+              "end_s": 2.0,
+              "interpolation": "linear",
+              "offset_V": 0.5,
+              "sampling_frequency_Hz": null,
+              "scale": 1.0,
+              "source_array_index": 0,
+              "source_sampling_frequency_Hz": 200.0,
+              "start_s": 0.0
+            },
+            "type": "stored"
+          },
+          "Latency history": [],
+          "Length (s)": 2.0,
+          "Step history": []
+        },
+        "adc_parameters": {
+          "Vdd_V": 1.0,
+          "Vm_V": 0.5,
+          "Vss_V": 0.0,
+          "cmp_hyst_V": 0.0,
+          "cmp_offset_V": 0.0,
+          "cmp_tau_s": 0.0001,
+          "dac_dnl_seed": 0,
+          "dac_max_dnl": 0,
+          "e_l_discharge_tau_s": 0.1,
+          "emits_reversal_events": true,
+          "inj_pulse_dt_s": 1e-07,
+          "inj_scaling": 1,
+          "loop_delay_s": 0.0001,
+          "lsb_range_b": 5,
+          "lvl_discharge_V_s": 0.0,
+          "lvl_distance_lsbs": 1,
+          "lvl_offset_V": 0.0,
+          "max_noise_V": 0.0005,
+          "noise_seed": 0,
+          "noise_thermal_tau_s": 5e-05,
+          "res_gen_type": "RETURN_TO_VM"
+        },
+        "characterization_sources": {
+          "width": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_sh_adc_width_65941f00e8.pkl",
+          "power": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_sh_adc_power_7fb07fccba.pkl"
+        }
+      }
+    },
+    "Sine": {
+      "rate_kind": "crossing",
+      "power_window_s": 0.1,
+      "coverage": {
+        "width_domain": 1.0,
+        "width_supported_time": 0.9917198717717859,
+        "moving_time": 0.9999999996833503,
+        "power_domain": 1.0,
+        "power_supported_time": 1.0,
+        "numerical_tolerance": 1e-08
+      },
+      "report": [
+        "Measured width statistics use complete same-direction, nonzero-excursion intervals; reversals are excluded from widths but retained in total event rate, energy and reconstructed drift.",
+        "Occupied moving states lack W1 support or lie outside its domain: global width/rate/drift predictions are unavailable; supported contributions remain in arrays.",
+        "C1 uses characterized slope centers; near-zero slope binning, reversals and ADC history can bias first-order rate/drift predictions. Drift assumes event direction equals input-slope direction.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "Power extrema use complete sliding windows at numerical input timestamps (plus the last complete window), with event windows (start,end]; average power uses total energy/record duration, not an average of overlapping windows."
+      ],
+      "predicted": {
+        "average_power_W": 1.221058318085793e-06,
+        "peak_power_window_W": 1.2211765256774025e-06,
+        "minimum_power_window_W": 1.2209559475609143e-06,
+        "average_crossing_rate_Hz": null,
+        "drift_rate_V_s": null,
+        "drift_per_crossing_V": null,
+        "average_level_width_V": null,
+        "sigma_level_width_V": null,
+        "positive_level_width_V": null,
+        "negative_level_width_V": null,
+        "directional_width_difference_V": null,
+        "positive_rate_Hz": 244.89938157366535,
+        "negative_rate_Hz": 135.4161466250453
+      },
+      "time_domain": {
+        "average_power_W": 1.215999991556332e-06,
+        "peak_power_window_W": 1.222000000500269e-06,
+        "minimum_power_window_W": 1.2099999996986482e-06,
+        "average_crossing_rate_Hz": 359.9999856948858,
+        "drift_rate_V_s": 3.870968664846076,
+        "drift_per_crossing_V": 0.010752691162957085,
+        "average_level_width_V": 0.035006653406832476,
+        "sigma_level_width_V": 0.01141386446962035,
+        "positive_level_width_V": 0.02854512938681771,
+        "negative_level_width_V": 0.04832130896322655,
+        "directional_width_difference_V": -0.01977617957640884
+      },
+      "metadata": {
+        "analysis_version": 1,
+        "implementation": {
+          "model/conditioned.py": "7466f69c09e750d14163e1643815565e08da1f7fc1c13ec95d1728627bbb4699",
+          "model/matrices.py": "5df138904fecd57df43da094f270877559f5b34a19856047fa8212f475cbf854",
+          "run_reconstruction.py": "591d29324f031fc6e113c755d2eda843d06aa5e2764dd51ddd65340b0c6e8ee9",
+          "adc/adc.py": "bcac7ffe42fb2af0f933567a9608c398c28755d1fb7a8ac83ea2b6b85a841f93",
+          "adc/fixed_rate.py": "138061e4b05f497d8f33eb168d029a687440bca01a0359e3237e166f7d64b7e1",
+          "adc/power.py": "f9919a7895fe32fa0d24c56d85831d2368d5b2f5995a99b3b2a5d5bf118b48f8",
+          "model/empirical.py": "8e019007f67fb7c0724551c65e41e5f176cb14b6da0d5d6408c3855e0eaf56f5",
+          "tools/timeseries.py": "445fb412284107704a784977d5ad5eb3ce53f8a7577a8839620c83451444c7cd"
+        },
+        "adc_id": "a66dbfda2f",
+        "power": {
+          "idle_amplitudes_V": [
+            0.0,
+            1.0
+          ],
+          "idle_power_W": [
+            8e-07,
+            1.2e-06
+          ],
+          "crossing_energy_J": 6e-10,
+          "conversion_energy_J": 0.0,
+          "description": "Illustrative S/H LC power; not fitted to Table II"
+        },
+        "signal_id": "9f5fb475e2",
+        "simulation_frequency_Hz": 250000.0,
+        "initial_hold_s": 0.002,
+        "power_window_s": 0.1,
+        "width_bundle": "8b60b14612",
+        "power_bundle": "e938d2e336",
+        "signal_parameters": {
+          "Frequency (Hz)": 10000.0,
+          "LC-matrix signal source": {
+            "generator": "generate_sine",
+            "parameters": {
+              "amplitude_V": 0.35,
+              "duration_s": 0.3,
+              "frequency_Hz": 10.0,
+              "offset_V": 0.5,
+              "phase_deg": 0.0,
+              "sampling_frequency_Hz": 10000.0
+            },
+            "type": "generated"
+          },
+          "Latency history": [],
+          "Length (s)": 0.3001,
+          "Step history": []
+        },
+        "adc_parameters": {
+          "Vdd_V": 1.0,
+          "Vm_V": 0.5,
+          "Vss_V": 0.0,
+          "cmp_hyst_V": 0.0,
+          "cmp_offset_V": 0.0,
+          "cmp_tau_s": 0.0001,
+          "dac_dnl_seed": 0,
+          "dac_max_dnl": 0,
+          "e_l_discharge_tau_s": 0.1,
+          "emits_reversal_events": true,
+          "inj_pulse_dt_s": 1e-07,
+          "inj_scaling": 1,
+          "loop_delay_s": 0.0001,
+          "lsb_range_b": 5,
+          "lvl_discharge_V_s": 0.0,
+          "lvl_distance_lsbs": 1,
+          "lvl_offset_V": 0.0,
+          "max_noise_V": 0.0005,
+          "noise_seed": 0,
+          "noise_thermal_tau_s": 5e-05,
+          "res_gen_type": "RETURN_TO_VM"
+        },
+        "characterization_sources": {
+          "width": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_sh_adc_width_65941f00e8.pkl",
+          "power": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_sh_adc_power_7fb07fccba.pkl"
+        }
+      }
+    }
+  },
+  "Fixed-rate": {
+    "ECG": {
+      "rate_kind": "conversion",
+      "power_window_s": 0.1,
+      "coverage": {
+        "width_domain": 1.0,
+        "width_supported_time": 0.9999999999999999,
+        "moving_time": 0.9984402147314284,
+        "power_domain": 1.0,
+        "power_supported_time": 1.0,
+        "numerical_tolerance": 1e-08
+      },
+      "report": [
+        "FR widths are visited static quantizer cell widths, not input excursion between clock ticks; output rate counts conversions.",
+        "FR finite-record reconstructed drift depends on endpoint quantization and clock phase, which D1/W1 do not identify; model drift is unavailable.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "Power extrema use complete sliding windows at numerical input timestamps (plus the last complete window), with event windows (start,end]; average power uses total energy/record duration, not an average of overlapping windows."
+      ],
+      "predicted": {
+        "average_power_W": 1.7610218812664328e-06,
+        "peak_power_window_W": 1.840176044571246e-06,
+        "minimum_power_window_W": 1.7169635630323314e-06,
+        "average_crossing_rate_Hz": 1000.0,
+        "drift_rate_V_s": null,
+        "drift_per_crossing_V": null,
+        "average_level_width_V": 0.0038671838895562275,
+        "sigma_level_width_V": 0.00015474159128150142,
+        "positive_level_width_V": 0.0038670451199075894,
+        "negative_level_width_V": 0.003867325739040008,
+        "directional_width_difference_V": -2.8061913241858236e-07,
+        "positive_rate_Hz": 505.487571562966,
+        "negative_rate_Hz": 494.512428437034
+      },
+      "time_domain": {
+        "average_power_W": 1.758717357374338e-06,
+        "peak_power_window_W": 1.8395196723163136e-06,
+        "minimum_power_window_W": 1.7029673283943064e-06,
+        "average_crossing_rate_Hz": 1000.0019470888539,
+        "drift_rate_V_s": 0.0005683189768644121,
+        "drift_per_crossing_V": 5.683178702990214e-07,
+        "average_level_width_V": 0.0038707195369953817,
+        "sigma_level_width_V": 0.00016137648105285754,
+        "positive_level_width_V": 0.00386675201393597,
+        "negative_level_width_V": 0.0038748815707282222,
+        "directional_width_difference_V": -8.12955679225201e-06
+      },
+      "metadata": {
+        "analysis_version": 1,
+        "implementation": {
+          "model/conditioned.py": "7466f69c09e750d14163e1643815565e08da1f7fc1c13ec95d1728627bbb4699",
+          "model/matrices.py": "5df138904fecd57df43da094f270877559f5b34a19856047fa8212f475cbf854",
+          "run_reconstruction.py": "591d29324f031fc6e113c755d2eda843d06aa5e2764dd51ddd65340b0c6e8ee9",
+          "adc/adc.py": "bcac7ffe42fb2af0f933567a9608c398c28755d1fb7a8ac83ea2b6b85a841f93",
+          "adc/fixed_rate.py": "138061e4b05f497d8f33eb168d029a687440bca01a0359e3237e166f7d64b7e1",
+          "adc/power.py": "f9919a7895fe32fa0d24c56d85831d2368d5b2f5995a99b3b2a5d5bf118b48f8",
+          "model/empirical.py": "8e019007f67fb7c0724551c65e41e5f176cb14b6da0d5d6408c3855e0eaf56f5",
+          "tools/timeseries.py": "445fb412284107704a784977d5ad5eb3ce53f8a7577a8839620c83451444c7cd"
+        },
+        "adc_id": "1f6b099c5c",
+        "power": {
+          "idle_amplitudes_V": [
+            0.0,
+            1.0
+          ],
+          "idle_power_W": [
+            1e-06,
+            2e-06
+          ],
+          "crossing_energy_J": 0.0,
+          "conversion_energy_J": 5e-10,
+          "description": "Illustrative fixed-rate background/conversion power; not fitted to Table II"
+        },
+        "signal_id": "a0d1534e32",
+        "simulation_frequency_Hz": 250000.0,
+        "initial_hold_s": 0.002,
+        "power_window_s": 0.1,
+        "width_bundle": "a82465d6b2",
+        "power_bundle": "898d15856e",
+        "signal_parameters": {
+          "Frequency (Hz)": 50001.76510655432,
+          "LC-matrix signal source": {
+            "file": "ecg.pkl",
+            "file_sha256": "497778bea5943ce1f4d0240d61904004ac0966e220e400fd2c433078495b84ed",
+            "parameters": {
+              "amplitude_Vpp": 0.7,
+              "end_s": 1.2,
+              "interpolation": "linear",
+              "offset_V": 0.5,
+              "sampling_frequency_Hz": null,
+              "scale": 1.0,
+              "start_s": 0.0
+            },
+            "type": "stored"
+          },
+          "Latency history": [],
+          "Length (s)": 1.1999976375260968,
+          "Step history": []
+        },
+        "adc_parameters": {
+          "Vdd_V": 1.0,
+          "Vss_V": 0.0,
+          "dac_dnl_seed": 0,
+          "dac_max_dnl": 0.4,
+          "lsb_range_b": 8,
+          "max_noise_V": 0.0,
+          "noise_seed": 0,
+          "noise_thermal_tau_s": 1e-06,
+          "sampling_frequency_Hz": 1000.0
+        },
+        "characterization_sources": {
+          "width": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_fr_adc_width_43cf1d4e36.pkl",
+          "power": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_fr_adc_power_62ac243882.pkl"
+        }
+      }
+    },
+    "GSR": {
+      "rate_kind": "conversion",
+      "power_window_s": 0.1,
+      "coverage": {
+        "width_domain": 1.0,
+        "width_supported_time": 1.0,
+        "moving_time": 0.8977320733936504,
+        "power_domain": 1.0,
+        "power_supported_time": 1.0,
+        "numerical_tolerance": 1e-08
+      },
+      "report": [
+        "FR widths are visited static quantizer cell widths, not input excursion between clock ticks; output rate counts conversions.",
+        "FR finite-record reconstructed drift depends on endpoint quantization and clock phase, which D1/W1 do not identify; model drift is unavailable.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "Power extrema use complete sliding windows at numerical input timestamps (plus the last complete window), with event windows (start,end]; average power uses total energy/record duration, not an average of overlapping windows."
+      ],
+      "predicted": {
+        "average_power_W": 1.8093383549324543e-06,
+        "peak_power_window_W": 2.2408342322544045e-06,
+        "minimum_power_window_W": 1.7228061278671764e-06,
+        "average_crossing_rate_Hz": 1000.0,
+        "drift_rate_V_s": null,
+        "drift_per_crossing_V": null,
+        "average_level_width_V": 0.003869191747521845,
+        "sigma_level_width_V": 0.0001566099440380594,
+        "positive_level_width_V": 0.003866605228460058,
+        "negative_level_width_V": 0.0038720489717291133,
+        "directional_width_difference_V": -5.443743269055185e-06,
+        "positive_rate_Hz": 524.863878778182,
+        "negative_rate_Hz": 475.136121221818
+      },
+      "time_domain": {
+        "average_power_W": 1.804366669142253e-06,
+        "peak_power_window_W": 2.2386312764795896e-06,
+        "minimum_power_window_W": 1.738309990448907e-06,
+        "average_crossing_rate_Hz": 1000.0,
+        "drift_rate_V_s": 0.002246960997581482,
+        "drift_per_crossing_V": 2.246960997581482e-06,
+        "average_level_width_V": 0.0038688676196055195,
+        "sigma_level_width_V": 0.00015406070487710663,
+        "positive_level_width_V": 0.0038631949789178542,
+        "negative_level_width_V": 0.0038774598237027494,
+        "directional_width_difference_V": -1.4264844784895193e-05
+      },
+      "metadata": {
+        "analysis_version": 1,
+        "implementation": {
+          "model/conditioned.py": "7466f69c09e750d14163e1643815565e08da1f7fc1c13ec95d1728627bbb4699",
+          "model/matrices.py": "5df138904fecd57df43da094f270877559f5b34a19856047fa8212f475cbf854",
+          "run_reconstruction.py": "591d29324f031fc6e113c755d2eda843d06aa5e2764dd51ddd65340b0c6e8ee9",
+          "adc/adc.py": "bcac7ffe42fb2af0f933567a9608c398c28755d1fb7a8ac83ea2b6b85a841f93",
+          "adc/fixed_rate.py": "138061e4b05f497d8f33eb168d029a687440bca01a0359e3237e166f7d64b7e1",
+          "adc/power.py": "f9919a7895fe32fa0d24c56d85831d2368d5b2f5995a99b3b2a5d5bf118b48f8",
+          "model/empirical.py": "8e019007f67fb7c0724551c65e41e5f176cb14b6da0d5d6408c3855e0eaf56f5",
+          "tools/timeseries.py": "445fb412284107704a784977d5ad5eb3ce53f8a7577a8839620c83451444c7cd"
+        },
+        "adc_id": "1f6b099c5c",
+        "power": {
+          "idle_amplitudes_V": [
+            0.0,
+            1.0
+          ],
+          "idle_power_W": [
+            1e-06,
+            2e-06
+          ],
+          "crossing_energy_J": 0.0,
+          "conversion_energy_J": 5e-10,
+          "description": "Illustrative fixed-rate background/conversion power; not fitted to Table II"
+        },
+        "signal_id": "c35e9ce9c5",
+        "simulation_frequency_Hz": 250000.0,
+        "initial_hold_s": 0.002,
+        "power_window_s": 0.1,
+        "width_bundle": "a82465d6b2",
+        "power_bundle": "898d15856e",
+        "signal_parameters": {
+          "Frequency (Hz)": 200.0,
+          "LC-matrix signal source": {
+            "file": "gsr.pkl",
+            "file_sha256": "9cb50ec2024260780ba3e9580a1dfffdd28af85c399214883c1101eef52301fc",
+            "parameters": {
+              "amplitude_Vpp": 0.7,
+              "end_s": 2.0,
+              "interpolation": "linear",
+              "offset_V": 0.5,
+              "sampling_frequency_Hz": null,
+              "scale": 1.0,
+              "source_array_index": 0,
+              "source_sampling_frequency_Hz": 200.0,
+              "start_s": 0.0
+            },
+            "type": "stored"
+          },
+          "Latency history": [],
+          "Length (s)": 2.0,
+          "Step history": []
+        },
+        "adc_parameters": {
+          "Vdd_V": 1.0,
+          "Vss_V": 0.0,
+          "dac_dnl_seed": 0,
+          "dac_max_dnl": 0.4,
+          "lsb_range_b": 8,
+          "max_noise_V": 0.0,
+          "noise_seed": 0,
+          "noise_thermal_tau_s": 1e-06,
+          "sampling_frequency_Hz": 1000.0
+        },
+        "characterization_sources": {
+          "width": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_fr_adc_width_43cf1d4e36.pkl",
+          "power": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_fr_adc_power_62ac243882.pkl"
+        }
+      }
+    },
+    "Sine": {
+      "rate_kind": "conversion",
+      "power_window_s": 0.1,
+      "coverage": {
+        "width_domain": 1.0,
+        "width_supported_time": 1.0,
+        "moving_time": 0.9999999138526653,
+        "power_domain": 1.0,
+        "power_supported_time": 1.0,
+        "numerical_tolerance": 1e-08
+      },
+      "report": [
+        "FR widths are visited static quantizer cell widths, not input excursion between clock ticks; output rate counts conversions.",
+        "FR finite-record reconstructed drift depends on endpoint quantization and clock phase, which D1/W1 do not identify; model drift is unavailable.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "D1 uses interval-midpoint amplitude, forward interval derivative, and duration weighting; no additional filtering.",
+        "Power extrema use complete sliding windows at numerical input timestamps (plus the last complete window), with event windows (start,end]; average power uses total energy/record duration, not an average of overlapping windows."
+      ],
+      "predicted": {
+        "average_power_W": 2.0000000021373508e-06,
+        "peak_power_window_W": 2.000000018543171e-06,
+        "minimum_power_window_W": 1.9999999907276467e-06,
+        "average_crossing_rate_Hz": 1000.0,
+        "drift_rate_V_s": null,
+        "drift_per_crossing_V": null,
+        "average_level_width_V": 0.003912448424183453,
+        "sigma_level_width_V": 0.0002182644666687325,
+        "positive_level_width_V": 0.003912448347300729,
+        "negative_level_width_V": 0.0039124485010661745,
+        "directional_width_difference_V": -1.5376544568873607e-10,
+        "positive_rate_Hz": 499.9999937911831,
+        "negative_rate_Hz": 500.00000620881696
+      },
+      "time_domain": {
+        "average_power_W": 2.001666647404244e-06,
+        "peak_power_window_W": 2.0000000015900192e-06,
+        "minimum_power_window_W": 1.9999999991982527e-06,
+        "average_crossing_rate_Hz": 1003.3332934644503,
+        "drift_rate_V_s": -0.013071099397695088,
+        "drift_per_crossing_V": -1.3027674335974e-05,
+        "average_level_width_V": 0.003975495300893109,
+        "sigma_level_width_V": 0.00027898269832549557,
+        "positive_level_width_V": 0.003970347007643804,
+        "negative_level_width_V": 0.003973790643795004,
+        "directional_width_difference_V": -3.443636151199969e-06
+      },
+      "metadata": {
+        "analysis_version": 1,
+        "implementation": {
+          "model/conditioned.py": "7466f69c09e750d14163e1643815565e08da1f7fc1c13ec95d1728627bbb4699",
+          "model/matrices.py": "5df138904fecd57df43da094f270877559f5b34a19856047fa8212f475cbf854",
+          "run_reconstruction.py": "591d29324f031fc6e113c755d2eda843d06aa5e2764dd51ddd65340b0c6e8ee9",
+          "adc/adc.py": "bcac7ffe42fb2af0f933567a9608c398c28755d1fb7a8ac83ea2b6b85a841f93",
+          "adc/fixed_rate.py": "138061e4b05f497d8f33eb168d029a687440bca01a0359e3237e166f7d64b7e1",
+          "adc/power.py": "f9919a7895fe32fa0d24c56d85831d2368d5b2f5995a99b3b2a5d5bf118b48f8",
+          "model/empirical.py": "8e019007f67fb7c0724551c65e41e5f176cb14b6da0d5d6408c3855e0eaf56f5",
+          "tools/timeseries.py": "445fb412284107704a784977d5ad5eb3ce53f8a7577a8839620c83451444c7cd"
+        },
+        "adc_id": "1f6b099c5c",
+        "power": {
+          "idle_amplitudes_V": [
+            0.0,
+            1.0
+          ],
+          "idle_power_W": [
+            1e-06,
+            2e-06
+          ],
+          "crossing_energy_J": 0.0,
+          "conversion_energy_J": 5e-10,
+          "description": "Illustrative fixed-rate background/conversion power; not fitted to Table II"
+        },
+        "signal_id": "9f5fb475e2",
+        "simulation_frequency_Hz": 250000.0,
+        "initial_hold_s": 0.002,
+        "power_window_s": 0.1,
+        "width_bundle": "a82465d6b2",
+        "power_bundle": "898d15856e",
+        "signal_parameters": {
+          "Frequency (Hz)": 10000.0,
+          "LC-matrix signal source": {
+            "generator": "generate_sine",
+            "parameters": {
+              "amplitude_V": 0.35,
+              "duration_s": 0.3,
+              "frequency_Hz": 10.0,
+              "offset_V": 0.5,
+              "phase_deg": 0.0,
+              "sampling_frequency_Hz": 10000.0
+            },
+            "type": "generated"
+          },
+          "Latency history": [],
+          "Length (s)": 0.3001,
+          "Step history": []
+        },
+        "adc_parameters": {
+          "Vdd_V": 1.0,
+          "Vss_V": 0.0,
+          "dac_dnl_seed": 0,
+          "dac_max_dnl": 0.4,
+          "lsb_range_b": 8,
+          "max_noise_V": 0.0,
+          "noise_seed": 0,
+          "noise_thermal_tau_s": 1e-06,
+          "sampling_frequency_Hz": 1000.0
+        },
+        "characterization_sources": {
+          "width": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_fr_adc_width_43cf1d4e36.pkl",
+          "power": "/home/juan/Desktop/ESL/lc_modelling/runs/characterizations/mock_fr_adc_power_62ac243882.pkl"
+        }
+      }
+    }
+  }
+}

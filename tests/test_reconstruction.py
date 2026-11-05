@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import run_reconstruction as driver
+import model.reconstruction as simulation
 from adc.definitions.mock_dac_adc import make_adc as make_dac
 from adc.definitions.mock_fr_adc import make_adc as make_fr
 from signals.generator import generate_sine
@@ -60,7 +61,7 @@ class ReconstructionTests(unittest.TestCase):
         adc = make_dac()
         signal = Timeseries("input", time=[0, 0.01], data=[0.5, 0.6])
         run = SimpleNamespace(get_eb_tx_s=lambda: [0.001, 0.003, 0.005, 0.007], get_eb_dirs=lambda: [1, 1, 1, -1])
-        with patch.object(driver, "run_adc", return_value=run) as simulate:
+        with patch.object(simulation, "run_adc", return_value=run) as simulate:
             reconstruction = driver.reconstruct_adc(adc, signal, simulation_frequency_Hz=10000, initial_hold_s=0.002)
         initial = np.rint(0.5 / adc.dp.lsb_V) * adc.dp.lsb_V
         np.testing.assert_allclose(reconstruction.time, [0, 0.001, 0.003, 0.005, 0.01], atol=1e-8)
@@ -73,7 +74,7 @@ class ReconstructionTests(unittest.TestCase):
         adc = make_dac()
         signal = Timeseries("dc", time=[0, 0.01], data=[0.5, 0.5])
         run = SimpleNamespace(get_eb_tx_s=lambda: [], get_eb_dirs=lambda: [])
-        with patch.object(driver, "run_adc", return_value=run):
+        with patch.object(simulation, "run_adc", return_value=run):
             reconstruction = driver.reconstruct_adc(adc, signal, simulation_frequency_Hz=10000)
         np.testing.assert_allclose(reconstruction.time, signal.time)
         self.assertEqual(len(reconstruction.data), 2)
@@ -83,7 +84,7 @@ class ReconstructionTests(unittest.TestCase):
         adc = make_fr()
         signal = Timeseries("input", time=[0, 0.01], data=[0.5, 0.6])
         run = SimpleNamespace(sample_times_s=[0, 0.001, 0.002, 0.003, 0.004], sample_codes=[1, 2, 3, 4, 5])
-        with patch.object(driver, "run_adc", return_value=run):
+        with patch.object(simulation, "run_adc", return_value=run):
             reconstruction = driver.reconstruct_adc(adc, signal, simulation_frequency_Hz=10000, initial_hold_s=0.002)
         np.testing.assert_allclose(reconstruction.time, [0, 0.001, 0.002, 0.01], atol=1e-8)
         np.testing.assert_allclose(reconstruction.data, np.array([3, 4, 5, 5]) * adc.dp.lsb_V)
@@ -93,6 +94,15 @@ class ReconstructionTests(unittest.TestCase):
             driver.reconstruct_adc(make_dac(), Timeseries("bad", time=[0, 0.01], data=[0, 1.1]))
         with self.assertRaisesRegex(ValueError, "MAX_SAMPLES_PER_RUN"):
             driver.reconstruct_adc(make_dac(), Timeseries("long", time=[0, 1], data=[0.2, 0.8]), max_samples=2)
+
+    def test_preflight_checks_the_full_hold_without_allocating_or_simulating(self):
+        signal = Timeseries("GSR", time=[0, 2], data=[0.2, 0.8])
+        adc = make_dac()
+        with patch.object(simulation, "run_adc", side_effect=AssertionError("Preflight must not simulate")), patch.object(simulation.np, "arange", side_effect=AssertionError("Preflight must not allocate the source grid")):
+            samples = simulation.validate_reconstruction(adc, signal, 500_000, .002, 2_000_000)
+            self.assertEqual(samples, 1_001_001)
+            with self.assertRaisesRegex(ValueError, r"mock_dac_adc / GSR:.*1,001,001.*1,000,000"):
+                simulation.validate_reconstruction(adc, signal, 500_000, .002, 1_000_000)
 
     def test_adc_progress_callbacks_report_steps_without_changing_outputs(self):
         signal = generate_sine(frequency_Hz=10, sampling_frequency_Hz=100000, duration_s=0.05, amplitude_V=0.1, offset_V=0.5)

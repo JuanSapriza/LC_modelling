@@ -30,3 +30,47 @@ class PowerParameters:
         if np.any(voltage < self.idle_amplitudes_V[0]) or np.any(voltage > self.idle_amplitudes_V[-1]):
             raise ValueError("Input is outside the characterized idle-power amplitude range")
         return np.interp(voltage, self.idle_amplitudes_V, self.idle_power_W)
+
+
+class PowerTrace:
+    """Online, piecewise-constant supply power. Event pulses are scheduled, never fitted.
+
+    Values apply on [time[i], time[i+1]). Idle power is held between numerical
+    updates; scheduled pulse endings are inserted even between numerical updates.
+    """
+
+    def __init__(self):
+        self.time_s = []
+        self.power_W = []
+        self._pulses = []
+        self._idle_W = 0.0
+
+    def _append(self, time_s, power_W):
+        if self.time_s and time_s == self.time_s[-1]:
+            self.power_W[-1] = power_W
+        else:
+            self.time_s.append(float(time_s))
+            self.power_W.append(float(power_W))
+
+    def record(self, time_s, idle_W, event_energy_J=0.0, pulse_duration_s=1.0, events_n=0):
+        if self.time_s and time_s < self.time_s[-1]:
+            raise ValueError("Power updates must be chronological")
+        for end in sorted({end for end, _ in self._pulses if end <= time_s}):
+            self._pulses = [(stop, watts) for stop, watts in self._pulses if stop > end]
+            self._append(end, self._idle_W + sum(watts for _, watts in self._pulses))
+        if events_n and event_energy_J:
+            if not np.isfinite(pulse_duration_s) or pulse_duration_s <= 0:
+                raise ValueError("Nonzero event energy requires a positive pulse duration")
+            self._pulses.append((float(time_s + pulse_duration_s), events_n * event_energy_J / pulse_duration_s))
+        self._idle_W = float(idle_W)
+        self._append(time_s, self._idle_W + sum(watts for _, watts in self._pulses))
+
+
+def crop_power_trace(time_s, power_W, start_s, stop_s):
+    """Crop a native left-held trace without dropping pulses crossing either boundary."""
+    time, power = np.asarray(time_s, dtype=float), np.asarray(power_W, dtype=float)
+    if len(time) == 0 or time[0] > start_s or time[-1] < stop_s or stop_s <= start_s:
+        raise ValueError("Power trace must cover the requested recording")
+    cropped = np.concatenate(([start_s], time[(time > start_s) & (time < stop_s)], [stop_s]))
+    indices = np.clip(np.searchsorted(time, cropped, side="right") - 1, 0, len(time) - 1)
+    return cropped, power[indices]

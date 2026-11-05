@@ -65,7 +65,10 @@ def plot_matrices(bundle, power_bundle=None, *, deviation_reference_V=None, disp
     extent = [xedges[0], xedges[-1], yedges[0], yedges[-1]]
     if bundle.W is not None and np.any(bundle.width_valid):
         colors, stats = width_colors(bundle, deviation_reference_V, dispersion_reference_V)
-        axes[0].imshow(colors.transpose(1, 0, 2), origin="lower", aspect="auto", extent=extent, interpolation="nearest")
+        if np.allclose(np.diff(DV), DV[1] - DV[0]):
+            axes[0].imshow(colors.transpose(1, 0, 2), origin="lower", aspect="auto", extent=extent, interpolation="nearest")
+        else:
+            axes[0].pcolormesh(xedges, yedges, colors.transpose(1, 0, 2), shading="flat", edgecolors="none", linewidth=0, antialiased=False, rasterized=True)
         href = stats["deviation_reference_V"]
         norm = Normalize(-href, href)
         fig.colorbar(ScalarMappable(norm=norm, cmap=WIDTH_CMAP), ax=axes[0], label="Mean width deviation (V)")
@@ -78,7 +81,7 @@ def plot_matrices(bundle, power_bundle=None, *, deviation_reference_V=None, disp
     if np.any(finite):
         axes[0].plot(V, bundle.cancellation_slope_V_s, color=paper.BLACK, linestyle="--", label="Local cancellation estimate")
         paper.style_legend(axes[0].legend())
-    power_xedges = implicit_edges(power_bundle.amplitude_bins_V)
+    power_xedges = implicit_edges(power_bundle.power_axis_V)
     power_yedges = implicit_edges(power_bundle.derivative_bins_V_s)
     if power_bundle.P is not None:
         # Idle-only cells are measured power, not blank/missing cells. White denotes zero.

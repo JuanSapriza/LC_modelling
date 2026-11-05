@@ -8,6 +8,7 @@
 - Do not silently change scientific definitions or metrics.
 - Prefer simple, explicit implementations over unnecessary abstraction.
 - Before large architectural changes, inspect the existing implementation.
+- Do not use LaTeX or math markup (`$...$`, `$$...$$`, `\(...\)`, `\[...\]`) in replies or generated reports; the terminal interface displays them as raw source. Write math in plain text with Unicode symbols instead (e.g. `Eb/N0`, `x²`, `√`, `±`, `Σ`, `Δ`, subscripts as `eb_txs` or Unicode where clear).
 
 ## Execution and verification
 

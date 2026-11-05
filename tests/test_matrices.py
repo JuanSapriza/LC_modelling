@@ -14,9 +14,10 @@ from adc.fixed_rate import FR_ADC, FRDesignParameters
 from adc.definitions.mock_dac_adc import make_adc as make_dac
 from adc.definitions.mock_fr_adc import make_adc as make_fr
 from adc.definitions.mock_offinj_adc import make_adc as make_offinj
-from adc.power import PowerParameters
+from adc.power import PowerParameters, crop_power_trace
 from figures.format import paper
-from model.matrices import CharacterizationBundle, _interpolate_supported, _path_energy, _simulate, _time_in_cells, _width_histogram, characterize_adc, compute_D1, uniform_axis
+from model.matrices import CharacterizationBundle, _interpolate_supported, _path_energy, _simulate, _time_in_cells, _width_histogram, characterize_adc, compute_D1, uniform_axis, separate_characterization_matrices, validate_characterization_budget
+from model.matrix_io import get_characterizations
 from model.matrix_plots import MISSING_COLOR, WIDTH_CMAP, plot_matrices, width_colors
 from tools.timeseries import Timeseries
 
@@ -52,6 +53,24 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(updates[0][0], 0)
         self.assertEqual(updates[-1][:2], (10, 10))
 
+    def test_characterization_budget_detects_missing_slow_ramps_before_any_run(self):
+        with self.assertRaisesRegex(ValueError, r"800,501.*250,000"):
+            validate_characterization_budget([-.5, 0, .5], 500_000, [.1, .9], .001, .08, 250_000)
+        self.assertEqual(validate_characterization_budget([-.5, 0, .5], 500_000, [.1, .9], .001, .08, 1_000_000), 800_501)
+        with patch("model.matrices._simulate") as simulate:
+            with self.assertRaisesRegex(ValueError, "MAX_CHARACTERIZATION_SAMPLES_PER_RUN"):
+                get_characterizations(make_dac(), V, V, [-.5, 0, .5], 500_000, 1, [.1, .9], V, max_samples_per_run=250_000, characterize=True)
+        simulate.assert_not_called()
+
+    def test_partial_characterization_with_failed_runs_is_not_cached(self):
+        adc = ideal_adc()
+        partial = characterize(max_samples_per_run=2)
+        self.assertGreater(partial.settings["failed_runs"], 0)
+        with tempfile.TemporaryDirectory() as directory, patch.object(adc, "characterize", return_value=partial):
+            with self.assertRaisesRegex(RuntimeError, "refusing a partial comparison cache"):
+                get_characterizations(adc, V, V, DV, 10000, 1, [.2,.8], V, cache_dir=directory, characterize=True, progress=False)
+            self.assertFalse(list(Path(directory).glob("*.pkl")))
+
     def test_driver_keeps_one_summary_line_per_adc_including_cache(self):
         import run_characterization as driver
         with tempfile.TemporaryDirectory() as directory:
@@ -66,8 +85,7 @@ class MatrixTests(unittest.TestCase):
                     self.assertEqual(len(bundles), 4)
                     for line, percent in zip(summaries, [25, 50, 75, 100]):
                         self.assertIn(f"overall {percent:6.2f}%", line)
-                        for stage in ["width", "power"]:
-                            self.assertIn(f"{stage} {'cached' if cached else 'done'}", line)
+                        self.assertIn(f"shared W1/P1 {'cached' if cached else 'done'}", line)
                     for results in bundles.values():
                         self.assertIsNone(results["width"].P)
                         self.assertIsNone(results["power"].W)
@@ -75,30 +93,32 @@ class MatrixTests(unittest.TestCase):
                         self.assertEqual(results["power"].P.shape, (2, 3))
                         np.testing.assert_array_equal(results["power"].amplitude_bins_V, [0.35, 0.65])
                         np.testing.assert_array_equal(results["power"].derivative_bins_V_s, results["width"].derivative_bins_V_s)
-                self.assertEqual(len(list(Path(directory).glob("*.pkl"))), 8)
+                self.assertEqual(len(list(Path(directory).glob("*.pkl"))), 4)
                 with patch.object(driver, "WIDTH_BINS_N", driver.WIDTH_BINS_N + 2):
                     output = StringIO()
                     with redirect_stdout(output):
                         driver.run_characterizations()
-                    self.assertEqual(output.getvalue().count("width done; power cached"), 4)
+                    self.assertEqual(output.getvalue().count("shared W1/P1 done"), 4)
                 with patch.object(driver, "POWER_AMPLITUDE_BINS_V", V):
                     output = StringIO()
                     with redirect_stdout(output):
                         driver.run_characterizations()
-                    self.assertEqual(output.getvalue().count("width cached; power done"), 4)
+                    self.assertEqual(output.getvalue().count("shared W1/P1 done"), 4)
 
-    def test_width_amplitude_grid_change_does_not_invalidate_power_cache(self):
+    def test_width_amplitude_grid_does_not_change_power_postprocessing(self):
         import run_characterization as driver
         with tempfile.TemporaryDirectory() as directory:
             with patch.multiple(driver, ADC_FACTORIES=[make_fr], AMPLITUDE_BINS_V=V, POWER_AMPLITUDE_BINS_V=np.array([0.35, 0.65]), DERIVATIVE_BINS_V_S=DV, DC_VALUES_V=V, FULL_SCALE_V=[0.2, 0.8], RUNS_N=1, SIMULATION_FREQUENCY_HZ=10000, DC_MAX_DURATION_S=0.001, PLOT_RESULTS=False, PROGRESS=False, SAVE_RESULTS=True, FORCE_RECOMPUTE=False, OUTPUT_DIR=Path(directory)):
                 with redirect_stdout(StringIO()):
-                    driver.run_characterizations()
+                    first = driver.run_characterizations()["mock_fr_adc"]
                 output = StringIO()
                 with patch.object(driver, "AMPLITUDE_BINS_V", np.linspace(0.3, 0.7, 5)), redirect_stdout(output):
                     results = driver.run_characterizations()["mock_fr_adc"]
-                self.assertIn("width done; power cached", output.getvalue())
+                self.assertIn("shared W1/P1 done", output.getvalue())
                 self.assertEqual(results["width"].W.shape[:2], (5, 3))
                 self.assertEqual(results["power"].P.shape, (2, 3))
+                np.testing.assert_array_equal(first["power"].P, results["power"].P)
+                np.testing.assert_array_equal(first["power"].power_histogram, results["power"].power_histogram)
 
     def test_driver_shows_and_can_stop_after_first_adc_before_starting_next(self):
         import run_characterization as driver
@@ -108,7 +128,7 @@ class MatrixTests(unittest.TestCase):
                 self.assertTrue(block)
                 first.assert_called_once()
                 second.assert_not_called()
-                self.assertEqual(len(list(Path(directory).glob("*.pkl"))), 2)
+                self.assertEqual(len(list(Path(directory).glob("*.pkl"))), 1)
                 raise KeyboardInterrupt
 
             with patch.multiple(driver, ADC_FACTORIES=[first, second], AMPLITUDE_BINS_V=V, POWER_AMPLITUDE_BINS_V=np.array([0.35, 0.65]), DERIVATIVE_BINS_V_S=DV, DC_VALUES_V=V, FULL_SCALE_V=[0.2, 0.8], RUNS_N=1, SIMULATION_FREQUENCY_HZ=10000, DC_MAX_DURATION_S=0.001, PLOT_RESULTS=True, PROGRESS=False, SAVE_RESULTS=True, FORCE_RECOMPUTE=False, OUTPUT_DIR=Path(directory)):
@@ -121,16 +141,54 @@ class MatrixTests(unittest.TestCase):
     def test_independent_width_power_grids_plot_without_resampling(self):
         adc = ideal_adc()
         options = dict(settling_time_s=0, dc_max_duration_s=0.001)
-        width = adc.characterize_widths(V, DV, 10000, 1, [0.2, 0.8], **options)
-        power = adc.characterize_power([0.35, 0.65], [-15, 15], 10000, 1, [0.2, 0.8], **options)
+        combined = adc.characterize(V, DV, 10000, 1, [0.2, 0.8], power_amplitude_bins_V=[0.35, 0.65], **options)
+        width, power = separate_characterization_matrices(combined)
         fig, axes = plot_matrices(width, power)
         fig.canvas.draw()
         self.assertEqual(axes[0].images[0].get_array().shape[:2], (3, 3))
         mesh = axes[1].collections[0]
-        self.assertEqual(mesh.get_coordinates().shape, (3, 3, 2))
-        np.testing.assert_allclose(mesh.get_array().reshape(2, 2), power.P.T * 1e6)
+        self.assertEqual(mesh.get_coordinates().shape, (4, 3, 2))
+        np.testing.assert_allclose(mesh.get_array().reshape(3, 2), power.P.T * 1e6)
         np.testing.assert_allclose(axes[0].get_xlim(), axes[1].get_xlim())
         np.testing.assert_allclose(axes[0].get_ylim(), axes[1].get_ylim())
+        fig, axes = plot_matrices(combined)
+        fig.canvas.draw()
+        np.testing.assert_allclose(axes[1].collections[0].get_array().reshape(3, 2), power.P.T * 1e6)
+
+    def test_width_and_power_share_every_simulation_with_different_bin_grids(self):
+        import model.matrices as matrices
+        adc = ideal_adc(noise=.001)
+        power_V = np.array([.35, .65])
+        with patch.object(matrices, "_simulate", wraps=_simulate) as simulate:
+            combined = adc.characterize(V, DV, 10000, 2, [.2, .8], dc_values_V=V, power_amplitude_bins_V=power_V, settling_time_s=.001, dc_max_duration_s=.001)
+        expected = (2 + len(np.unique(np.concatenate((V, power_V))))) * 2
+        self.assertEqual(simulate.call_count, expected)  # NOT separate W and P runs.
+        self.assertTrue(all(call.kwargs["return_power"] for call in simulate.call_args_list))
+        width, power = separate_characterization_matrices(combined)
+        self.assertEqual(width.W.shape[:2], (3, 3))
+        self.assertEqual(power.power_histogram.shape[:2], (2, 3))
+        self.assertEqual(width.settings["noise_seeds"], power.settings["noise_seeds"])
+        self.assertTrue(np.shares_memory(width.W, combined.W))
+        self.assertTrue(np.shares_memory(power.power_histogram, combined.power_histogram))
+
+    def test_get_characterizations_calls_shared_simulator_once_and_caches_both(self):
+        adc = ideal_adc()
+        with tempfile.TemporaryDirectory() as directory:
+            options = dict(cache_dir=directory, characterize=True, settling_time_s=.001, dc_max_duration_s=.001, progress=False)
+            with patch.object(adc, "characterize", wraps=adc.characterize) as shared, patch.object(adc, "characterize_widths", side_effect=AssertionError("No separate width simulation")), patch.object(adc, "characterize_power", side_effect=AssertionError("No separate power simulation")):
+                output = StringIO()
+                with patch("model.matrix_io.perf_counter", side_effect=[0,90]), redirect_stdout(output):
+                    width, power = get_characterizations(adc, V, [.35, .65], DV, 10000, 1, [.2, .8], V, **options)
+                self.assertIn("characterization completed in 1.5 min", output.getvalue())
+                shared.assert_called_once()
+                self.assertEqual(len(list(Path(directory).glob("*.pkl"))), 1)
+                output = StringIO()
+                with patch("model.matrix_io.perf_counter", side_effect=[1000,1006]), redirect_stdout(output):
+                    cached_width, cached_power = get_characterizations(adc, V, [.35, .65], DV, 10000, 1, [.2, .8], V, **options)
+                self.assertIn("cache load: 0.1 min", output.getvalue())
+                shared.assert_called_once()
+                np.testing.assert_array_equal(cached_width.W, width.W)
+                np.testing.assert_array_equal(cached_power.power_histogram, power.power_histogram)
 
     def test_uniform_centers_only(self):
         np.testing.assert_array_equal(uniform_axis(V, "V"), V)
@@ -142,10 +200,10 @@ class MatrixTests(unittest.TestCase):
         np.testing.assert_allclose(_time_in_cells(V, 0.2, 0.8, 3.0), [1, 1, 1])
         np.testing.assert_allclose(_time_in_cells(V, 0.8, 0.2, 3.0), [1, 1, 1])
 
-    def test_width_histogram_is_time_not_event_weighted(self):
-        observations = [(np.array([1.0, 0, 0]), 0, 1.0), (np.array([3.0, 0, 0]), 0, 3.0)]
-        widths, W, outside = _width_histogram(observations, V, DV, [1, 2, 3], 3)
-        np.testing.assert_allclose(W[0, 0], [0.25, 0, 0.75])
+    def test_width_histogram_counts_intervals_instead_of_elapsed_time(self):
+        from model.matrices import interval_histogram
+        widths, W, outside = interval_histogram([.3, .3], [0, 0], [1, 3], V, len(DV), [1, 2, 3])
+        np.testing.assert_allclose(W[0, 0], [0.5, 0, 0.5])
         self.assertEqual(outside, 0)
         self.assertTrue(np.all(np.isnan(W[1, 0])))
 
@@ -185,23 +243,30 @@ class MatrixTests(unittest.TestCase):
         self.assertFalse(any("edges" in key for key in result.__dict__))
         self.assertFalse(any("edges" in key for key in result.settings))
 
-    def test_dc_power_interpolates_off_grid_values(self):
+    def test_dc_power_measures_target_amplitudes_even_with_off_grid_DC_values(self):
         result = characterize(dc_values_V=[0.2, 0.8])
         np.testing.assert_allclose(result.P[:, 1], POWER.idle(V))
+        np.testing.assert_allclose(result.power_histogram[:, 1].sum(axis=1), 1)
+        np.testing.assert_allclose(result.settings["power_dc_values_V"], [.2, .3, .5, .7, .8])
 
-    def test_power_counts_actual_crossing_energy(self):
+    def test_power_integrates_native_trace_including_boundary_pulses(self):
         adc = ideal_adc(RES_GEN_TYPE.OFFSET_INJ)
         result = characterize(adc)
         seed = result.settings["noise_seeds"][0]
-        end, events, _ = _simulate(adc, 0.8, -20, 0.0305, 10000, 0.0005, seed, False, 10000)
-        # V covers the complete selected ramp domain, so summed cell energy
-        # must equal integrated idle energy plus actual event energy.
+        end, events, _, trace = _simulate(adc, 0.8, -20, 0.0305, 10000, 0.0005, seed, False, 10000, return_power=True)
         dwell = _time_in_cells(V, 0.8, 0.2, end - 0.0005)
-        expected = (end - 0.0005) * float(POWER.idle(0.5)) + len(events) * POWER.crossing_energy_J
+        time, power = crop_power_trace(trace.time_s, trace.power_W, .0005, end)
+        expected = np.sum(np.diff(time) * power[:-1])
         self.assertAlmostEqual(float(np.sum(result.P[:, 0] * dwell)), expected, places=14)
+        np.testing.assert_allclose(result.power_histogram[result.power_valid].sum(axis=1), 1)
+        # The histogram and native trace differ only by finite power-bin resolution.
+        histogram_mean = np.sum(result.power_histogram * result.power_bins_W, axis=2)
+        np.testing.assert_allclose(histogram_mean, result.P, atol=np.diff(result.power_bins_W)[0] / 2)
 
     def test_narrower_full_scale_limits_characterized_domain(self):
-        bundle = ideal_adc().characterize_widths(V, DV, 10000, 1, [0.4, 0.6], dc_values_V=[0.4, 0.6], settling_time_s=0, dc_max_duration_s=0.001)
+        # Keep endpoints strictly inside the central bin; exact boundary events
+        # legitimately belong to the adjacent bin under endpoint assignment.
+        bundle = ideal_adc().characterize_widths(V, DV, 10000, 1, [0.41, 0.59], dc_values_V=[0.41, 0.59], settling_time_s=0, dc_max_duration_s=0.001)
         self.assertFalse(bundle.width_valid[[0, 2]].any())
         self.assertTrue(bundle.width_valid[1, [0, 2]].all())
 
@@ -288,7 +353,10 @@ class MatrixTests(unittest.TestCase):
         np.testing.assert_allclose(mean, adc.dp.lsb_V, rtol=1e-5)
         self.assertTrue(np.all(np.isnan(result.cancellation_slope_V_s)))
         np.testing.assert_allclose(result.P[:, 1], power.idle(V) + 2e-6)
-        np.testing.assert_allclose(result.P, np.repeat((power.idle(V) + 2e-6)[:, None], len(DV), axis=1))
+        # Native idle power is left-held at numerical steps; ramps now retain
+        # actual conversion-clock phase rather than replacing it by an average.
+        np.testing.assert_allclose(result.P, np.repeat((power.idle(V) + 2e-6)[:, None], len(DV), axis=1), atol=2.1e-9)
+        np.testing.assert_allclose(result.power_histogram.sum(axis=2), 1)
         adc.load_input_signal(Timeseries("ramp", time=[0, 0.01], data=[0.2, 0.8], f_Hz=10000))
         adc.run(fs_Hz=10000)
         np.testing.assert_allclose(np.diff(adc.sample_times_s), 0.001)
@@ -322,13 +390,18 @@ class MatrixTests(unittest.TestCase):
         self.assertGreater(np.ptp(colors[:, 0, 0]), 0.1)
         np.testing.assert_allclose(result.W[:, 0], result.W[:, 1])
 
-    def test_ramp_guard_bands_remove_offset_boundary_gaps(self):
+    def test_endpoint_sampling_does_not_fill_bins_without_crossing_observations(self):
         import run_characterization as driver
         options = dict(dc_values_V=[0.1, 0.9], dc_max_duration_s=0.001)
         old = make_offinj().characterize_widths(driver.AMPLITUDE_BINS_V, [-200, 200], 50000, 1, [0.1, 0.9], **options)
         guarded = make_offinj().characterize_widths(driver.AMPLITUDE_BINS_V, [-200, 200], driver.SIMULATION_FREQUENCY_HZ, 1, driver.FULL_SCALE_V, **options)
         self.assertFalse(old.width_valid.all())
-        self.assertTrue(guarded.width_valid.all())
+        # Widths exceed the V-bin spacing: a single endpoint vote cannot populate
+        # every bin. Guard bands must not manufacture samples by overlap weighting.
+        self.assertFalse(guarded.width_valid.all())
+        self.assertTrue(guarded.width_valid.any())
+        self.assertTrue(np.isnan(guarded.W[~guarded.width_valid]).all())
+        np.testing.assert_allclose(guarded.W[guarded.width_valid].sum(axis=1), 1)
 
     def test_colors_and_two_panel_paper_plot(self):
         bundle = characterize()

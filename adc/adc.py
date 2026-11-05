@@ -10,6 +10,7 @@ from tools.timeseries import Timeseries
 from tools.ts_params import TSP_F_HZ
 from tools.utils import timed
 from adc.characterizable import CharacterizableADC
+from adc.power import PowerTrace
 
 
 # ADC CIRCUIT BLOCKS
@@ -591,6 +592,9 @@ class LC_ADC(CharacterizableADC):
         self._pending_step  = None          # (apply at t_s, +1/-1): decision travelling round the loop
         self._busy_until_s  = -np.inf       # next decision only after the previous one is applied
         self._previous_residue_time_s = None
+        self.power_trace = PowerTrace()
+        self._power_event_count = 0
+        self._power_step_s = 0.0
         self.comps.reset()
         if getattr(self, "verbose", True):
             print("----------------------------")
@@ -711,6 +715,12 @@ class LC_ADC(CharacterizableADC):
         self.dns.append(dn)
         self.dirs.append(self.dir)
 
+        if self.power_parameters is not None:
+            events = len(self.eb_txs_s) - self._power_event_count
+            duration = max(self.dp.loop_delay_s, self._power_step_s)
+            self.power_trace.record(t_s, self.power_parameters.idle(self.comps.Vin.out_V), self.power_parameters.crossing_energy_J, duration, events)
+            self._power_event_count = len(self.eb_txs_s)
+
         return up, dn
 
     @timed("LC_ADC.run")
@@ -721,6 +731,7 @@ class LC_ADC(CharacterizableADC):
         fs_Hz           = self.input_signal.params[TSP_F_HZ] if fs_Hz == None or fs_Hz < self.input_signal.params[TSP_F_HZ] else fs_Hz
         samples         = int(np.ceil(((tf_s-self.input_signal.time[0]))*fs_Hz))
         run_time_s      = np.linspace(self.input_signal.time[0], tf_s, samples)
+        self._power_step_s = float(run_time_s[1] - run_time_s[0]) if samples > 1 else 1.0 / fs_Hz
         run_data_V      = np.interp(x=run_time_s, xp=self.input_signal.time[:tf_n], fp=self.input_signal.data[:tf_n])
 
         self.sim_input_signal = Timeseries(f"Input: {self.input_signal}", time=run_time_s, data=run_data_V, f_Hz=fs_Hz)
