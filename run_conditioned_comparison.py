@@ -37,29 +37,29 @@ GSR_SOURCE_FREQUENCY_HZ             = 200.0  # User estimate; first stored array
 SINE_FREQUENCY_HZ, SINE_DURATION_S  = 10.0, 0.3
 
 # One characterization simulation set; width and power use independent bin grids.
-AMPLITUDE_BINS_V            = np.linspace(0.15, 0.85, 64)
-POWER_AMPLITUDE_BINS_V      = np.linspace(0.15, 0.85, 10)
-POSITIVE_SLOPES_V_S         = np.geomspace(0.5, 100.0, 32)
-DERIVATIVE_BINS_V_S         = np.concatenate((-POSITIVE_SLOPES_V_S[::-1], [0.0], POSITIVE_SLOPES_V_S))
-FULL_SCALE_V                = [0.10, 0.90]  # Guard bands keep ramp-start settling outside the measured V bins.
-DC_VALUES_V                 = np.linspace(0.15, 0.85, 5)
-CHARACTERIZATION_RUNS_N     = 20
-SIMULATION_FREQUENCY_HZ     = 500e3
-INITIAL_HOLD_S              = 0.002
-MAX_SAMPLES_PER_RUN         = 2_000_000  # Time-domain guard only; does not change simulation/cache identity.
-MAX_CHARACTERIZATION_SAMPLES_PER_RUN = 1_000_000
-CHARACTERIZATION_SETTLING_TIME_S = 0.001
-CHARACTERIZATION_DC_DURATION_S = 0.08
-POWER_BINS_N                = 1025
-FREQUENCY_BINS_N            = 1025
-WIDTH_VARIANT               = "x"  # W1x primary; W1xs and its F1/R1/C1 remain in the bundle.
+AMPLITUDE_BINS_V                        = np.linspace(0.15, 0.85, 64)
+POWER_AMPLITUDE_BINS_V                  = np.linspace(0.15, 0.85, 10)
+POSITIVE_SLOPES_V_S                     = np.geomspace(0.5, 100.0, 32)
+DERIVATIVE_BINS_V_S                     = np.concatenate((-POSITIVE_SLOPES_V_S[::-1], [0.0], POSITIVE_SLOPES_V_S))
+FULL_SCALE_V                            = [0.10, 0.90]  # Guard bands keep ramp-start settling outside the measured V bins.
+DC_VALUES_V                             = np.linspace(0.15, 0.85, 5)
+CHARACTERIZATION_RUNS_N                 = 20
+SIMULATION_FREQUENCY_HZ                 = 500e3
+INITIAL_HOLD_S                          = 0.002
+MAX_SAMPLES_PER_RUN                     = 2_000_000  # Time-domain guard only; does not change simulation/cache identity.
+MAX_CHARACTERIZATION_SAMPLES_PER_RUN    = 1_000_000
+CHARACTERIZATION_SETTLING_TIME_S        = 0.001
+CHARACTERIZATION_DC_DURATION_S          = 0.08
+POWER_BINS_N                            = 1025
+FREQUENCY_BINS_N                        = 1025
+WIDTH_VARIANT                           = "x"  # W1x primary; W1xs and its F1/R1/C1 remain in the bundle.
 
-CHARACTERIZE            = True  # Instantaneous-power histograms need new characterizations.
-FORCE_SIMULATION        = False
-PROGRESS                = True
-PLOT_RESULTS            = True
-OUTPUT_DIR              = ROOT / "outputs" / "dac_conditioned_comparison"
-SIMULATION_CACHE_DIR    = ROOT / "runs" / "reconstruction_observations"
+CHARACTERIZE                            = True  # Instantaneous-power histograms need new characterizations.
+FORCE_SIMULATION                        = False
+PROGRESS                                = True
+PLOT_RESULTS                            = True
+OUTPUT_DIR                              = ROOT / "outputs" / "dac_conditioned_comparison"
+SIMULATION_CACHE_DIR                    = ROOT / "runs" / "reconstruction_observations"
 print(f"Cell 1 — settings: {(perf_counter() - _cell_started_s) / 60:.1f} min", flush=True)
 
 

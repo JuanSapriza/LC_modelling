@@ -1,5 +1,49 @@
 # Repository instructions
 
+## Project objective
+
+Build and evaluate a statistical model for comparing level-crossing (LC) ADCs with one another and with fixed-rate ADCs. The goal is to predict converter metrics from an ADC characterization and the probability mass function (PMF) of its input signal, then assess those predictions against independent time-domain simulations.
+
+The workflow is:
+
+1. Build empirical, time-domain ADC models that represent the converters' physical behavior and non-idealities, such as mismatch, noise, leakage, and finite response times.
+2. Characterize each ADC by running controlled, signal-independent stimuli through its empirical model. These simulations build the characterization matrix W and, where required, companion activity and power matrices. This characterization is the reusable ADC description consumed by the statistical model.
+3. Compute the input signal's PMF directly from the input data, using amplitude and the derivatives required by the selected model order. Biological recordings are the target inputs; synthetic signals provide controlled checks.
+4. Predict metrics by weighting the characterized matrices with that input PMF, marginalizing, and applying the metric's defined normalization. Preserve the distinction between time occupancy and crossing-conditioned statistics; for example, the conditioned LC width workflow uses D1*C1*W1, not just D1*W1.
+5. Independently run the same biological or synthetic input through the empirical ADC in the time domain and measure the resulting behavior.
+6. Compare the independently obtained statistical predictions and time-domain measurements to evaluate the model and compare ADC designs.
+
+## Statistical/empirical separation
+
+This separation is a scientific requirement and the reason for keeping ADC behavior, statistical prediction, and validation in distinct folders/modules.
+
+- Characterization is the permitted bridge from the empirical ADC model to statistical prediction: it produces a fixed, signal-independent matrix artifact. The fact that characterization uses the empirical simulator does not permit prediction to inspect that simulator afterward.
+- Statistical metrics must depend only on the characterization matrices, input-signal PMFs, and explicitly declared nominal parameters required by their definitions (for example, a nominal decoder step).
+- Never use empirical ADC internal state or the evaluated signal's simulation results to obtain, fit, correct, or fill in statistical metrics. This includes measured event counts/rates, timestamps, directions, reconstructed waveforms, power traces, or simulation-derived correction factors. Missing characterization support must remain explicit rather than being supplied by validation data.
+- Input data may be used to construct the signal PMF; they must not become a waveform-based shortcut around PMF/matrix prediction. Characterization stimuli and grids must remain independent of the validation simulation.
+- Keep prediction functions separate from simulation and measurement functions. Statistical metrics must be computable without running or loading the input signal's empirical simulation; calculate them before obtaining validation observations where practical.
+- Comparison and presentation code may consume both completed sets of results to report discrepancies, but must never feed measured results back into the predictions.
+
+## Folder and module map
+
+- `adc/`: empirical converter implementations, physical design parameters, non-ideal behavior, native power modeling, and the characterization interface. `adc/definitions/` contains named ADC configurations/factories, including LC variants and the mock fixed-rate reference.
+- `model/`: characterization, statistical prediction, simulation adapters, and comparison infrastructure. These responsibilities currently occupy separate modules within this folder:
+  - `characterization.py` and `matrices.py`: characterize ADC behavior and represent characterization data; `matrices.py` also constructs input D1 PMFs. `matrix_io.py` loads/caches matrix characterizations.
+  - `statistical.py`: legacy PMF-based statistical calculations across model orders. `weighting.py` and `distributions.py`: matrix-only conditioning and distribution metrics for the conditioned workflow.
+  - `empirical.py` and `reconstruction.py`: time-domain execution and reconstruction. `conditioned.py`: time-domain measurements and the conditioned comparison container.
+  - `simulation.py`: legacy orchestration and numerical settings. `comparison.py`: legacy result comparison. `storage.py` and `conditioned_io.py`: persistence, simulation caching, and exports.
+  - `matrix_plots.py` and `conditioned_plots.py`: matrix/comparison presentation.
+- `signals/`: loading, conditioning, and generating input `Timeseries` objects. `signals/data/` contains source recordings, including biological signals; these are input data, not disposable caches.
+- `tools/`: shared time-series containers, numerical utilities, parameter helpers, logging, and process utilities.
+- `tests/`: automated checks of characterization, matrix weighting and metrics, time-domain behavior/reconstruction, and comparison formatting.
+- `figures/`: paper/analysis figure scripts. `figures/format/` holds shared plotting style, `figures/outputs/` holds figure-specific caches, and `figures/figs/` holds generated figures/PDFs.
+- `runs/`: persisted computational results and reusable caches. Top-level histories belong to the legacy experiment workflow; `runs/characterizations/` stores matrix bundles, `runs/reconstruction_observations/` stores time-domain observations, and `runs/conditioned_comparisons/` stores conditioned comparison results.
+- `outputs/`: generated comparison reports, numeric exports, PDFs, and some analysis caches; these are derived artifacts rather than source recordings.
+- Root scripts configure experiments: `run_characterization.py` builds matrix bundles, `run_conditioned_comparison.py` evaluates PMF-weighted predictions against time-domain measurements, `run_reconstruction.py` visualizes reconstructed signals, and `run_experiment.py` / `example_experiment.py` drive the legacy workflow.
+- `.git/` is version-control metadata; `__pycache__/` directories contain generated Python bytecode.
+
+## Coding conventions
+
 - Preserve existing code unless a change is necessary for the requested task.
 - Do not wrap long Python lines.
 - Use #In[]: cells for experiment scripts intended for interactive execution.
