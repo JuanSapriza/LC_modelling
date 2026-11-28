@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 from tools.timeseries import Timeseries
 from tools.ts_params import TSP_F_HZ
 from tools.utils import timed
+from tools import utils
 from adc.characterizable import CharacterizableADC
 from adc.power import PowerTrace
 
@@ -604,8 +605,10 @@ class LC_ADC(CharacterizableADC):
 
 
     def load_input_signal(self, input_signal):
-        self.input_signal   = input_signal
-        self.comps.cnt.out = int(np.clip(round((input_signal.data[0] - self.dp.Vss_V) / self.dp.lsb_V), 0, self.dp.lsb_n - 1))
+        self.input_signal     = input_signal
+        self.sim_input_signal = input_signal
+        self.comps.Vin        = Source_V(input_signal.time, input_signal.data)
+        self.comps.cnt.out    = int(np.clip(round((input_signal.data[0] - self.dp.Vss_V) / self.dp.lsb_V), 0, self.dp.lsb_n - 1))
         if self.dp.res_gen_type == RES_GEN_TYPE.OFFSET_INJ:
             # the level integrator starts where the counter starts (not at 0 V)
             self.dac_out_V = self.lvl_V = self.dp.Vss_V + self.comps.cnt.out * self.dp.lsb_V
@@ -723,9 +726,51 @@ class LC_ADC(CharacterizableADC):
         return up, dn
 
     @timed("LC_ADC.run")
-    def run(self, tf_s = None, fs_Hz=None, progress=True):
-        """Run the circuit; progress accepts a bool or a (completed_steps, total_steps) callback."""
+    def run(self, tf_s = None, fs_Hz=None, progress=True, adaptive_sampling=None):
+        """Run the circuit; callbacks receive steps in fixed mode or elapsed/total seconds in adaptive mode."""
         tf_s            = self.input_signal.time[-1] if tf_s == None or tf_s >= self.input_signal.time[-1] else tf_s
+        if adaptive_sampling is not None:
+            self.validate_adaptive_sampling(adaptive_sampling)
+            V0, V1, fs0, fs1 = map(float, adaptive_sampling)
+            start_s         = float(self.input_signal.time[0])
+            t_s             = start_s
+            tf_s            = float(tf_s)
+            if not np.isfinite(tf_s) or tf_s <= start_s: raise ValueError("Simulation end must be later than the input start")
+            self.comps.Vin     = Source_V(self.input_signal.time, self.input_signal.data)
+            self.run_time_s    = []
+            self.up, self.dn   = 0, 0
+            self._power_step_s = 1.0 / fs0
+            progress_percent   = 0
+            update_progress    = utils.timed_progress("Simulating LC ADC", 100) if progress and not callable(progress) else None
+            if callable(progress): progress(0.0, tf_s - start_s)
+            if self.verbose: print(f"▶️ Running adaptive simulation until {tf_s:g} s ({fs0:g}–{fs1:g} Hz)")
+
+            while True:
+                self.run_time_s.append(t_s)
+                res_V           = self.residue_generation(t_s, self.up, self.dn)
+                self.up, self.dn = self.comparison(t_s, res_V)
+                percent         = min(100, int(100 * (t_s - start_s) / (tf_s - start_s)))
+                if percent > progress_percent or t_s == tf_s:
+                    if callable(progress): progress(t_s - start_s, tf_s - start_s)
+                    elif update_progress is not None: update_progress(percent - 1)
+                    progress_percent = percent
+                if t_s == tf_s: break
+
+                voltage_V  = max(self.comps.cmp_up.out_V, self.comps.cmp_dn.out_V)
+                position   = min(1.0, max(0.0, (voltage_V - V0) / (V1 - V0)))
+                next_fs_Hz = fs0 * (fs1 / fs0)**(position**4)
+                next_t_s   = min(t_s + 1.0 / next_fs_Hz, tf_s)
+                # Apply a scheduled offset-injection update at its actual deadline.
+                if self._pending_step is not None and self._pending_step[0] > t_s: next_t_s = min(next_t_s, self._pending_step[0])
+                if next_t_s <= t_s: raise ValueError("Adaptive timestep is below floating-point time resolution")
+                self._power_step_s = next_t_s - t_s
+                t_s                = next_t_s
+
+            if update_progress is not None: print("")
+            self.run_time_s       = np.asarray(self.run_time_s, dtype=np.float64)
+            self.sim_input_signal = Timeseries(f"Input: {self.input_signal}", time=self.run_time_s, data=self.comps.Vin.outs_V, f_Hz=None, time_dtype=np.float64)
+            return
+
         tf_n            = int(tf_s*self.input_signal.params[TSP_F_HZ])
         fs_Hz           = self.input_signal.params[TSP_F_HZ] if fs_Hz == None or fs_Hz < self.input_signal.params[TSP_F_HZ] else fs_Hz
         samples         = int(np.ceil(((tf_s-self.input_signal.time[0]))*fs_Hz))
@@ -754,6 +799,15 @@ class LC_ADC(CharacterizableADC):
                 print(f"\r{100*t_s/tf_s:1.2f} %", end='')
         if progress and not callable(progress):
             print("")
+
+    @staticmethod
+    def validate_adaptive_sampling(adaptive_sampling):
+        """Check the comparator-voltage and numerical-frequency endpoints."""
+        values = np.asarray(adaptive_sampling, dtype=float)
+        if values.shape != (4,) or not np.all(np.isfinite(values)): raise ValueError("adaptive_sampling must contain four finite values: [V0, V1, fs0, fs1]")
+        V0, V1, fs0, fs1 = values
+        if V0 >= V1: raise ValueError("adaptive_sampling requires V0 < V1")
+        if not 0 < fs0 <= fs1: raise ValueError("adaptive_sampling requires 0 < fs0 <= fs1")
 
 
     def clean_up(self):

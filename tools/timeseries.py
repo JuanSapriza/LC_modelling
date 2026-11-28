@@ -34,6 +34,7 @@ class Timeseries:
                 time=None,
                 f_Hz=0,
                 length_s=0,
+                time_dtype=np.float32,
                 ):
         """
         Initializes a TimeSeries object.
@@ -42,15 +43,18 @@ class Timeseries:
             name (str): Name of the time series.
             data (list, optional): List of data points. Defaults to None.
             time (list, optional): List of time points. Defaults to None.
-            f_Hz (float, optional): Frequency of the time series. Defaults to 0.
+            f_Hz (float, optional): Frequency; 0 infers it and None denotes irregular timestamps.
             length_s (float, optional): Length of the time series in seconds. Defaults to 0.
+            time_dtype: Timestamp storage dtype; use float64 for fine timing over long runs.
             sample_b (int, optional): Size per sample in bits. Defaults to 0.
         """
         self.name = name
         self.data = np.array(data, dtype=np.float32) if data is not None else np.array([], dtype=np.float32)
-        self.time = np.array(time, dtype=np.float32) if time is not None else np.array([], dtype=np.float32)
+        self.time = np.array(time, dtype=time_dtype) if time is not None else np.array([], dtype=time_dtype)
 
-        if time is None and length_s != 0:
+        if time is not None and f_Hz is None:
+            length_s = float(self.time[-1] - self.time[0]) if len(self.time) > 1 else 0.0
+        elif time is None and length_s != 0:
             T_s = length_s / len(data)
             f_Hz = 1.0 / T_s
             time = np.arange(0, length_s, T_s, dtype=np.float32)
@@ -77,15 +81,17 @@ class Timeseries:
     def __getstate__(self):
         """Store numeric arrays as plain lists for NumPy-version-portable pickles."""
         state = self.__dict__.copy()
+        state["_time_dtype"] = np.asarray(self.time).dtype.str
         state["data"] = np.asarray(self.data).tolist()
         state["time"] = np.asarray(self.time).tolist()
         return state
 
     def __setstate__(self, state):
         """Rebuild local NumPy arrays when a Timeseries pickle is loaded."""
+        time_dtype = state.pop("_time_dtype", np.float32)
         self.__dict__.update(state)
         self.data = np.asarray(self.data, dtype=np.float32)
-        self.time = np.asarray(self.time, dtype=np.float32)
+        self.time = np.asarray(self.time, dtype=time_dtype)
 
     def export(self, path="../out/", name=""):
         """
@@ -323,5 +329,3 @@ def compute_rmse(series, ref):
     rmse    = np.sqrt(mse)
     rmse_db = -20 * np.log10(rmse) if rmse != 0 else float('inf')  # Handle rmse == 0 case
     return rmse_db
-
-

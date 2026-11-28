@@ -451,7 +451,11 @@ def print_experiment_summary(adc, signal, simulation_parameters, characterizatio
         print(f"  W actual           : {characterization.W.shape} = {characterization.W.size:,} cells")
     print(f"  headstart bins     : {stat.headstart_bins_n}")
     print(f"  crossing-time bins : {stat.crossing_time_bins_n}")
-    print(f"  empirical fs       : {_fmt_fs(empirical_fs_Hz)}")
+    adaptive = simulation_parameters.empirical.adaptive_sampling
+    if adaptive is None:
+        print(f"  empirical fs       : {_fmt_fs(empirical_fs_Hz)}")
+    else:
+        print(f"  empirical fs       : {_fmt_fs(adaptive[2])}..{_fmt_fs(adaptive[3])}, adaptive at {adaptive[0]:g}..{adaptive[1]:g} V")
     print(f"  compared duration  : {signal_duration_s:.6f} s")
 
 

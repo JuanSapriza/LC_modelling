@@ -7,6 +7,8 @@ import numpy as np
 
 from tools.ts_params import TSP_F_HZ
 from tools.utils import stable_id
+from adc import adc as adc_model
+from model import empirical_plots
 
 @dataclass(frozen=True)
 class CharacterizationParameters:
@@ -126,6 +128,7 @@ class EmpiricalSimulationParameters:
     sampling_frequency_Hz: float | None = None
     sampling_frequency_multiplier: float = 1.0
     duration_s: float | None = None
+    adaptive_sampling: list[float] | None = None  # [V0, V1, fs0, fs1]; None selects fixed steps.
 
     def sampling_frequency_for_signal(self, signal):
         source_fs = float(signal.params[TSP_F_HZ])
@@ -134,6 +137,7 @@ class EmpiricalSimulationParameters:
         return source_fs * float(self.sampling_frequency_multiplier)
 
     def validate(self):
+        if self.adaptive_sampling is not None: adc_model.LC_ADC.validate_adaptive_sampling(self.adaptive_sampling)
         if self.sampling_frequency_Hz is not None and self.sampling_frequency_Hz <= 0:
             raise ValueError("empirical.sampling_frequency_Hz must be > 0 or None")
         if self.sampling_frequency_multiplier <= 0:
@@ -200,6 +204,21 @@ class RuntimeParameters:
 
 
 @dataclass(frozen=True)
+class PlottingParameters:
+    """Time-domain trace selections, with one subplot per inner list."""
+
+    enabled: bool = False
+    subplots: list[list[str]] = field(default_factory=list)
+
+    def validate(self, adc=None):
+        if not isinstance(self.subplots, list): raise ValueError("plotting.subplots must be a list of lists of signal paths")
+        for row in self.subplots:
+            if not isinstance(row, list) or any(not isinstance(signal, str) or not signal for signal in row): raise ValueError("Each subplot must be a list of nonempty signal paths")
+        if adc is not None and self.enabled: return empirical_plots.validate_subplots(adc, self.subplots)
+        return self.subplots
+
+
+@dataclass(frozen=True)
 class SimulationParameters:
     """Complete set of numerical simulation settings for a reproducible comparison.
 
@@ -214,6 +233,7 @@ class SimulationParameters:
     empirical: EmpiricalSimulationParameters = field(default_factory=EmpiricalSimulationParameters)
     metrics: MetricParameters = field(default_factory=MetricParameters)
     runtime: RuntimeParameters = field(default_factory=RuntimeParameters)
+    plotting: PlottingParameters = field(default_factory=PlottingParameters)
 
     @property
     def characterization_id(self):
@@ -283,6 +303,7 @@ class SimulationParameters:
         self.empirical.validate()
         self.metrics.validate()
         self.runtime.validate()
+        self.plotting.validate()
         return self
 
     def dump(self, filename):
@@ -405,12 +426,15 @@ def run_empirical_test(adc_name, signal, simulation_parameters, root=".", force=
     key = simulation_parameters.empirical_id
     if key in signal_entry["empirical_runs"] and not force:
         vprint(f"[CACHE] empirical: {adc_name} × {signal_name} [{key}]", level=2)
+        simulation_parameters.plotting.validate(signal_entry["empirical_runs"][key]["run"].adc)
         return run_path, signal_entry["empirical_runs"][key]
 
     adc = deepcopy(record["adc"])
     adc.verbose = False
+    adc.load_input_signal(signal)
+    simulation_parameters.plotting.validate(adc)
     fs_Hz = simulation_parameters.empirical.sampling_frequency_for_signal(signal)
-    empirical_run = run_adc(adc, signal, fs_Hz=fs_Hz, tf_s=simulation_parameters.empirical.duration_s, progress=(simulation_parameters.runtime.progress and get_verbosity() >= 2), simulation_parameters_id=simulation_parameters.id, empirical_parameters_id=simulation_parameters.empirical_id)
+    empirical_run = run_adc(adc, signal, fs_Hz=fs_Hz, tf_s=simulation_parameters.empirical.duration_s, progress=(simulation_parameters.runtime.progress and get_verbosity() >= 2), simulation_parameters_id=simulation_parameters.id, empirical_parameters_id=simulation_parameters.empirical_id, adaptive_sampling=simulation_parameters.empirical.adaptive_sampling)
     range_min_x, range_max_x, coverage = _metric_arguments(simulation_parameters)
     empirical_metrics = compute_empirical_metrics(empirical_run, range_min_x=range_min_x, range_max_x=range_max_x, coverage=coverage, reference_width_V=simulation_parameters.metrics.drift_reference_width_V)
 
@@ -621,76 +645,19 @@ def run_experiment(adc_name, signal, simulation_parameters, root=".", characteri
     return run_path, comparison
 
 def plot_saved_experiment(adc_name, signal, simulation_parameters, root="."):
-    """Plot cached results and overlay empirical golden truth where comparable."""
+    """Plot only the configured traces from the saved empirical run."""
     import matplotlib.pyplot as plt
-    from model.characterization import plot_characterization_ridgeline, plot_characterization_deviation_heatmap, plot_dac_nonlinearity
-    from model.empirical import plot_empirical_crossings, plot_empirical_reconstruction
-    from model.statistical import plot_D2, plot_crossing_probability, plot_crossing_source, plot_crossing_time, plot_delta_w, plot_delta_w_vs_amplitude, plot_level_width_distributions, plot_reversal_recapture, plot_model_hierarchy_widths, plot_model_hierarchy_delta_w
 
-    store = RunStore(root)
-    _, record = store.get_adc_run(adc_name, create=False)
-    adc = record["adc"]
+    simulation_parameters.plotting.validate()
+    if not simulation_parameters.plotting.enabled: return None
+    store                   = RunStore(root)
+    _, record               = store.get_adc_run(adc_name, create=False)
     _, signal_entry, signal = store.get_signal_entry(record, signal, create=False)
-
-    emp_entry = signal_entry.get("empirical_runs", {}).get(simulation_parameters.empirical_id)
-    empirical_metrics = None if emp_entry is None else emp_entry.get("metrics")
-    empirical_run = None if emp_entry is None else emp_entry.get("run")
-
-    fig, ax = plt.subplots(figsize=(7, 3))
-    ax.plot(signal.time, signal.data)
-    ax.set_xlabel("Time (s)")
-    ax.set_ylabel("Amplitude")
-    ax.set_title(signal.name)
-    fig.tight_layout()
-    plot_dac_nonlinearity(adc)
-
-    characterization = record.get("characterizations", {}).get(simulation_parameters.characterization_id, {}).get("characterization")
-    if characterization is not None:
-        # plot_characterization_ridgeline(adc, characterization)
-        plot_characterization_deviation_heatmap(adc, characterization)
-
-        order = simulation_parameters.statistical.model_order.upper()
-        rank = {"W": -1, "D0": 0, "D1": 1, "D2": 2}[order]
-        stat_obj = None
-        if rank >= 0:
-            stats_key = stable_id({"characterization_id": characterization.id, "signal_statistics_id": simulation_parameters.signal_statistics_id, "model_order": order})
-            stat_obj = signal_entry.get("signal_statistics", {}).get(stats_key, {}).get("statistics")
-
-        if stat_obj is not None:
-            if order == "D2":
-                plot_D2(stat_obj)
-            stat_key = stable_id({
-                "characterization_id": characterization.id,
-                "signal_statistics_id": stat_obj.id,
-                "statistical_id": simulation_parameters.statistical_id,
-                "metrics_id": simulation_parameters.metrics_id,
-                "model_order": order,
-            })
-            stat_entry = signal_entry.get("statistical_runs", {}).get(stat_key)
-            if stat_entry is not None:
-                d2_metrics = stat_entry.get("D2")
-                d1_metrics = stat_entry.get("D1")
-                d0_metrics = stat_entry.get("D0")
-                w_metrics = stat_entry.get("W_only")
-
-                if d2_metrics is not None:
-                    plot_model_hierarchy_widths(d2_metrics.state, w_metrics, first_order_metrics=d1_metrics, second_order_metrics=d2_metrics, zeroth_order_metrics=d0_metrics, empirical_metrics=empirical_metrics)
-                    if d1_metrics is not None:
-                        plot_model_hierarchy_delta_w(d1_metrics, d2_metrics, empirical_metrics=empirical_metrics)
-                    plot_crossing_probability(d2_metrics.state, headstart_bins_n=simulation_parameters.statistical.headstart_bins_n)
-                    plot_crossing_source(d2_metrics.state, d2_metrics.crossing_source, empirical_run=empirical_run)
-                    plot_crossing_time(d2_metrics.local_distortion, empirical_metrics=empirical_metrics)
-                    plot_level_width_distributions(d2_metrics.state, d2_metrics.level_width, empirical_metrics=empirical_metrics)
-                    plot_delta_w(d2_metrics.state, d2_metrics.local_distortion, empirical_metrics=empirical_metrics)
-                    plot_reversal_recapture(d2_metrics.local_distortion, empirical_metrics=empirical_metrics)
-                    plot_delta_w_vs_amplitude(d2_metrics.state, d2_metrics.local_distortion, empirical_run=empirical_run)
-                elif d1_metrics is not None:
-                    # D1 has no reversal model, but its width distribution can still be
-                    # compared directly with empirical same-direction widths.
-                    plot_model_hierarchy_widths(d1_metrics.state, w_metrics, first_order_metrics=d1_metrics, zeroth_order_metrics=d0_metrics, empirical_metrics=empirical_metrics)
-
-    if empirical_run is not None:
-        plot_empirical_crossings(empirical_run)
-        plot_empirical_reconstruction(empirical_run, metrics=empirical_metrics)
+    entry                   = signal_entry.get("empirical_runs", {}).get(simulation_parameters.empirical_id)
+    if entry is None:
+        print(f"No saved empirical run for {adc_name} / {signal.name} with these simulation settings.")
+        return None
+    figure = empirical_plots.plot_run(entry["run"].adc, simulation_parameters.plotting.subplots)
+    if figure is None: return None
     plt.show()
-
+    return figure

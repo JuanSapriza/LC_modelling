@@ -44,13 +44,18 @@ def coerce_empirical_run(value):
 
 
 @timed("run_adc")
-def run_adc(adc, signal, fs_Hz=None, tf_s=None, save_to=None, progress=True, simulation_parameters_id=None, empirical_parameters_id=None):
+def run_adc(adc, signal, fs_Hz=None, tf_s=None, save_to=None, progress=True, simulation_parameters_id=None, empirical_parameters_id=None, adaptive_sampling=None):
     adc.reset()
     adc.load_input_signal(signal)
-    adc.run(tf_s=tf_s, fs_Hz=fs_Hz, progress=progress)
+    if adaptive_sampling is None:
+        adc.run(tf_s=tf_s, fs_Hz=fs_Hz, progress=progress)
+    else:
+        if adc.sampling_kind != "level_crossing": raise ValueError("Adaptive comparator sampling requires a level-crossing ADC")
+        adc.run(tf_s=tf_s, fs_Hz=fs_Hz, progress=progress, adaptive_sampling=adaptive_sampling)
     adc.clean_up()
 
     result = EmpiricalRun(adc=adc, adc_id=adc_id(adc), signal_id=signal_id(signal), signal_name=signal.name, metadata={"fs_Hz": fs_Hz, "tf_s": tf_s, "simulation_parameters_id": simulation_parameters_id, "empirical_parameters_id": empirical_parameters_id})
+    if adaptive_sampling is not None: result.metadata["adaptive_sampling"] = list(adaptive_sampling)
 
     if save_to is not None:
         save_to = Path(save_to)
@@ -684,4 +689,3 @@ def plot_empirical_crossings(run):
     fig_drift.tight_layout()
 
     return (fig_width, ax_width), (fig_drift, ax_drift)
-
