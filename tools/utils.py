@@ -198,6 +198,23 @@ def finish_progress(message="Complete", width=PROGRESS_WIDTH):
     print("\r" + message.ljust(width))
 
 
+def timed_progress(stage, total, width=PROGRESS_WIDTH):
+    """In-place progress line with elapsed and remaining time, for long loops.
+
+    Returns an update(run) callable; call it once per loop iteration with the
+    zero-based iteration index, after the slow work of that iteration.
+    """
+    start_s = perf_counter()
+
+    def update(run, detail=""):
+        elapsed_s = perf_counter() - start_s
+        remaining_s = elapsed_s * (total - run - 1) / (run + 1)
+        line = f"{stage:<32} | {run + 1:6d}/{total:<6d} | elapsed {format_duration(elapsed_s):>9} | remaining {format_duration(remaining_s):>9} | {detail}"
+        print("\r" + line.ljust(width), end="", flush=True)
+
+    return update
+
+
 # =============================================================================
 # verbosity.py
 # =============================================================================

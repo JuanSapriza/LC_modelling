@@ -45,6 +45,10 @@ def reconstruct_adc(adc, signal, simulation_frequency_Hz=250_000.0, initial_hold
     source_time = np.arange(samples_n, dtype=float) / simulation_frequency_Hz
     source_values = np.interp(np.maximum(source_time - initial_hold_s, 0.0), time - time[0], values)
     source = Timeseries(signal.name, time=source_time, data=source_values, f_Hz=simulation_frequency_Hz)
+    # Float32 storage must not round the simulation end below the exact crop end.
+    # Extend only the numerical endpoint; observation duration remains unchanged.
+    if float(source.time[-1]) < initial_hold_s + duration:
+        source.time[-1] = np.nextafter(source.time[-1], np.float32(np.inf))
     adc.verbose = False
     run = run_adc(adc, source, fs_Hz=simulation_frequency_Hz, progress=progress)
     if adc.sampling_kind == "fixed_rate":

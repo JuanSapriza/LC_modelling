@@ -30,8 +30,10 @@ class Ref_V:
 
 class Source_V:
     def __init__(self, time_s, data_V):
-        self.time_s = time_s
-        self.data_V = data_V
+        # np.interp requires contiguous float64 arrays. Convert once, rather than
+        # copying the entire float32 waveform on every circuit timestep.
+        self.time_s = np.ascontiguousarray(time_s, dtype=np.float64)
+        self.data_V = np.ascontiguousarray(data_V, dtype=np.float64)
         self.reset()
 
     def reset(self):
@@ -687,9 +689,6 @@ class LC_ADC(CharacterizableADC):
         self.eb_lvls_V.append(self.dac_out_V)
 
     def comparison(self, t_s, res_V):
-
-
-
         # Compare against the reference LSB
         up_V                        = self.comps.cmp_up.run(t_s, res_V, self.comps.Vlsb_up.run(t_s))
         dn_V                        = self.comps.cmp_dn.run(t_s, self.comps.Vlsb_dn.run(t_s), res_V)

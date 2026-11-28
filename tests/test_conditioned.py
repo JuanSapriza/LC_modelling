@@ -490,6 +490,8 @@ class ConditionedTests(unittest.TestCase):
                     node.value = ast.Constant(value=1_000_000)
                 if node.targets[0].id == "SIMULATION_FREQUENCY_HZ":
                     node.value = ast.Constant(value=500_000)
+                if node.targets[0].id == "USE_CHARACTERIZATION_SIGNAL":
+                    node.value = ast.Constant(value=False)
         ast.fix_missing_locations(tree)
 
         def synthetic_input(name, **kwargs):
@@ -506,7 +508,7 @@ class ConditionedTests(unittest.TestCase):
         W, P, _ = bundles()
         P.power_histogram[1] = np.nan
         tree = ast.parse(Path("run_conditioned_comparison.py").read_text())
-        replacements = {"AMPLITUDE_BINS_V": "np.array([.25,.75])", "POWER_AMPLITUDE_BINS_V": "np.array([.3,.5,.7])", "DERIVATIVE_BINS_V_S": "np.array([-20.,20.])"}
+        replacements = {"USE_CHARACTERIZATION_SIGNAL": "False", "AMPLITUDE_BINS_V": "np.array([.25,.75])", "POWER_AMPLITUDE_BINS_V": "np.array([.3,.5,.7])", "DERIVATIVE_BINS_V_S": "np.array([-20.,20.])"}
         for node in tree.body:
             if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id in replacements:
                 node.value = ast.parse(replacements[node.targets[0].id], mode="eval").body
@@ -576,11 +578,43 @@ class ConditionedTests(unittest.TestCase):
         self.assertNotIn("np.interp", inspect.getsource(weighting))
 
     def test_reduced_flat_driver_exports_all_metrics_without_window_analysis(self):
+        self._check_reduced_flat_driver(use_chirp=False)
+
+    def test_reduced_chirp_driver_exports_independent_prediction_and_measurement(self):
+        self._check_reduced_flat_driver(use_chirp=True)
+
+    def test_chirp_D1_matches_analytic_ramp_occupancy_without_simulation(self):
+        cells = Path("run_conditioned_comparison.py").read_text().split("#In[]:")
+        namespace = {"__file__": str(Path("run_conditioned_comparison.py").resolve())}
+        with patch("signals.loader.load_signal", side_effect=AssertionError("Chirp must not load recordings")), patch("model.matrix_io.get_characterizations", side_effect=AssertionError("Input PMF must not use characterization results")), patch("model.conditioned_io.get_time_domain_simulation", side_effect=AssertionError("Input PMF must not use observations")), redirect_stdout(StringIO()):
+            for cell in cells[1:4]:
+                exec(compile(cell, "chirp input cells", "exec"), namespace)
+        signal = namespace["signals"]["Chirp"]
+        self.assertEqual(signal.data[0], signal.data[-1])
+        slopes = namespace["DERIVATIVE_BINS_V_S"][namespace["DERIVATIVE_BINS_V_S"] > 0]
+        low, high = .15, .85
+        span = high - low
+        self.assertEqual(signal.params["LC-matrix signal source"]["generator"], "generate_chirp")
+        self.assertAlmostEqual(signal.time[-1], 2 * span * np.sum(1 / slopes))
+        actual_slopes = np.diff(signal.data) / np.diff(signal.time)
+        relative_errors = np.min(abs(abs(actual_slopes[:, None]) / slopes - 1), axis=1)
+        self.assertLess(relative_errors.max(), 1e-9)
+        for pmf in namespace["D1"]["Chirp"].values():
+            edges = implicit_edges(pmf.amplitude_bins_V)
+            lengths = np.maximum(0, np.minimum(edges[1:], high) - np.maximum(edges[:-1], low))
+            speeds = abs(pmf.derivative_bins_V_s)
+            dwell = np.divide(1, speeds, out=np.zeros_like(speeds), where=speeds != 0)
+            expected = np.outer(lengths / span, dwell / dwell.sum())
+            np.testing.assert_allclose(pmf.D1, expected, atol=1e-12, rtol=1e-10)
+            self.assertAlmostEqual(pmf.coverage, 1)
+
+    def _check_reduced_flat_driver(self, use_chirp):
         # Exercise the actual interactive cells with tiny synthetic inputs and
         # temporary caches only. Never import or execute the full baseline.
         tree = ast.parse(Path("run_conditioned_comparison.py").read_text())
         with tempfile.TemporaryDirectory() as directory:
             replacements = {
+                "USE_CHARACTERIZATION_SIGNAL": repr(use_chirp),
                 "adc": "dac_adc.make_adc()",  # Fixed fixture ADC, independent of the user's interactive selection.
                 "ROOT": f"Path({directory!r})",
                 "AMPLITUDE_BINS_V": "np.array([.25, .5, .75])",
@@ -600,6 +634,7 @@ class ConditionedTests(unittest.TestCase):
             ast.fix_missing_locations(tree)
 
             def synthetic_input(name, **kwargs):
+                self.assertFalse(use_chirp, "Chirp mode must not load biological inputs")
                 series = Timeseries(kwargs["output_name"], time=[0, .025, .05], data=[.3, .7, .3])
                 return series
 
@@ -607,7 +642,7 @@ class ConditionedTests(unittest.TestCase):
             output = StringIO()
             with patch("signals.loader.load_signal", side_effect=synthetic_input), redirect_stdout(output):
                 exec(compile(tree, "run_conditioned_comparison.py", "exec"), namespace)
-            self.assertEqual(set(namespace["comparisons"]), {"ECG", "GSR", "Sine"})
+            self.assertEqual(set(namespace["comparisons"]), {"Chirp"} if use_chirp else {"ECG", "GSR", "Sine"})
             for cell in range(9):
                 self.assertRegex(output.getvalue(), rf"Cell {cell} — [^\n]+: \d+\.\d min")
             for comparison in namespace["comparisons"].values():
@@ -629,7 +664,12 @@ class ConditionedTests(unittest.TestCase):
             self.assertTrue((output / "metrics.csv").exists())
             self.assertEqual(len(list(output.glob("*_comparison.pdf"))), 1)
             self.assertTrue((output / "mock_dac_adc_comparison.pdf").exists())
-            self.assertEqual(namespace["comparisons"]["Sine"].metadata["periods"], 3)
+            if use_chirp:
+                provenance = namespace["signals"]["Chirp"].params["LC-matrix signal source"]
+                self.assertEqual(provenance["parameters"]["derivative_bins_V_s"], [-20., 0., 20.])
+                self.assertEqual(provenance["generator"], "generate_chirp")
+            else:
+                self.assertEqual(namespace["comparisons"]["Sine"].metadata["periods"], 3)
 
 
 if __name__ == "__main__":

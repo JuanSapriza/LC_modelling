@@ -10,7 +10,7 @@ import adc.definitions.mock_dac_adc as dac_adc
 import adc.definitions.mock_offinj_adc as offinj_adc
 import adc.definitions.mock_sh_adc as sh_adc
 from signals.loader import load_signal
-from signals.generator import generate_sine
+from signals.generator import generate_sine, generate_chirp
 from model.matrix_io import get_characterizations
 from model.conditioned_io import get_time_domain_simulation, save_comparisons
 from model.reconstruction import validate_reconstruction
@@ -26,8 +26,9 @@ print(f"Cell 0 — imports: {(perf_counter() - _cell_started_s) / 60:.1f} min", 
 
 
 #In[]:
-# 1. ADC and inputs: only the DAC-based ADC is studied here.
+# 1. ADC and inputs: select one LC ADC manually in cell 2.
 _cell_started_s = perf_counter()
+USE_CHARACTERIZATION_SIGNAL         = True
 SIGNAL_VPP_V                        = 0.70
 SIGNAL_OFFSET_V                     = 0.50
 ECG_AMPLITUDE_VPP                   = 0.50
@@ -46,7 +47,7 @@ DC_VALUES_V                             = np.linspace(0.15, 0.85, 5)
 CHARACTERIZATION_RUNS_N                 = 20
 SIMULATION_FREQUENCY_HZ                 = 500e3
 INITIAL_HOLD_S                          = 0.002
-MAX_SAMPLES_PER_RUN                     = 2_000_000  # Time-domain guard only; does not change simulation/cache identity.
+MAX_SAMPLES_PER_RUN                     = 10_000_000  # Accommodates the full chirp; time-domain guard only.
 MAX_CHARACTERIZATION_SAMPLES_PER_RUN    = 1_000_000
 CHARACTERIZATION_SETTLING_TIME_S        = 0.001
 CHARACTERIZATION_DC_DURATION_S          = 0.08
@@ -64,13 +65,17 @@ print(f"Cell 1 — settings: {(perf_counter() - _cell_started_s) / 60:.1f} min",
 
 
 #In[]:
-# 2. Load ECG and GSR, and generate the sine. Same input voltages for all stages.
+# 2. Select the chirp or the test signals. Same input voltages for all stages.
 _cell_started_s = perf_counter()
 adc     = sh_adc.make_adc()
-ecg     = load_signal("ecg", start_s=ECG_START_S, end_s=ECG_START_S + ECG_DURATION_S, amplitude_Vpp=ECG_AMPLITUDE_VPP, offset_V=SIGNAL_OFFSET_V, output_name="ECG")
-gsr     = load_signal("gsr", start_s=GSR_START_S, end_s=GSR_START_S + GSR_DURATION_S, amplitude_Vpp=SIGNAL_VPP_V, offset_V=SIGNAL_OFFSET_V, source_sampling_frequency_Hz=GSR_SOURCE_FREQUENCY_HZ, source_array_index=0, output_name="GSR")
-sine    = generate_sine(frequency_Hz=SINE_FREQUENCY_HZ, duration_s=SINE_DURATION_S, sampling_frequency_Hz=10_000.0, amplitude_V=SIGNAL_VPP_V / 2, offset_V=SIGNAL_OFFSET_V, name="Sine")
-signals = {"ECG": ecg, "GSR": gsr, "Sine": sine}
+if USE_CHARACTERIZATION_SIGNAL:
+    chirp   = generate_chirp(amplitude_grids_V=(AMPLITUDE_BINS_V, POWER_AMPLITUDE_BINS_V), derivative_bins_V_s=DERIVATIVE_BINS_V_S)
+    signals = {"Chirp": chirp}
+else:
+    ecg     = load_signal("ecg", start_s=ECG_START_S, end_s=ECG_START_S + ECG_DURATION_S, amplitude_Vpp=ECG_AMPLITUDE_VPP, offset_V=SIGNAL_OFFSET_V, output_name="ECG")
+    gsr     = load_signal("gsr", start_s=GSR_START_S, end_s=GSR_START_S + GSR_DURATION_S, amplitude_Vpp=SIGNAL_VPP_V, offset_V=SIGNAL_OFFSET_V, source_sampling_frequency_Hz=GSR_SOURCE_FREQUENCY_HZ, source_array_index=0, output_name="GSR")
+    sine    = generate_sine(frequency_Hz=SINE_FREQUENCY_HZ, duration_s=SINE_DURATION_S, sampling_frequency_Hz=10_000.0, amplitude_V=SIGNAL_VPP_V / 2, offset_V=SIGNAL_OFFSET_V, name="Sine")
+    signals = {"ECG": ecg, "GSR": gsr, "Sine": sine}
 
 # Fail before characterization or the first simulation if ANY input cannot run.
 for name, signal in signals.items():

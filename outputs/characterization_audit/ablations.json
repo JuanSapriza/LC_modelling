@@ -1,0 +1,3710 @@
+{
+  "ideal_dac": {
+    "adc": "ideal_dac",
+    "maximum_ramp_width_identity_error_V": 9.80118763926896e-17,
+    "rows": [
+      {
+        "slope_V_s": -5.0,
+        "recordings": 2,
+        "intervals": 98,
+        "width_coverage": 0.7656250000000006,
+        "power_coverage": 1.0000000000000149,
+        "input_domain_duration_s": 0.07999999999999999,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 976.5625000000005,
+        "observed_endpoint_interval_rate_Hz": 1225.0000000000002,
+        "predicted_directional_rates_Hz": [
+          0.0,
+          976.5625000000005
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          0.0,
+          1225.0000000000002
+        ],
+        "full_record_count_rate_Hz": 1250.0000000000002,
+        "full_record_directional_count_rates_Hz": [
+          0.0,
+          1250.0000000000002
+        ],
+        "full_record_crossing_drift": -1.0,
+        "predicted_crossing_drift": -1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.003920408163265306,
+              "median": 0.0039000000000000146,
+              "sigma": 4.0302893179859265e-05
+            },
+            "predicted": {
+              "mean": 0.003920233839370064,
+              "median": 0.0039003897322834446,
+              "sigma": 3.968821417324043e-05
+            }
+          }
+        },
+        "count_weight_total_variation": 0.004081632653061816,
+        "width": {
+          "raw": {
+            "mean": 0.003920408163265306,
+            "median": 0.0039000000000000146,
+            "sigma": 4.0302893179859265e-05
+          },
+          "same_bins": {
+            "mean": 0.0039206388211473426,
+            "median": 0.0039003897322834446,
+            "sigma": 3.998874640808812e-05
+          },
+          "predicted": {
+            "mean": 0.003920233839370064,
+            "median": 0.0039003897322834446,
+            "sigma": 3.968821417324043e-05
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 1275.5102040816323,
+            "median": 1282.0512820512815,
+            "sigma": 12.917593967903084
+          },
+          "same_bins": {
+            "mean": 1275.0511716060334,
+            "median": 1281.4892336718149,
+            "sigma": 12.714153858402359
+          },
+          "predicted": {
+            "mean": 1275.1799328473492,
+            "median": 1281.4892336718149,
+            "sigma": 12.618601648931495
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 1275.3774076002085,
+            "median": 1282.0512820512815,
+            "sigma": 13.014055179593123
+          },
+          "same_bins_raw_duration": {
+            "mean": 1274.9204665458747,
+            "median": 1281.4892336718149,
+            "sigma": 12.809095895583775
+          },
+          "same_bins_inverse_center": {
+            "mean": 1274.922508616744,
+            "median": 1281.4892336718149,
+            "sigma": 12.807628237542557
+          },
+          "predicted": {
+            "mean": 1275.053183513836,
+            "median": 1281.4892336718149,
+            "sigma": 12.712676398153748
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 2.125049999999979e-06,
+            "median": 1.50265e-06,
+            "sigma": 3.903534722850498e-06
+          },
+          "same_bins": {
+            "mean": 2.1246875021244935e-06,
+            "median": 1.5234375015234376e-06,
+            "sigma": 3.903535368451995e-06
+          },
+          "predicted": {
+            "mean": 2.1246875021246675e-06,
+            "median": 1.5234375015234376e-06,
+            "sigma": 3.903535368452532e-06
+          }
+        }
+      },
+      {
+        "slope_V_s": -0.5,
+        "recordings": 2,
+        "intervals": 98,
+        "width_coverage": 0.7656250000000006,
+        "power_coverage": 0.9999999999996253,
+        "input_domain_duration_s": 0.7999999999999998,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 97.62075154489284,
+        "observed_endpoint_interval_rate_Hz": 122.50000000000003,
+        "predicted_directional_rates_Hz": [
+          0.0,
+          97.62075154489273
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          0.0,
+          122.50000000000003
+        ],
+        "full_record_count_rate_Hz": 125.00000000000003,
+        "full_record_directional_count_rates_Hz": [
+          0.0,
+          125.00000000000003
+        ],
+        "full_record_crossing_drift": -1.0,
+        "predicted_crossing_drift": -1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.003921428571428572,
+              "median": 0.003920000000000035,
+              "sigma": 3.4992710611172383e-06
+            },
+            "predicted": {
+              "mean": 0.003921535589886887,
+              "median": 0.003920076346456679,
+              "sigma": 3.5789580965648367e-06
+            }
+          }
+        },
+        "count_weight_total_variation": 0.0003116883116878917,
+        "width": {
+          "raw": {
+            "mean": 0.003921428571428572,
+            "median": 0.003920000000000035,
+            "sigma": 3.4992710611172383e-06
+          },
+          "same_bins": {
+            "mean": 0.003921538780652405,
+            "median": 0.003920076346456679,
+            "sigma": 3.5822175619260614e-06
+          },
+          "predicted": {
+            "mean": 0.003921535589886887,
+            "median": 0.003920076346456679,
+            "sigma": 3.5789580965648367e-06
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 127.5046550790436,
+            "median": 127.55102040816304,
+            "sigma": 0.11357139809938524
+          },
+          "same_bins": {
+            "mean": 127.78851148379897,
+            "median": 127.78851148379897,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 127.78851148379898,
+            "median": 127.78851148379897,
+            "sigma": 1.4210854715202004e-14
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 127.5045537340619,
+            "median": 127.55102040816304,
+            "sigma": 0.11367474065330159
+          },
+          "same_bins_raw_duration": {
+            "mean": 127.78851148379896,
+            "median": 127.78851148379897,
+            "sigma": 1.4210854715202e-14
+          },
+          "same_bins_inverse_center": {
+            "mean": 127.78851148379897,
+            "median": 127.78851148379897,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 127.78851148379897,
+            "median": 127.78851148379897,
+            "sigma": 0.0
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.5625050000000186e-06,
+            "median": 1.500255e-06,
+            "sigma": 1.2497703122275962e-06
+          },
+          "same_bins": {
+            "mean": 1.5621429703121406e-06,
+            "median": 1.5234375015234376e-06,
+            "sigma": 1.2497207357156454e-06
+          },
+          "predicted": {
+            "mean": 1.5621429703121402e-06,
+            "median": 1.5234375015234376e-06,
+            "sigma": 1.2497207357160791e-06
+          }
+        }
+      },
+      {
+        "slope_V_s": 0.5,
+        "recordings": 2,
+        "intervals": 100,
+        "width_coverage": 0.7812500000000008,
+        "power_coverage": 1.0,
+        "input_domain_duration_s": 0.7999999999999998,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 99.61373623877043,
+        "observed_endpoint_interval_rate_Hz": 125.00000000000003,
+        "predicted_directional_rates_Hz": [
+          99.61373623877039,
+          0.0
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          125.00000000000003,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 127.50000000000003,
+        "full_record_directional_count_rates_Hz": [
+          127.50000000000003,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": 1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.003921399999999999,
+              "median": 0.003920000000000035,
+              "sigma": 3.4698703145849484e-06
+            },
+            "predicted": {
+              "mean": 0.003921506394617933,
+              "median": 0.003920076346456679,
+              "sigma": 3.548862012583873e-06
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          }
+        },
+        "count_weight_total_variation": 0.0003064704983967541,
+        "width": {
+          "raw": {
+            "mean": 0.003921399999999999,
+            "median": 0.003920000000000035,
+            "sigma": 3.4698703145849484e-06
+          },
+          "same_bins": {
+            "mean": 0.00392150953196849,
+            "median": 0.003920076346456679,
+            "sigma": 3.552119901942769e-06
+          },
+          "predicted": {
+            "mean": 0.003921506394617933,
+            "median": 0.003920076346456679,
+            "sigma": 3.548862012583873e-06
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 127.50558238562604,
+            "median": 127.55102040816315,
+            "sigma": 0.11261717539663597
+          },
+          "same_bins": {
+            "mean": 127.78851148379897,
+            "median": 127.78851148379897,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 127.78851148379896,
+            "median": 127.78851148379897,
+            "sigma": 1.4210854715202004e-14
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 127.50548273575765,
+            "median": 127.55102040816304,
+            "sigma": 0.11272047094869844
+          },
+          "same_bins_raw_duration": {
+            "mean": 127.78851148379897,
+            "median": 127.78851148379897,
+            "sigma": 0.0
+          },
+          "same_bins_inverse_center": {
+            "mean": 127.78851148379897,
+            "median": 127.78851148379897,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 127.78851148379897,
+            "median": 127.78851148379897,
+            "sigma": 0.0
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.5624950000000184e-06,
+            "median": 1.500245e-06,
+            "sigma": 1.2497713124109825e-06
+          },
+          "same_bins": {
+            "mean": 1.5621328140621236e-06,
+            "median": 1.5234375015234376e-06,
+            "sigma": 1.2497210502269464e-06
+          },
+          "predicted": {
+            "mean": 1.5621328140621517e-06,
+            "median": 1.5234375015234376e-06,
+            "sigma": 1.2497210502269786e-06
+          }
+        }
+      },
+      {
+        "slope_V_s": 5.0,
+        "recordings": 2,
+        "intervals": 100,
+        "width_coverage": 0.7812500000000002,
+        "power_coverage": 1.0,
+        "input_domain_duration_s": 0.07999999999999999,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 996.5945512820515,
+        "observed_endpoint_interval_rate_Hz": 1250.0000000000002,
+        "predicted_directional_rates_Hz": [
+          996.5945512820518,
+          0.0
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          1250.0000000000002,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 1275.0000000000002,
+        "full_record_directional_count_rates_Hz": [
+          1275.0000000000002,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": 1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.003919999999999999,
+              "median": 0.0039000000000000146,
+              "sigma": 4.000000000000225e-05
+            },
+            "predicted": {
+              "mean": 0.003919834962845711,
+              "median": 0.0039003897322834446,
+              "sigma": 3.938590098485062e-05
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          }
+        },
+        "count_weight_total_variation": 0.004020100502512313,
+        "width": {
+          "raw": {
+            "mean": 0.003919999999999999,
+            "median": 0.0039000000000000146,
+            "sigma": 4.000000000000225e-05
+          },
+          "same_bins": {
+            "mean": 0.003920233839370065,
+            "median": 0.0039003897322834446,
+            "sigma": 3.968821417324048e-05
+          },
+          "predicted": {
+            "mean": 0.003919834962845711,
+            "median": 0.0039003897322834446,
+            "sigma": 3.938590098485062e-05
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 1275.6410256410256,
+            "median": 1282.0512820512818,
+            "sigma": 12.82051282051207
+          },
+          "same_bins": {
+            "mean": 1275.1799328473492,
+            "median": 1281.4892336718149,
+            "sigma": 12.61860164893151
+          },
+          "predicted": {
+            "mean": 1275.3067529644238,
+            "median": 1281.4892336718149,
+            "sigma": 12.522483197220417
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 1275.5102040816328,
+            "median": 1282.0512820512815,
+            "sigma": 12.917593967903148
+          },
+          "same_bins_raw_duration": {
+            "mean": 1275.0511716060337,
+            "median": 1281.4892336718149,
+            "sigma": 12.714153858402353
+          },
+          "same_bins_inverse_center": {
+            "mean": 1275.053183513836,
+            "median": 1281.4892336718149,
+            "sigma": 12.712676398153759
+          },
+          "predicted": {
+            "mean": 1275.1819146249459,
+            "median": 1281.4892336718149,
+            "sigma": 12.617115072547158
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 2.124949999999979e-06,
+            "median": 1.5025500000000001e-06,
+            "sigma": 3.9035667449781755e-06
+          },
+          "same_bins": {
+            "mean": 2.1245605489994226e-06,
+            "median": 1.5234375015234376e-06,
+            "sigma": 3.9035550857059586e-06
+          },
+          "predicted": {
+            "mean": 2.12456054899954e-06,
+            "median": 1.5234375015234376e-06,
+            "sigma": 3.9035550857063025e-06
+          }
+        }
+      },
+      {
+        "slope_V_s": null,
+        "recordings": 8,
+        "intervals": 396,
+        "width_coverage": 0.7734375000000007,
+        "power_coverage": 0.9999999999998302,
+        "input_domain_duration_s": 1.7599999999999996,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 179.34099677812205,
+        "observed_endpoint_interval_rate_Hz": 225.00000000000006,
+        "predicted_directional_rates_Hz": [
+          90.57872334862529,
+          88.76227342949679
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          113.63636363636367,
+          111.36363636363639
+        ],
+        "full_record_count_rate_Hz": 229.54545454545456,
+        "full_record_directional_count_rates_Hz": [
+          115.90909090909092,
+          113.63636363636365
+        ],
+        "full_record_crossing_drift": 0.009900990099009901,
+        "predicted_crossing_drift": 0.010128470075226501,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.003920699999999999,
+              "median": 0.003919999999999979,
+              "sigma": 2.8399119704668822e-05
+            },
+            "predicted": {
+              "mean": 0.0039206704869950305,
+              "median": 0.003920076346456679,
+              "sigma": 2.797850488122971e-05
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.003920918367346939,
+              "median": 0.003919999999999979,
+              "sigma": 2.8610214199094604e-05
+            },
+            "predicted": {
+              "mean": 0.003920884596309033,
+              "median": 0.003920076346456679,
+              "sigma": 2.8187715175730225e-05
+            }
+          }
+        },
+        "count_weight_total_variation": 0.0021740058391274625,
+        "width": {
+          "raw": {
+            "mean": 0.003920808080808081,
+            "median": 0.003919999999999979,
+            "sigma": 2.8504005306955708e-05
+          },
+          "same_bins": {
+            "mean": 0.003920979146743007,
+            "median": 0.003920076346456679,
+            "sigma": 2.8287496803116365e-05
+          },
+          "predicted": {
+            "mean": 0.003920776457352141,
+            "median": 0.003920076346456679,
+            "sigma": 2.8082449378181273e-05
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 701.5406994959887,
+            "median": 688.7755102040808,
+            "sigma": 574.1077009374145
+          },
+          "same_bins": {
+            "mean": 701.4523570098949,
+            "median": 688.8656205166426,
+            "sigma": 573.7337564823587
+          },
+          "predicted": {
+            "mean": 701.6343497463677,
+            "median": 1249.942729549486,
+            "sigma": 573.7965889540058
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 231.83382900498796,
+            "median": 127.55102040816327,
+            "sigma": 329.99082153277925
+          },
+          "same_bins_raw_duration": {
+            "mean": 232.0499287030535,
+            "median": 127.78851148379897,
+            "sigma": 329.77695972584047
+          },
+          "same_bins_inverse_center": {
+            "mean": 232.2947714019858,
+            "median": 127.78851148379897,
+            "sigma": 330.1255126467762
+          },
+          "predicted": {
+            "mean": 232.33603693795493,
+            "median": 127.78851148379897,
+            "sigma": 330.20434603374827
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.6136363636363784e-06,
+            "median": 1.500455e-06,
+            "sigma": 1.682655401818498e-06
+          },
+          "same_bins": {
+            "mean": 1.613272995221019e-06,
+            "median": 1.5234375015234376e-06,
+            "sigma": 1.682620151358619e-06
+          },
+          "predicted": {
+            "mean": 1.6132729952212417e-06,
+            "median": 1.5234375015234376e-06,
+            "sigma": 1.6826201513600162e-06
+          }
+        }
+      }
+    ],
+    "numerical_vs_analytic_D1_max_cell_error": 1.7045454545471612e-05,
+    "numerical_D1_coverage": 0.9999999999999999,
+    "duplicate_input_timestamps": 0
+  },
+  "offinj_no_noise": {
+    "adc": "offinj_no_noise",
+    "maximum_ramp_width_identity_error_V": 1.1796119636642288e-16,
+    "rows": [
+      {
+        "slope_V_s": -5.0,
+        "recordings": 2,
+        "intervals": 10,
+        "width_coverage": 0.046875000000000125,
+        "power_coverage": 1.0000000000000149,
+        "input_domain_duration_s": 0.07999999999999999,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 160.12237273665517,
+        "observed_endpoint_interval_rate_Hz": 125.00000000000001,
+        "predicted_directional_rates_Hz": [
+          0.0,
+          160.12237273665517
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          0.0,
+          125.00000000000001
+        ],
+        "full_record_count_rate_Hz": 150.00000000000003,
+        "full_record_directional_count_rates_Hz": [
+          0.0,
+          150.00000000000003
+        ],
+        "full_record_crossing_drift": -1.0,
+        "predicted_crossing_drift": -1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.032380000000000006,
+              "median": 0.0005999999999999894,
+              "sigma": 0.03900407158233611
+            },
+            "predicted": {
+              "mean": 0.001327009410959571,
+              "median": 0.0003654716125984197,
+              "sigma": 0.008691146290410857
+            }
+          }
+        },
+        "count_weight_total_variation": 0.7758161669074065,
+        "width": {
+          "raw": {
+            "mean": 0.032380000000000006,
+            "median": 0.0005999999999999894,
+            "sigma": 0.03900407158233611
+          },
+          "same_bins": {
+            "mean": 0.032173094322519684,
+            "median": 0.0003654716125984197,
+            "sigma": 0.038956222785134706
+          },
+          "predicted": {
+            "mean": 0.001327009410959571,
+            "median": 0.0003654716125984197,
+            "sigma": 0.008691146290410857
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 5691.619889103783,
+            "median": 8333.333333333672,
+            "sigma": 4636.368038209347
+          },
+          "same_bins": {
+            "mean": 5690.175741014749,
+            "median": 8337.882107765921,
+            "sigma": 4635.575158800808
+          },
+          "predicted": {
+            "mean": 9865.010098481971,
+            "median": 9995.135724657302,
+            "sigma": 1092.1906450986962
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 154.41630636195185,
+            "median": 62.421972534332085,
+            "sigma": 924.6807691420644
+          },
+          "same_bins_raw_duration": {
+            "mean": 153.39274614560222,
+            "median": 61.3625739966086,
+            "sigma": 924.6106430630122
+          },
+          "same_bins_inverse_center": {
+            "mean": 151.9147853041687,
+            "median": 61.3625739966086,
+            "sigma": 917.2479076265221
+          },
+          "predicted": {
+            "mean": 3378.1976808117,
+            "median": 61.3625739966086,
+            "sigma": 4681.210811877013
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.1200500000000008e-06,
+            "median": 1.00205e-06,
+            "sigma": 9.731769276447156e-07
+          },
+          "same_bins": {
+            "mean": 1.1204208995579059e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 9.73095963333216e-07
+          },
+          "predicted": {
+            "mean": 1.1204208995579226e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 9.730959633332915e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": -0.5,
+        "recordings": 2,
+        "intervals": 10,
+        "width_coverage": 0.04687499999999957,
+        "power_coverage": 0.9999999999996253,
+        "input_domain_duration_s": 0.7999999999999998,
+        "opposite_direction_fraction": 1.0,
+        "predicted_interval_rate_Hz": 156.73438347961252,
+        "observed_endpoint_interval_rate_Hz": 12.500000000000004,
+        "predicted_directional_rates_Hz": [
+          0.0,
+          156.73438347961252
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          12.500000000000004,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 15.000000000000004,
+        "full_record_directional_count_rates_Hz": [
+          15.000000000000004,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": -1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.025815999999999995,
+              "median": 4.999999999999449e-05,
+              "sigma": 0.03155677651472026
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": 0.00046494247739875674,
+              "median": 0.0003654716125984197,
+              "sigma": 0.0025284977222662544
+            }
+          }
+        },
+        "count_weight_total_variation": 0.7969095263664129,
+        "width": {
+          "raw": {
+            "mean": 0.025815999999999995,
+            "median": 4.999999999999449e-05,
+            "sigma": 0.03155677651472026
+          },
+          "same_bins": {
+            "mean": 0.02611449952062992,
+            "median": 0.0003654716125984197,
+            "sigma": 0.031535989873680476
+          },
+          "predicted": {
+            "mean": 0.00046494247739875674,
+            "median": 0.0003654716125984197,
+            "sigma": 0.0025284977222662544
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 6003.102458717011,
+            "median": 9999.999999998327,
+            "sigma": 4895.179765163657
+          },
+          "same_bins": {
+            "mean": 6002.129363017832,
+            "median": 9995.135724657302,
+            "sigma": 4890.414062851929
+          },
+          "predicted": {
+            "mean": 9979.710373558062,
+            "median": 9995.135724657302,
+            "sigma": 392.10441366801575
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 19.367833901456464,
+            "median": 7.7567483710828435,
+            "sigma": 340.4291091017653
+          },
+          "same_bins_raw_duration": {
+            "mean": 24.220203155580958,
+            "median": 12.619820558626785,
+            "sigma": 340.0976843369105
+          },
+          "same_bins_inverse_center": {
+            "mean": 31.489912829328812,
+            "median": 12.619820558626785,
+            "sigma": 433.60686782128766
+          },
+          "predicted": {
+            "mean": 4497.630495654734,
+            "median": 12.619820558626785,
+            "sigma": 4965.518063452512
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.0120049999999993e-06,
+            "median": 1.0002050000000001e-06,
+            "sigma": 3.1460625124907167e-07
+          },
+          "same_bins": {
+            "mean": 1.0124973642937659e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 3.1482571211119714e-07
+          },
+          "predicted": {
+            "mean": 1.0124973642937254e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 3.1482571211124833e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": 0.5,
+        "recordings": 2,
+        "intervals": 38,
+        "width_coverage": 0.1562500000000006,
+        "power_coverage": 1.0,
+        "input_domain_duration_s": 0.7999999999999998,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 162.78900898582964,
+        "observed_endpoint_interval_rate_Hz": 47.50000000000001,
+        "predicted_directional_rates_Hz": [
+          162.78900898582967,
+          0.0
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          47.50000000000001,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 50.000000000000014,
+        "full_record_directional_count_rates_Hz": [
+          50.000000000000014,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": 1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.01018947368421053,
+              "median": 6.0000000000004494e-05,
+              "sigma": 0.01068689087457605
+            },
+            "predicted": {
+              "mean": 0.0007837558258919594,
+              "median": 0.0003654716125984197,
+              "sigma": 0.002921711975570294
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          }
+        },
+        "count_weight_total_variation": 0.9071998063128265,
+        "width": {
+          "raw": {
+            "mean": 0.01018947368421053,
+            "median": 6.0000000000004494e-05,
+            "sigma": 0.01068689087457605
+          },
+          "same_bins": {
+            "mean": 0.0102306177538334,
+            "median": 0.0003654716125984197,
+            "sigma": 0.010398777085574556
+          },
+          "predicted": {
+            "mean": 0.0007837558258919594,
+            "median": 0.0003654716125984197,
+            "sigma": 0.002921711975570294
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 5186.477900260095,
+            "median": 8333.333333333672,
+            "sigma": 4911.628658210835
+          },
+          "same_bins": {
+            "mean": 5183.969419520929,
+            "median": 8337.882107765921,
+            "sigma": 4909.990806187897
+          },
+          "predicted": {
+            "mean": 9791.143772584397,
+            "median": 9995.135724657302,
+            "sigma": 1400.720836383104
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 49.07024793388429,
+            "median": 23.299161230195722,
+            "sigma": 502.0895012217259
+          },
+          "same_bins_raw_duration": {
+            "mean": 48.12599590131566,
+            "median": 22.36837124622315,
+            "sigma": 501.9366476314065
+          },
+          "same_bins_inverse_center": {
+            "mean": 47.1026643439201,
+            "median": 22.36837124622315,
+            "sigma": 491.89440995862583
+          },
+          "predicted": {
+            "mean": 1004.0440008194176,
+            "median": 22.36837124622315,
+            "sigma": 2970.2920412717503
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.039994999999997e-06,
+            "median": 1.000495e-06,
+            "sigma": 5.674309943288057e-07
+          },
+          "same_bins": {
+            "mean": 1.0404764658842009e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 5.673771956920509e-07
+          },
+          "predicted": {
+            "mean": 1.0404764658842235e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 5.67377195692026e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": 5.0,
+        "recordings": 2,
+        "intervals": 14,
+        "width_coverage": 0.07812500000000001,
+        "power_coverage": 1.0,
+        "input_domain_duration_s": 0.07999999999999999,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 293.73539855680986,
+        "observed_endpoint_interval_rate_Hz": 175.00000000000003,
+        "predicted_directional_rates_Hz": [
+          293.73539855680986,
+          0.0
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          175.00000000000003,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 200.00000000000003,
+        "full_record_directional_count_rates_Hz": [
+          200.00000000000003,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": 1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.023128571428571436,
+              "median": 0.0005999999999999339,
+              "sigma": 0.02610039486760496
+            },
+            "predicted": {
+              "mean": 0.0011546629468455073,
+              "median": 0.0003654716125984197,
+              "sigma": 0.006419839877084203
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          }
+        },
+        "count_weight_total_variation": 0.6895114948377981,
+        "width": {
+          "raw": {
+            "mean": 0.023128571428571436,
+            "median": 0.0005999999999999339,
+            "sigma": 0.02610039486760496
+          },
+          "same_bins": {
+            "mean": 0.02308520211968504,
+            "median": 0.0003654716125984197,
+            "sigma": 0.026234485048364425
+          },
+          "predicted": {
+            "mean": 0.0011546629468455073,
+            "median": 0.0003654716125984197,
+            "sigma": 0.006419839877084203
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 5516.419365218228,
+            "median": 8333.333333333672,
+            "sigma": 4727.649664401313
+          },
+          "same_bins": {
+            "mean": 5513.587708559432,
+            "median": 8337.882107765921,
+            "sigma": 4727.66290975649
+          },
+          "predicted": {
+            "mean": 9113.05391656564,
+            "median": 9995.135724657302,
+            "sigma": 1378.332766035772
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 216.18282890673257,
+            "median": 93.80863039399625,
+            "sigma": 1070.4298801391155
+          },
+          "same_bins_raw_duration": {
+            "mean": 212.93778490387336,
+            "median": 90.60822605939771,
+            "sigma": 1070.5134838962535
+          },
+          "same_bins_inverse_center": {
+            "mean": 208.77040213409063,
+            "median": 90.60822605939771,
+            "sigma": 1052.3729578007512
+          },
+          "predicted": {
+            "mean": 3680.8920163662706,
+            "median": 90.60822605939771,
+            "sigma": 4471.599419676687
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.1599500000000006e-06,
+            "median": 1.0019500000000002e-06,
+            "sigma": 1.121142868906549e-06
+          },
+          "same_bins": {
+            "mean": 1.1606879894419254e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 1.1219446343020862e-06
+          },
+          "predicted": {
+            "mean": 1.1606879894419387e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 1.1219446343021188e-06
+          }
+        }
+      },
+      {
+        "slope_V_s": null,
+        "recordings": 8,
+        "intervals": 72,
+        "width_coverage": 0.09801136363636372,
+        "power_coverage": 0.9999999999998304,
+        "input_domain_duration_s": 1.7599999999999996,
+        "opposite_direction_fraction": 0.1388888888888889,
+        "predicted_interval_rate_Hz": 165.8678043612676,
+        "observed_endpoint_interval_rate_Hz": 40.90909090909092,
+        "predicted_directional_rates_Hz": [
+          87.34661310977759,
+          78.52119125149002
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          35.227272727272734,
+          5.681818181818183
+        ],
+        "full_record_count_rate_Hz": 45.45454545454546,
+        "full_record_directional_count_rates_Hz": [
+          38.63636363636364,
+          6.818181818181819
+        ],
+        "full_record_crossing_drift": 0.7,
+        "predicted_crossing_drift": 0.05320756425439502,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.015631612903225806,
+              "median": 0.000500000000000056,
+              "sigma": 0.02078500406958673
+            },
+            "predicted": {
+              "mean": 0.0008404518635213866,
+              "median": 0.0003654716125984197,
+              "sigma": 0.0036809364449553353
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.032380000000000006,
+              "median": 0.0005999999999999894,
+              "sigma": 0.03900407158233611
+            },
+            "predicted": {
+              "mean": 0.0005448492230460232,
+              "median": 0.0003654716125984197,
+              "sigma": 0.003586750744089578
+            }
+          }
+        },
+        "count_weight_total_variation": 0.8388087494837067,
+        "width": {
+          "raw": {
+            "mean": 0.01795777777777778,
+            "median": 0.0005499999999999949,
+            "sigma": 0.024836599909442692
+          },
+          "same_bins": {
+            "mean": 0.01798378114934383,
+            "median": 0.0003654716125984197,
+            "sigma": 0.024773608637475235
+          },
+          "predicted": {
+            "mean": 0.0007005146915271359,
+            "median": 0.0003654716125984197,
+            "sigma": 0.0036396470989905443
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 5434.211872238148,
+            "median": 8333.333333333672,
+            "sigma": 4845.58460588297
+          },
+          "same_bins": {
+            "mean": 5432.001623638238,
+            "median": 8337.882107765921,
+            "sigma": 4843.968946707085
+          },
+          "predicted": {
+            "mean": 9820.794262556392,
+            "median": 9995.135724657302,
+            "sigma": 1094.6338841840422
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 50.69565707204417,
+            "median": 23.299161230195704,
+            "sigma": 522.4183112084128
+          },
+          "same_bins_raw_duration": {
+            "mean": 51.750205394885704,
+            "median": 22.36837124622315,
+            "sigma": 522.1095837184138
+          },
+          "same_bins_inverse_center": {
+            "mean": 57.270300811229845,
+            "median": 22.36837124622315,
+            "sigma": 554.808507178686
+          },
+          "predicted": {
+            "mean": 1740.1367245697159,
+            "median": 22.36837124622315,
+            "sigma": 3749.8598561175213
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.036363636363635e-06,
+            "median": 1.0005e-06,
+            "sigma": 5.411237141318567e-07
+          },
+          "same_bins": {
+            "mean": 1.0368566904898944e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 5.41226661951945e-07
+          },
+          "predicted": {
+            "mean": 1.0368566904899745e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 5.412266619522856e-07
+          }
+        }
+      }
+    ],
+    "numerical_vs_analytic_D1_max_cell_error": 1.7045454545471612e-05,
+    "numerical_D1_coverage": 0.9999999999999999,
+    "duplicate_input_timestamps": 0
+  },
+  "offinj_no_leakage": {
+    "adc": "offinj_no_leakage",
+    "maximum_ramp_width_identity_error_V": 6.245004513516506e-17,
+    "rows": [
+      {
+        "slope_V_s": -5.0,
+        "recordings": 2,
+        "intervals": 10,
+        "width_coverage": 0.04687499999999956,
+        "power_coverage": 1.0000000000000149,
+        "input_domain_duration_s": 0.07999999999999999,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 135.0570561895156,
+        "observed_endpoint_interval_rate_Hz": 125.00000000000001,
+        "predicted_directional_rates_Hz": [
+          0.0,
+          135.0570561895156
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          0.0,
+          125.00000000000001
+        ],
+        "full_record_count_rate_Hz": 150.00000000000003,
+        "full_record_directional_count_rates_Hz": [
+          0.0,
+          150.00000000000003
+        ],
+        "full_record_crossing_drift": -1.0,
+        "predicted_crossing_drift": -1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.025900000000000013,
+              "median": 0.0006000000000000449,
+              "sigma": 0.031067732456682397
+            },
+            "predicted": {
+              "mean": 0.0019350211224559183,
+              "median": 0.0008106850941732228,
+              "sigma": 0.008385065680092032
+            }
+          }
+        },
+        "count_weight_total_variation": 0.7640987076648855,
+        "width": {
+          "raw": {
+            "mean": 0.025900000000000013,
+            "median": 0.0006000000000000449,
+            "sigma": 0.031067732456682397
+          },
+          "same_bins": {
+            "mean": 0.02586470374494488,
+            "median": 0.0008106850941732228,
+            "sigma": 0.031099845387749448
+          },
+          "predicted": {
+            "mean": 0.0019350211224559183,
+            "median": 0.0008106850941732228,
+            "sigma": 0.008385065680092032
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 5697.9411189358,
+            "median": 8333.333333333372,
+            "sigma": 4628.693241502982
+          },
+          "same_bins": {
+            "mean": 5697.97509956761,
+            "median": 8337.882307900692,
+            "sigma": 4626.104916591323
+          },
+          "predicted": {
+            "mean": 8219.412207370764,
+            "median": 8337.882307900692,
+            "sigma": 1122.1018111584035
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 193.05019305019306,
+            "median": 78.24726134585289,
+            "sigma": 1030.8832407030743
+          },
+          "same_bins_raw_duration": {
+            "mean": 195.67544670073235,
+            "median": 80.86086972447322,
+            "sigma": 1030.398088536865
+          },
+          "same_bins_inverse_center": {
+            "mean": 199.5699334728023,
+            "median": 80.86086972447322,
+            "sigma": 1047.5286884873624
+          },
+          "predicted": {
+            "mean": 2946.2119816971217,
+            "median": 80.86086972447322,
+            "sigma": 3941.56893720859
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.1200499999999993e-06,
+            "median": 1.00105e-06,
+            "sigma": 9.759146133243408e-07
+          },
+          "same_bins": {
+            "mean": 1.1204208995579086e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 9.750750615608307e-07
+          },
+          "predicted": {
+            "mean": 1.120420899557922e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 9.75075061560894e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": -0.5,
+        "recordings": 2,
+        "intervals": 10,
+        "width_coverage": 0.046875000000000125,
+        "power_coverage": 0.9999999999996253,
+        "input_domain_duration_s": 0.7999999999999998,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 130.6927543533374,
+        "observed_endpoint_interval_rate_Hz": 12.500000000000004,
+        "predicted_directional_rates_Hz": [
+          0.0,
+          130.6927543533374
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          0.0,
+          12.500000000000004
+        ],
+        "full_record_count_rate_Hz": 15.000000000000004,
+        "full_record_directional_count_rates_Hz": [
+          0.0,
+          15.000000000000004
+        ],
+        "full_record_crossing_drift": -1.0,
+        "predicted_crossing_drift": -1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.025815999999999995,
+              "median": 6.0000000000060005e-05,
+              "sigma": 0.03155269408465779
+            },
+            "predicted": {
+              "mean": 0.00042194892559028357,
+              "median": 0.000303518724724404,
+              "sigma": 0.002748456835809764
+            }
+          }
+        },
+        "count_weight_total_variation": 0.7962934362934366,
+        "width": {
+          "raw": {
+            "mean": 0.025815999999999995,
+            "median": 6.0000000000060005e-05,
+            "sigma": 0.03155269408465779
+          },
+          "same_bins": {
+            "mean": 0.02586470374494488,
+            "median": 0.000303518724724404,
+            "sigma": 0.03130593026020654
+          },
+          "predicted": {
+            "mean": 0.00042194892559028357,
+            "median": 0.000303518724724404,
+            "sigma": 0.002748456835809764
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 5669.769366015053,
+            "median": 8333.333333333672,
+            "sigma": 4662.899129505496
+          },
+          "same_bins": {
+            "mean": 5670.679160929011,
+            "median": 8337.882307900692,
+            "sigma": 4659.250273638158
+          },
+          "predicted": {
+            "mean": 8325.524609922446,
+            "median": 8337.882307900692,
+            "sigma": 365.22352756960083
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 19.367833901456464,
+            "median": 7.7567483710828435,
+            "sigma": 330.81118232386166
+          },
+          "same_bins_raw_duration": {
+            "mean": 24.224425260745868,
+            "median": 12.621023127975533,
+            "sigma": 330.5801413639201
+          },
+          "same_bins_inverse_center": {
+            "mean": 31.488963817827372,
+            "median": 12.621023127975533,
+            "sigma": 421.39323212254004
+          },
+          "predicted": {
+            "mean": 3752.116273591945,
+            "median": 12.621023127975533,
+            "sigma": 4142.458188627465
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.0120049999999993e-06,
+            "median": 1.0001049999999999e-06,
+            "sigma": 3.1555096787206023e-07
+          },
+          "same_bins": {
+            "mean": 1.0125215342156652e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 3.160611633282412e-07
+          },
+          "predicted": {
+            "mean": 1.0125215342156224e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 3.1606116332826605e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": 0.5,
+        "recordings": 2,
+        "intervals": 10,
+        "width_coverage": 0.04687499999999957,
+        "power_coverage": 1.0,
+        "input_domain_duration_s": 0.7999999999999998,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 130.69275435333276,
+        "observed_endpoint_interval_rate_Hz": 12.500000000000004,
+        "predicted_directional_rates_Hz": [
+          130.69275435333276,
+          0.0
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          12.500000000000004,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 15.000000000000004,
+        "full_record_directional_count_rates_Hz": [
+          15.000000000000004,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": 1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.025815999999999995,
+              "median": 6.0000000000004494e-05,
+              "sigma": 0.031552694084657815
+            },
+            "predicted": {
+              "mean": 0.0004219489255902877,
+              "median": 0.000303518724724404,
+              "sigma": 0.0027484568358098122
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          }
+        },
+        "count_weight_total_variation": 0.7962934362934364,
+        "width": {
+          "raw": {
+            "mean": 0.025815999999999995,
+            "median": 6.0000000000004494e-05,
+            "sigma": 0.031552694084657815
+          },
+          "same_bins": {
+            "mean": 0.02586470374494488,
+            "median": 0.000303518724724404,
+            "sigma": 0.03130593026020654
+          },
+          "predicted": {
+            "mean": 0.0004219489255902877,
+            "median": 0.000303518724724404,
+            "sigma": 0.0027484568358098122
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 5669.769366015053,
+            "median": 8333.333333333672,
+            "sigma": 4662.899129505496
+          },
+          "same_bins": {
+            "mean": 5670.679160929011,
+            "median": 8337.882307900692,
+            "sigma": 4659.250273638158
+          },
+          "predicted": {
+            "mean": 8325.524609922444,
+            "median": 8337.882307900692,
+            "sigma": 365.2235275696073
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 19.367833901456464,
+            "median": 7.7567483710828435,
+            "sigma": 330.81118232386166
+          },
+          "same_bins_raw_duration": {
+            "mean": 24.224425260745868,
+            "median": 12.621023127975533,
+            "sigma": 330.5801413639201
+          },
+          "same_bins_inverse_center": {
+            "mean": 31.488963817827372,
+            "median": 12.621023127975533,
+            "sigma": 421.39323212254004
+          },
+          "predicted": {
+            "mean": 3752.116273591872,
+            "median": 12.621023127975533,
+            "sigma": 4142.458188627458
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.011994999999999e-06,
+            "median": 1.0001950000000003e-06,
+            "sigma": 3.1433461999117097e-07
+          },
+          "same_bins": {
+            "mean": 1.0125118662468634e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 3.1482397776764974e-07
+          },
+          "predicted": {
+            "mean": 1.012511866246886e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 3.1482397776759903e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": 5.0,
+        "recordings": 2,
+        "intervals": 10,
+        "width_coverage": 0.06250000000000035,
+        "power_coverage": 1.0,
+        "input_domain_duration_s": 0.07999999999999999,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 290.1052786943593,
+        "observed_endpoint_interval_rate_Hz": 125.00000000000001,
+        "predicted_directional_rates_Hz": [
+          290.1052786943593,
+          0.0
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          125.00000000000001,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 150.00000000000003,
+        "full_record_directional_count_rates_Hz": [
+          150.00000000000003,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": 1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.0259,
+              "median": 0.0005999999999999894,
+              "sigma": 0.031067732456682408
+            },
+            "predicted": {
+              "mean": 0.001065140898253189,
+              "median": 0.000303518724724404,
+              "sigma": 0.005790032303186727
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          }
+        },
+        "count_weight_total_variation": 0.5874288900311009,
+        "width": {
+          "raw": {
+            "mean": 0.0259,
+            "median": 0.0005999999999999894,
+            "sigma": 0.031067732456682408
+          },
+          "same_bins": {
+            "mean": 0.02586470374494488,
+            "median": 0.0008106850941732228,
+            "sigma": 0.031099845387749448
+          },
+          "predicted": {
+            "mean": 0.001065140898253189,
+            "median": 0.000303518724724404,
+            "sigma": 0.005790032303186727
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 5697.9411189358,
+            "median": 8333.333333333372,
+            "sigma": 4628.693241502982
+          },
+          "same_bins": {
+            "mean": 5697.97509956761,
+            "median": 8337.882307900692,
+            "sigma": 4626.104916591323
+          },
+          "predicted": {
+            "mean": 9168.133166179141,
+            "median": 9995.135725244207,
+            "sigma": 1171.921530324205
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 193.05019305019306,
+            "median": 78.24726134585289,
+            "sigma": 1030.8832407030743
+          },
+          "same_bins_raw_duration": {
+            "mean": 195.67544670073235,
+            "median": 80.86086972447322,
+            "sigma": 1030.398088536865
+          },
+          "same_bins_inverse_center": {
+            "mean": 199.5699334728023,
+            "median": 80.86086972447322,
+            "sigma": 1047.5286884873624
+          },
+          "predicted": {
+            "mean": 4719.510078096445,
+            "median": 8337.882307900692,
+            "sigma": 4582.065200088145
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.1199499999999995e-06,
+            "median": 1.0019500000000002e-06,
+            "sigma": 9.723463027646057e-07
+          },
+          "same_bins": {
+            "mean": 1.1205659190893082e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 9.730382368553502e-07
+          },
+          "predicted": {
+            "mean": 1.1205659190893154e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 9.730382368553627e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": null,
+        "recordings": 8,
+        "intervals": 40,
+        "width_coverage": 0.047585227272727126,
+        "power_coverage": 0.9999999999998302,
+        "input_domain_duration_s": 1.7599999999999996,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 138.13715554320802,
+        "observed_endpoint_interval_rate_Hz": 22.727272727272734,
+        "predicted_directional_rates_Hz": [
+          72.59240101034942,
+          65.54475453285862
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          11.363636363636367,
+          11.363636363636367
+        ],
+        "full_record_count_rate_Hz": 27.272727272727277,
+        "full_record_directional_count_rates_Hz": [
+          13.636363636363638,
+          13.636363636363638
+        ],
+        "full_record_crossing_drift": 0.0,
+        "predicted_crossing_drift": 0.05101919501510483,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.025858,
+              "median": 0.0005500000000000227,
+              "sigma": 0.0313111803674023
+            },
+            "predicted": {
+              "mean": 0.0005387864657374389,
+              "median": 0.000303518724724404,
+              "sigma": 0.0035118536716275224
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.025858000000000003,
+              "median": 0.0005500000000000504,
+              "sigma": 0.031311180367402276
+            },
+            "predicted": {
+              "mean": 0.000563664084510945,
+              "median": 0.000303518724724404,
+              "sigma": 0.003691348454976595
+            }
+          }
+        },
+        "count_weight_total_variation": 0.7583253839640738,
+        "width": {
+          "raw": {
+            "mean": 0.025858000000000003,
+            "median": 0.0005500000000000227,
+            "sigma": 0.03131118036740228
+          },
+          "same_bins": {
+            "mean": 0.02586470374494488,
+            "median": 0.0005571019094488134,
+            "sigma": 0.03120305796391466
+          },
+          "predicted": {
+            "mean": 0.0005505906570823336,
+            "median": 0.000303518724724404,
+            "sigma": 0.003598160200300188
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 5683.855242475426,
+            "median": 8333.333333333521,
+            "sigma": 4645.84902034654
+          },
+          "same_bins": {
+            "mean": 5684.32713024831,
+            "median": 8337.882307900692,
+            "sigma": 4642.727234387173
+          },
+          "predicted": {
+            "mean": 8401.244465842714,
+            "median": 8337.882307900692,
+            "sigma": 603.5983773238063
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 35.20383017672323,
+            "median": 7.7567483710828435,
+            "sigma": 445.93067291460386
+          },
+          "same_bins_raw_duration": {
+            "mean": 39.85697280455932,
+            "median": 12.621023127975533,
+            "sigma": 445.601047447022
+          },
+          "same_bins_inverse_center": {
+            "mean": 54.39522552855304,
+            "median": 12.621023127975533,
+            "sigma": 553.3908344629747
+          },
+          "predicted": {
+            "mean": 3780.130236542911,
+            "median": 80.86086972447322,
+            "sigma": 4179.52313364753
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.0218181818181812e-06,
+            "median": 1.000275e-06,
+            "sigma": 4.2119206425050036e-07
+          },
+          "same_bins": {
+            "mean": 1.0223327646941376e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 4.2151571108409093e-07
+          },
+          "predicted": {
+            "mean": 1.0223327646941983e-06,
+            "median": 1.0151367197651366e-06,
+            "sigma": 4.2151571108435044e-07
+          }
+        }
+      }
+    ],
+    "numerical_vs_analytic_D1_max_cell_error": 1.7045454545471612e-05,
+    "numerical_D1_coverage": 0.9999999999999999,
+    "duplicate_input_timestamps": 0
+  },
+  "sh_no_noise": {
+    "adc": "sh_no_noise",
+    "maximum_ramp_width_identity_error_V": 1.1102230246251565e-16,
+    "rows": [
+      {
+        "slope_V_s": -0.5,
+        "recordings": 2,
+        "intervals": 100,
+        "width_coverage": 0.7812500000000013,
+        "power_coverage": 0.9999999999996256,
+        "input_domain_duration_s": 0.7999999999999998,
+        "opposite_direction_fraction": 1.0,
+        "predicted_interval_rate_Hz": 102.13771931336274,
+        "observed_endpoint_interval_rate_Hz": 125.00000000000003,
+        "predicted_directional_rates_Hz": [
+          0.0,
+          102.13771931336272
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          125.00000000000003,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 127.50000000000003,
+        "full_record_directional_count_rates_Hz": [
+          127.50000000000003,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": -1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.0038826000000000004,
+              "median": 0.0037900000000000156,
+              "sigma": 0.000486110316697764
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": 0.0038247501487221783,
+              "median": 0.00371092768503937,
+              "sigma": 0.0004716770056306103
+            }
+          }
+        },
+        "count_weight_total_variation": 0.05186453661178164,
+        "width": {
+          "raw": {
+            "mean": 0.0038826000000000004,
+            "median": 0.0037900000000000156,
+            "sigma": 0.000486110316697764
+          },
+          "same_bins": {
+            "mean": 0.0038826918637795277,
+            "median": 0.003843053976377953,
+            "sigma": 0.00048671997352624696
+          },
+          "predicted": {
+            "mean": 0.0038247501487221783,
+            "median": 0.00371092768503937,
+            "sigma": 0.0004716770056306103
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 130.7362807211041,
+            "median": 131.92703982177684,
+            "sigma": 15.72629552670791
+          },
+          "same_bins": {
+            "mean": 130.7441764540588,
+            "median": 131.91698623421306,
+            "sigma": 15.734560918321774
+          },
+          "predicted": {
+            "mean": 132.6368787760705,
+            "median": 134.78215670690264,
+            "sigma": 15.454156296463818
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 128.77968371709676,
+            "median": 129.19896640826877,
+            "sigma": 15.873561142285611
+          },
+          "same_bins_raw_duration": {
+            "mean": 128.78668454856614,
+            "median": 129.24282712636943,
+            "sigma": 15.880915073191636
+          },
+          "same_bins_inverse_center": {
+            "mean": 128.7859867637335,
+            "median": 129.24282712636943,
+            "sigma": 15.880409048230142
+          },
+          "predicted": {
+            "mean": 130.74336398003618,
+            "median": 131.5349635045211,
+            "sigma": 15.734182348615917
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.076501999999995e-06,
+            "median": 1.0004619999999998e-06,
+            "sigma": 6.738828127589929e-07
+          },
+          "same_bins": {
+            "mean": 1.0768746104518527e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 6.740219825818875e-07
+          },
+          "predicted": {
+            "mean": 1.0768746104518578e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 6.740219825819825e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": 0.5,
+        "recordings": 2,
+        "intervals": 122,
+        "width_coverage": 0.9218750000000006,
+        "power_coverage": 1.0000000000000002,
+        "input_domain_duration_s": 0.7999999999999998,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 145.64342558588848,
+        "observed_endpoint_interval_rate_Hz": 152.50000000000003,
+        "predicted_directional_rates_Hz": [
+          145.64342558588848,
+          0.0
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          152.50000000000003,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 155.00000000000003,
+        "full_record_directional_count_rates_Hz": [
+          155.00000000000003,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": 1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.0031859016393442634,
+              "median": 0.003129999999999966,
+              "sigma": 0.0003214433486491118
+            },
+            "predicted": {
+              "mean": 0.0031673192557000527,
+              "median": 0.003182422519685039,
+              "sigma": 0.0003106176246826004
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          }
+        },
+        "count_weight_total_variation": 0.05628016700112864,
+        "width": {
+          "raw": {
+            "mean": 0.0031859016393442634,
+            "median": 0.003129999999999966,
+            "sigma": 0.0003214433486491118
+          },
+          "same_bins": {
+            "mean": 0.003186754529237124,
+            "median": 0.003182422519685039,
+            "sigma": 0.0003173622037632191
+          },
+          "predicted": {
+            "mean": 0.0031673192557000527,
+            "median": 0.003182422519685039,
+            "sigma": 0.0003106176246826004
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 158.50755619885197,
+            "median": 159.7444089456865,
+            "sigma": 15.585560535299212
+          },
+          "same_bins": {
+            "mean": 158.50827328785252,
+            "median": 159.8046455017252,
+            "sigma": 15.592705725054332
+          },
+          "predicted": {
+            "mean": 159.51808446750127,
+            "median": 160.18666823141714,
+            "sigma": 15.424508933398583
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 156.94144283214985,
+            "median": 156.73981191222578,
+            "sigma": 15.677630286779653
+          },
+          "same_bins_raw_duration": {
+            "mean": 156.94144077324518,
+            "median": 156.74846366418961,
+            "sigma": 15.684927411053174
+          },
+          "same_bins_inverse_center": {
+            "mean": 156.94067277545554,
+            "median": 156.74846366418961,
+            "sigma": 15.685033600816219
+          },
+          "predicted": {
+            "mean": 157.98452049974998,
+            "median": 158.65857731264936,
+            "sigma": 15.565325827006658
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.092997999999993e-06,
+            "median": 1.000578e-06,
+            "sigma": 7.418441705182833e-07
+          },
+          "same_bins": {
+            "mean": 1.093353047968348e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 7.419153691019863e-07
+          },
+          "predicted": {
+            "mean": 1.093353047968346e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 7.419153691019404e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": 5.0,
+        "recordings": 2,
+        "intervals": 20,
+        "width_coverage": 0.15625000000000006,
+        "power_coverage": 1.0,
+        "input_domain_duration_s": 0.07999999999999999,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 43.66981738999617,
+        "observed_endpoint_interval_rate_Hz": 250.00000000000003,
+        "predicted_directional_rates_Hz": [
+          43.66981738999617,
+          0.0
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          250.00000000000003,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 275.00000000000006,
+        "full_record_directional_count_rates_Hz": [
+          275.00000000000006,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": 1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.01793,
+              "median": 0.017799999999999983,
+              "sigma": 0.0008544588931013653
+            },
+            "predicted": {
+              "mean": 0.017887651814298584,
+              "median": 0.01758418827559055,
+              "sigma": 0.0008473148200784866
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          }
+        },
+        "count_weight_total_variation": 0.02023199027533737,
+        "width": {
+          "raw": {
+            "mean": 0.01793,
+            "median": 0.017799999999999983,
+            "sigma": 0.0008544588931013653
+          },
+          "same_bins": {
+            "mean": 0.017927716633070866,
+            "median": 0.017782377712598427,
+            "sigma": 0.000854643674956548
+          },
+          "predicted": {
+            "mean": 0.017887651814298584,
+            "median": 0.01758418827559055,
+            "sigma": 0.0008473148200784866
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 279.4868312959754,
+            "median": 280.93434343434336,
+            "sigma": 13.118881328665378
+          },
+          "same_bins": {
+            "mean": 279.49236671421215,
+            "median": 281.0013564964954,
+            "sigma": 13.081475762255133
+          },
+          "predicted": {
+            "mean": 280.1063967623666,
+            "median": 284.153044016454,
+            "sigma": 12.985491241560077
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 278.8622420524261,
+            "median": 277.7777777777778,
+            "sigma": 13.19751328159895
+          },
+          "same_bins_raw_duration": {
+            "mean": 278.86949708343616,
+            "median": 277.8496689765368,
+            "sigma": 13.161255342990028
+          },
+          "same_bins_inverse_center": {
+            "mean": 278.87118051215947,
+            "median": 277.8496689765368,
+            "sigma": 13.161722132164424
+          },
+          "predicted": {
+            "mean": 279.49409068013324,
+            "median": 284.153044016454,
+            "sigma": 13.081893275505795
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.1649800000000008e-06,
+            "median": 1.00098e-06,
+            "sigma": 9.820544451302098e-07
+          },
+          "same_bins": {
+            "mean": 1.1653517589778297e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 9.822384297575425e-07
+          },
+          "predicted": {
+            "mean": 1.1653517589778525e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 9.82238429757605e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": null,
+        "recordings": 8,
+        "intervals": 242,
+        "width_coverage": 0.7812500000000009,
+        "power_coverage": 0.9999999999998302,
+        "input_domain_duration_s": 1.7599999999999996,
+        "opposite_direction_fraction": 0.4132231404958678,
+        "predicted_interval_rate_Hz": 114.61278483556858,
+        "observed_endpoint_interval_rate_Hz": 137.50000000000003,
+        "predicted_directional_rates_Hz": [
+          68.18654878404006,
+          46.42623605152852
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          137.50000000000003,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 140.90909090909093,
+        "full_record_directional_count_rates_Hz": [
+          140.90909090909093,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": 0.18985938404454952,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.004692314049586778,
+              "median": 0.0034799999999999276,
+              "sigma": 0.004013397143150125
+            },
+            "predicted": {
+              "mean": 0.0035958456801112484,
+              "median": 0.003182422519685039,
+              "sigma": 0.0024977972905640016
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": 0.0038247501487221783,
+              "median": 0.00371092768503937,
+              "sigma": 0.0004716770056306103
+            }
+          }
+        },
+        "count_weight_total_variation": 0.10231142674556667,
+        "width": {
+          "raw": {
+            "mean": 0.004692314049586778,
+            "median": 0.0034799999999999276,
+            "sigma": 0.004013397143150125
+          },
+          "same_bins": {
+            "mean": 0.004692593271100409,
+            "median": 0.003446675102362205,
+            "sigma": 0.004012475696963023
+          },
+          "predicted": {
+            "mean": 0.0036885680837089553,
+            "median": 0.003314548811023622,
+            "sigma": 0.0019530765527663676
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 157.0301097284705,
+            "median": 148.80952380952374,
+            "sigma": 42.01163485524673
+          },
+          "same_bins": {
+            "mean": 157.03419140829806,
+            "median": 148.72598634065872,
+            "sigma": 42.01259064480198
+          },
+          "predicted": {
+            "mean": 150.71778873034054,
+            "median": 149.29902043519664,
+            "sigma": 26.53659903714426
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 148.86811023622045,
+            "median": 144.50867052023102,
+            "sigma": 34.85773142590108
+          },
+          "same_bins_raw_duration": {
+            "mean": 148.87177350883763,
+            "median": 144.5237363140473,
+            "sigma": 34.859562802616765
+          },
+          "same_bins_inverse_center": {
+            "mean": 148.8714518762395,
+            "median": 144.5237363140473,
+            "sigma": 34.859702887792004
+          },
+          "predicted": {
+            "mean": 146.70723089712519,
+            "median": 145.2877817734312,
+            "sigma": 24.25650086190906
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.0845454545454493e-06,
+            "median": 1.00052e-06,
+            "sigma": 7.078921383061629e-07
+          },
+          "same_bins": {
+            "mean": 1.0849097311984452e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 7.079990200345692e-07
+          },
+          "predicted": {
+            "mean": 1.0849097311985367e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 7.079990200349054e-07
+          }
+        }
+      }
+    ],
+    "numerical_vs_analytic_D1_max_cell_error": 1.7045454545471612e-05,
+    "numerical_D1_coverage": 0.9999999999999999,
+    "duplicate_input_timestamps": 0
+  },
+  "sh_no_leakage": {
+    "adc": "sh_no_leakage",
+    "maximum_ramp_width_identity_error_V": 7.632783294297951e-17,
+    "rows": [
+      {
+        "slope_V_s": -5.0,
+        "recordings": 2,
+        "intervals": 8,
+        "width_coverage": 0.06250000000000035,
+        "power_coverage": 1.0000000000000149,
+        "input_domain_duration_s": 0.07999999999999999,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 9.21832919296435,
+        "observed_endpoint_interval_rate_Hz": 100.00000000000001,
+        "predicted_directional_rates_Hz": [
+          0.0,
+          9.21832919296435
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          0.0,
+          100.00000000000001
+        ],
+        "full_record_count_rate_Hz": 125.00000000000001,
+        "full_record_directional_count_rates_Hz": [
+          0.0,
+          125.00000000000001
+        ],
+        "full_record_crossing_drift": -1.0,
+        "predicted_crossing_drift": -1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.033899999999999986,
+              "median": 0.033899999999999986,
+              "sigma": 7.071067811860771e-05
+            },
+            "predicted": {
+              "mean": 0.03390286377910357,
+              "median": 0.03390613234645669,
+              "sigma": 6.647875244676475e-05
+            }
+          }
+        },
+        "count_weight_total_variation": 0.0007385540438758637,
+        "width": {
+          "raw": {
+            "mean": 0.033899999999999986,
+            "median": 0.033899999999999986,
+            "sigma": 7.071067811860771e-05
+          },
+          "same_bins": {
+            "mean": 0.03390300229133858,
+            "median": 0.03390613234645669,
+            "sigma": 6.647223115050616e-05
+          },
+          "predicted": {
+            "mean": 0.03390286377910357,
+            "median": 0.03390613234645669,
+            "sigma": 6.647875244676475e-05
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 147.49326708742876,
+            "median": 147.49262536873152,
+            "sigma": 0.3076524188262408
+          },
+          "same_bins": {
+            "mean": 147.47668007085886,
+            "median": 147.47668007085886,
+            "sigma": 0.27423334859364346
+          },
+          "predicted": {
+            "mean": 147.47725208591518,
+            "median": 147.47668007085886,
+            "sigma": 0.27423334859104664
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 147.49262536873155,
+            "median": 147.49262536873152,
+            "sigma": 0.3076504110203293
+          },
+          "same_bins_raw_duration": {
+            "mean": 147.47610805829126,
+            "median": 147.47668007085886,
+            "sigma": 0.27423275202372394
+          },
+          "same_bins_inverse_center": {
+            "mean": 147.4761701313248,
+            "median": 147.47668007085886,
+            "sigma": 0.27423334859200404
+          },
+          "predicted": {
+            "mean": 147.47674214638116,
+            "median": 147.47668007085886,
+            "sigma": 0.2742338804247152
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.07502e-06,
+            "median": 1.00062e-06,
+            "sigma": 6.669753617638372e-07
+          },
+          "same_bins": {
+            "mean": 1.0753125010753002e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 6.66647325380409e-07
+          },
+          "predicted": {
+            "mean": 1.0753125010753127e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 6.666473253804692e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": -0.5,
+        "recordings": 2,
+        "intervals": 10,
+        "width_coverage": 0.07812500000000058,
+        "power_coverage": 0.9999999999996254,
+        "input_domain_duration_s": 0.7999999999999998,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 1.2049633103468316,
+        "observed_endpoint_interval_rate_Hz": 12.500000000000004,
+        "predicted_directional_rates_Hz": [
+          0.0,
+          1.2049633103468318
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          0.0,
+          12.500000000000004
+        ],
+        "full_record_count_rate_Hz": 15.000000000000004,
+        "full_record_directional_count_rates_Hz": [
+          0.0,
+          15.000000000000004
+        ],
+        "full_record_crossing_drift": -1.0,
+        "predicted_crossing_drift": -1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.032418000000000016,
+              "median": 0.032420000000000004,
+              "sigma": 3.999999999981796e-06
+            },
+            "predicted": {
+              "mean": 0.03241622611023623,
+              "median": 0.03241622611023623,
+              "sigma": 0.0
+            }
+          }
+        },
+        "count_weight_total_variation": 4.936443292739845e-05,
+        "width": {
+          "raw": {
+            "mean": 0.032418000000000016,
+            "median": 0.032420000000000004,
+            "sigma": 3.999999999981796e-06
+          },
+          "same_bins": {
+            "mean": 0.03241622611023623,
+            "median": 0.03241622611023623,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 0.03241622611023623,
+            "median": 0.03241622611023623,
+            "sigma": 0.0
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 15.423530372439334,
+            "median": 15.422578655151142,
+            "sigma": 0.0019034345763817128
+          },
+          "same_bins": {
+            "mean": 15.487068146296412,
+            "median": 15.48706814629641,
+            "sigma": 1.7763568394002505e-15
+          },
+          "predicted": {
+            "mean": 15.487068146296412,
+            "median": 15.48706814629641,
+            "sigma": 1.7763568394002505e-15
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 15.423530137577888,
+            "median": 15.422578655151142,
+            "sigma": 0.0019032584076563415
+          },
+          "same_bins_raw_duration": {
+            "mean": 15.48706814629641,
+            "median": 15.48706814629641,
+            "sigma": 0.0
+          },
+          "same_bins_inverse_center": {
+            "mean": 15.48706814629641,
+            "median": 15.48706814629641,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 15.48706814629641,
+            "median": 15.48706814629641,
+            "sigma": 0.0
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.0090019999999992e-06,
+            "median": 1.0000619999999998e-06,
+            "sigma": 2.331437525047484e-07
+          },
+          "same_bins": {
+            "mean": 1.0093587900718608e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 2.3315089444997543e-07
+          },
+          "predicted": {
+            "mean": 1.0093587900718502e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 2.3315089445005408e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": 0.5,
+        "recordings": 2,
+        "intervals": 10,
+        "width_coverage": 0.07812499999999947,
+        "power_coverage": 1.0,
+        "input_domain_duration_s": 0.7999999999999998,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 1.2049633103468147,
+        "observed_endpoint_interval_rate_Hz": 12.500000000000004,
+        "predicted_directional_rates_Hz": [
+          1.2049633103468147,
+          0.0
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          12.500000000000004,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 15.000000000000004,
+        "full_record_directional_count_rates_Hz": [
+          15.000000000000004,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": 1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.032418,
+              "median": 0.032420000000000004,
+              "sigma": 4.000000000004e-06
+            },
+            "predicted": {
+              "mean": 0.03241622611023623,
+              "median": 0.03241622611023623,
+              "sigma": 0.0
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          }
+        },
+        "count_weight_total_variation": 4.9364432923221235e-05,
+        "width": {
+          "raw": {
+            "mean": 0.032418,
+            "median": 0.032420000000000004,
+            "sigma": 4.000000000004e-06
+          },
+          "same_bins": {
+            "mean": 0.03241622611023623,
+            "median": 0.03241622611023623,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 0.03241622611023623,
+            "median": 0.03241622611023623,
+            "sigma": 0.0
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 15.423530372439334,
+            "median": 15.422578655151142,
+            "sigma": 0.0019034345763817128
+          },
+          "same_bins": {
+            "mean": 15.487068146296412,
+            "median": 15.48706814629641,
+            "sigma": 1.7763568394002505e-15
+          },
+          "predicted": {
+            "mean": 15.48706814629641,
+            "median": 15.48706814629641,
+            "sigma": 0.0
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 15.423530137577888,
+            "median": 15.422578655151142,
+            "sigma": 0.0019032584076563415
+          },
+          "same_bins_raw_duration": {
+            "mean": 15.48706814629641,
+            "median": 15.48706814629641,
+            "sigma": 0.0
+          },
+          "same_bins_inverse_center": {
+            "mean": 15.48706814629641,
+            "median": 15.48706814629641,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 15.48706814629641,
+            "median": 15.48706814629641,
+            "sigma": 0.0
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.008997999999999e-06,
+            "median": 1.000058e-06,
+            "sigma": 2.335565399041425e-07
+          },
+          "same_bins": {
+            "mean": 1.0093533408530924e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 2.3361906589362452e-07
+          },
+          "predicted": {
+            "mean": 1.0093533408531025e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 2.336190658936245e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": 5.0,
+        "recordings": 2,
+        "intervals": 8,
+        "width_coverage": 0.06250000000000035,
+        "power_coverage": 1.0,
+        "input_domain_duration_s": 0.07999999999999999,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 9.21832919296435,
+        "observed_endpoint_interval_rate_Hz": 100.00000000000001,
+        "predicted_directional_rates_Hz": [
+          9.21832919296435,
+          0.0
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          100.00000000000001,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 125.00000000000001,
+        "full_record_directional_count_rates_Hz": [
+          125.00000000000001,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": 1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.0339,
+              "median": 0.033899999999999986,
+              "sigma": 7.071067811862734e-05
+            },
+            "predicted": {
+              "mean": 0.033902863779103565,
+              "median": 0.03390613234645669,
+              "sigma": 6.647875244676483e-05
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          }
+        },
+        "count_weight_total_variation": 0.0007385540438847593,
+        "width": {
+          "raw": {
+            "mean": 0.0339,
+            "median": 0.033899999999999986,
+            "sigma": 7.071067811862734e-05
+          },
+          "same_bins": {
+            "mean": 0.03390300229133858,
+            "median": 0.03390613234645669,
+            "sigma": 6.647223115050616e-05
+          },
+          "predicted": {
+            "mean": 0.033902863779103565,
+            "median": 0.03390613234645669,
+            "sigma": 6.647875244676483e-05
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 147.49326708742876,
+            "median": 147.49262536873152,
+            "sigma": 0.3076524188262408
+          },
+          "same_bins": {
+            "mean": 147.47668007085886,
+            "median": 147.47668007085886,
+            "sigma": 0.27423334859364346
+          },
+          "predicted": {
+            "mean": 147.4772520859152,
+            "median": 147.47668007085886,
+            "sigma": 0.27423334859104664
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 147.49262536873155,
+            "median": 147.49262536873152,
+            "sigma": 0.3076504110203293
+          },
+          "same_bins_raw_duration": {
+            "mean": 147.47610805829126,
+            "median": 147.47668007085886,
+            "sigma": 0.27423275202372394
+          },
+          "same_bins_inverse_center": {
+            "mean": 147.4761701313248,
+            "median": 147.47668007085886,
+            "sigma": 0.27423334859200404
+          },
+          "predicted": {
+            "mean": 147.47674214638116,
+            "median": 147.47668007085886,
+            "sigma": 0.2742338804247152
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.0749800000000002e-06,
+            "median": 1.00058e-06,
+            "sigma": 6.670536209331311e-07
+          },
+          "same_bins": {
+            "mean": 1.0752580088877507e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 6.666535590419606e-07
+          },
+          "predicted": {
+            "mean": 1.0752580088877583e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 6.666535590419873e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": null,
+        "recordings": 8,
+        "intervals": 36,
+        "width_coverage": 0.0767045454545455,
+        "power_coverage": 0.99999999999983,
+        "input_domain_duration_s": 1.7599999999999996,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 1.9334511178575076,
+        "observed_endpoint_interval_rate_Hz": 20.45454545454546,
+        "predicted_directional_rates_Hz": [
+          0.96672555892875,
+          0.9667255589287576
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          10.22727272727273,
+          10.22727272727273
+        ],
+        "full_record_count_rate_Hz": 25.000000000000004,
+        "full_record_directional_count_rates_Hz": [
+          12.500000000000002,
+          12.500000000000002
+        ],
+        "full_record_crossing_drift": 0.0,
+        "predicted_crossing_drift": -3.904684477266134e-15,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.03307666666666667,
+              "median": 0.032420000000000004,
+              "sigma": 0.0007379250187744888
+            },
+            "predicted": {
+              "mean": 0.03306059040011364,
+              "median": 0.03241622611023623,
+              "sigma": 0.0007380016472785253
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.03307666666666667,
+              "median": 0.032420000000000004,
+              "sigma": 0.0007379250187744754
+            },
+            "predicted": {
+              "mean": 0.03306059040011364,
+              "median": 0.03241622611023623,
+              "sigma": 0.0007380016472785255
+            }
+          }
+        },
+        "count_weight_total_variation": 0.011007095605876968,
+        "width": {
+          "raw": {
+            "mean": 0.03307666666666667,
+            "median": 0.032420000000000004,
+            "sigma": 0.0007379250187744821
+          },
+          "same_bins": {
+            "mean": 0.03307701552405949,
+            "median": 0.03241622611023623,
+            "sigma": 0.0007401129070052302
+          },
+          "predicted": {
+            "mean": 0.03306059040011363,
+            "median": 0.03241622611023623,
+            "sigma": 0.0007380016472785255
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 74.12119113465685,
+            "median": 15.427337241592097,
+            "sigma": 65.62630031001099
+          },
+          "same_bins": {
+            "mean": 74.14911789054639,
+            "median": 15.48706814629641,
+            "sigma": 65.58642027290963
+          },
+          "predicted": {
+            "mean": 72.69654354579964,
+            "median": 15.48706814629641,
+            "sigma": 65.4079330186712
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 25.61912894961571,
+            "median": 15.422578655151142,
+            "sigma": 35.25025653014243
+          },
+          "same_bins_raw_duration": {
+            "mean": 25.676486769733074,
+            "median": 15.48706814629641,
+            "sigma": 35.22886792285835
+          },
+          "same_bins_inverse_center": {
+            "mean": 25.71626739638915,
+            "median": 15.48706814629641,
+            "sigma": 35.291813981107374
+          },
+          "predicted": {
+            "mean": 25.302380867630564,
+            "median": 15.48706814629641,
+            "sigma": 34.62925287940062
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.0149999999999994e-06,
+            "median": 1.0001e-06,
+            "sigma": 3.005134495492604e-07
+          },
+          "same_bins": {
+            "mean": 1.015349628146002e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 3.0046333279328034e-07
+          },
+          "predicted": {
+            "mean": 1.0153496281460283e-06,
+            "median": 1.0171875010171876e-06,
+            "sigma": 3.004633327934356e-07
+          }
+        }
+      }
+    ],
+    "numerical_vs_analytic_D1_max_cell_error": 1.7045454545471612e-05,
+    "numerical_D1_coverage": 0.9999999999999999,
+    "duplicate_input_timestamps": 0
+  },
+  "sh_ideal_timing": {
+    "adc": "sh_ideal_timing",
+    "maximum_ramp_width_identity_error_V": 9.71445146547012e-17,
+    "rows": [
+      {
+        "slope_V_s": -5.0,
+        "recordings": 2,
+        "intervals": 10,
+        "width_coverage": 0.07812500000000058,
+        "power_coverage": 1.0000000000000149,
+        "input_domain_duration_s": 0.07999999999999999,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 12.056327160493913,
+        "observed_endpoint_interval_rate_Hz": 125.00000000000001,
+        "predicted_directional_rates_Hz": [
+          0.0,
+          12.056327160493913
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          0.0,
+          125.00000000000001
+        ],
+        "full_record_count_rate_Hz": 150.00000000000003,
+        "full_record_directional_count_rates_Hz": [
+          0.0,
+          150.00000000000003
+        ],
+        "full_record_crossing_drift": -1.0,
+        "predicted_crossing_drift": -1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.032400000000000005,
+              "median": 0.032399999999999984,
+              "sigma": 2.7230185981536848e-17
+            },
+            "predicted": {
+              "mean": 0.032399520333858275,
+              "median": 0.032399520333858275,
+              "sigma": 0.0
+            }
+          }
+        },
+        "count_weight_total_variation": 5.703770789011742e-15,
+        "width": {
+          "raw": {
+            "mean": 0.032400000000000005,
+            "median": 0.032399999999999984,
+            "sigma": 2.7230185981536848e-17
+          },
+          "same_bins": {
+            "mean": 0.032399520333858275,
+            "median": 0.032399520333858275,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 0.032399520333858275,
+            "median": 0.032399520333858275,
+            "sigma": 0.0
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 154.32098765432096,
+            "median": 154.320987654321,
+            "sigma": 2.5421149729252075e-14
+          },
+          "same_bins": {
+            "mean": 154.253421473272,
+            "median": 154.253421473272,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 154.253421473272,
+            "median": 154.253421473272,
+            "sigma": 0.0
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 154.320987654321,
+            "median": 154.320987654321,
+            "sigma": 1.271057486462604e-14
+          },
+          "same_bins_raw_duration": {
+            "mean": 154.253421473272,
+            "median": 154.253421473272,
+            "sigma": 0.0
+          },
+          "same_bins_inverse_center": {
+            "mean": 154.253421473272,
+            "median": 154.253421473272,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 154.253421473272,
+            "median": 154.253421473272,
+            "sigma": 0.0
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.0900199999999969e-06,
+            "median": 1.0001399999999998e-06,
+            "sigma": 1.6405706730281114e-06
+          },
+          "same_bins": {
+            "mean": 1.0864792979614515e-06,
+            "median": 1.0160156260160155e-06,
+            "sigma": 1.640501588666593e-06
+          },
+          "predicted": {
+            "mean": 1.0864792979614767e-06,
+            "median": 1.0160156260160155e-06,
+            "sigma": 1.6405015886668257e-06
+          }
+        }
+      },
+      {
+        "slope_V_s": -0.5,
+        "recordings": 2,
+        "intervals": 10,
+        "width_coverage": 0.07812500000000114,
+        "power_coverage": 0.9999999999996254,
+        "input_domain_duration_s": 0.7999999999999998,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 1.2104896188410463,
+        "observed_endpoint_interval_rate_Hz": 12.500000000000004,
+        "predicted_directional_rates_Hz": [
+          0.0,
+          1.2104896188410463
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          0.0,
+          12.500000000000004
+        ],
+        "full_record_count_rate_Hz": 15.000000000000004,
+        "full_record_directional_count_rates_Hz": [
+          0.0,
+          15.000000000000004
+        ],
+        "full_record_crossing_drift": -1.0,
+        "predicted_crossing_drift": -1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.03227000000000001,
+              "median": 0.03227000000000002,
+              "sigma": 2.237726045655905e-17
+            },
+            "predicted": {
+              "mean": 0.03227047966614172,
+              "median": 0.03227047966614172,
+              "sigma": 0.0
+            }
+          }
+        },
+        "count_weight_total_variation": 1.3877787807814457e-16,
+        "width": {
+          "raw": {
+            "mean": 0.03227000000000001,
+            "median": 0.03227000000000002,
+            "sigma": 2.237726045655905e-17
+          },
+          "same_bins": {
+            "mean": 0.03227047966614172,
+            "median": 0.03227047966614172,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 0.03227047966614172,
+            "median": 0.03227047966614172,
+            "sigma": 0.0
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 15.49426712116517,
+            "median": 15.494267121165173,
+            "sigma": 5.728578676879117e-15
+          },
+          "same_bins": {
+            "mean": 15.561833302214154,
+            "median": 15.561833302214154,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 15.561833302214154,
+            "median": 15.561833302214154,
+            "sigma": 0.0
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 15.49426712116517,
+            "median": 15.494267121165173,
+            "sigma": 5.728578676879118e-15
+          },
+          "same_bins_raw_duration": {
+            "mean": 15.561833302214154,
+            "median": 15.561833302214154,
+            "sigma": 0.0
+          },
+          "same_bins_inverse_center": {
+            "mean": 15.561833302214154,
+            "median": 15.561833302214154,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 15.561833302214154,
+            "median": 15.561833302214154,
+            "sigma": 0.0
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.0090020000000037e-06,
+            "median": 1.000014e-06,
+            "sigma": 5.199607344137765e-07
+          },
+          "same_bins": {
+            "mean": 1.0054908994429898e-06,
+            "median": 1.0160156260160155e-06,
+            "sigma": 5.20154243162949e-07
+          },
+          "predicted": {
+            "mean": 1.0054908994429877e-06,
+            "median": 1.0160156260160155e-06,
+            "sigma": 5.201542431634501e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": 0.5,
+        "recordings": 2,
+        "intervals": 10,
+        "width_coverage": 0.07812499999999947,
+        "power_coverage": 1.0,
+        "input_domain_duration_s": 0.7999999999999998,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 1.2104896188410206,
+        "observed_endpoint_interval_rate_Hz": 12.500000000000004,
+        "predicted_directional_rates_Hz": [
+          1.2104896188410206,
+          0.0
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          12.500000000000004,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 15.000000000000004,
+        "full_record_directional_count_rates_Hz": [
+          15.000000000000004,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": 1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.032269999999999986,
+              "median": 0.03227000000000002,
+              "sigma": 4.443059973708341e-17
+            },
+            "predicted": {
+              "mean": 0.03227047966614172,
+              "median": 0.03227047966614172,
+              "sigma": 0.0
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          }
+        },
+        "count_weight_total_variation": 8.576472865229334e-15,
+        "width": {
+          "raw": {
+            "mean": 0.032269999999999986,
+            "median": 0.03227000000000002,
+            "sigma": 4.443059973708341e-17
+          },
+          "same_bins": {
+            "mean": 0.03227047966614172,
+            "median": 0.03227047966614172,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 0.03227047966614172,
+            "median": 0.03227047966614172,
+            "sigma": 0.0
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 15.49426712116517,
+            "median": 15.494267121165173,
+            "sigma": 5.728578676879117e-15
+          },
+          "same_bins": {
+            "mean": 15.561833302214154,
+            "median": 15.561833302214154,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 15.561833302214154,
+            "median": 15.561833302214154,
+            "sigma": 0.0
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 15.49426712116517,
+            "median": 15.494267121165173,
+            "sigma": 5.728578676879118e-15
+          },
+          "same_bins_raw_duration": {
+            "mean": 15.561833302214154,
+            "median": 15.561833302214154,
+            "sigma": 0.0
+          },
+          "same_bins_inverse_center": {
+            "mean": 15.561833302214154,
+            "median": 15.561833302214154,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 15.561833302214154,
+            "median": 15.561833302214154,
+            "sigma": 0.0
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.008998000000004e-06,
+            "median": 1.00001e-06,
+            "sigma": 5.201398863114751e-07
+          },
+          "same_bins": {
+            "mean": 1.0054908994429799e-06,
+            "median": 1.0160156260160155e-06,
+            "sigma": 5.203265777985222e-07
+          },
+          "predicted": {
+            "mean": 1.0054908994429945e-06,
+            "median": 1.0160156260160155e-06,
+            "sigma": 5.203265777988451e-07
+          }
+        }
+      },
+      {
+        "slope_V_s": 5.0,
+        "recordings": 2,
+        "intervals": 10,
+        "width_coverage": 0.07812499999999946,
+        "power_coverage": 1.0000000000000002,
+        "input_domain_duration_s": 0.07999999999999999,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 12.056327160493742,
+        "observed_endpoint_interval_rate_Hz": 125.00000000000001,
+        "predicted_directional_rates_Hz": [
+          12.056327160493742,
+          0.0
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          125.00000000000001,
+          0.0
+        ],
+        "full_record_count_rate_Hz": 150.00000000000003,
+        "full_record_directional_count_rates_Hz": [
+          150.00000000000003,
+          0.0
+        ],
+        "full_record_crossing_drift": 1.0,
+        "predicted_crossing_drift": 1.0,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.032400000000000005,
+              "median": 0.032399999999999984,
+              "sigma": 4.443059973708341e-17
+            },
+            "predicted": {
+              "mean": 0.032399520333858275,
+              "median": 0.032399520333858275,
+              "sigma": 0.0
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            },
+            "predicted": {
+              "mean": null,
+              "median": null,
+              "sigma": null
+            }
+          }
+        },
+        "count_weight_total_variation": 8.548717289613705e-15,
+        "width": {
+          "raw": {
+            "mean": 0.032400000000000005,
+            "median": 0.032399999999999984,
+            "sigma": 4.443059973708341e-17
+          },
+          "same_bins": {
+            "mean": 0.032399520333858275,
+            "median": 0.032399520333858275,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 0.032399520333858275,
+            "median": 0.032399520333858275,
+            "sigma": 0.0
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 154.32098765432096,
+            "median": 154.320987654321,
+            "sigma": 2.5421149729252075e-14
+          },
+          "same_bins": {
+            "mean": 154.253421473272,
+            "median": 154.253421473272,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 154.253421473272,
+            "median": 154.253421473272,
+            "sigma": 0.0
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 154.320987654321,
+            "median": 154.320987654321,
+            "sigma": 1.271057486462604e-14
+          },
+          "same_bins_raw_duration": {
+            "mean": 154.253421473272,
+            "median": 154.253421473272,
+            "sigma": 0.0
+          },
+          "same_bins_inverse_center": {
+            "mean": 154.253421473272,
+            "median": 154.253421473272,
+            "sigma": 0.0
+          },
+          "predicted": {
+            "mean": 154.253421473272,
+            "median": 154.253421473272,
+            "sigma": 0.0
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.089979999999997e-06,
+            "median": 1.0001e-06,
+            "sigma": 1.6411564621326971e-06
+          },
+          "same_bins": {
+            "mean": 1.0864792979614598e-06,
+            "median": 1.0160156260160155e-06,
+            "sigma": 1.6410480100372374e-06
+          },
+          "predicted": {
+            "mean": 1.086479297961476e-06,
+            "median": 1.0160156260160155e-06,
+            "sigma": 1.6410480100373816e-06
+          }
+        }
+      },
+      {
+        "slope_V_s": null,
+        "recordings": 8,
+        "intervals": 40,
+        "width_coverage": 0.07812500000000028,
+        "power_coverage": 0.9999999999998302,
+        "input_domain_duration_s": 1.7599999999999996,
+        "opposite_direction_fraction": 0.0,
+        "predicted_interval_rate_Hz": 2.196474849900379,
+        "observed_endpoint_interval_rate_Hz": 22.727272727272734,
+        "predicted_directional_rates_Hz": [
+          1.0982374249501796,
+          1.0982374249501992
+        ],
+        "observed_endpoint_interval_directional_rates_Hz": [
+          11.363636363636367,
+          11.363636363636367
+        ],
+        "full_record_count_rate_Hz": 27.272727272727277,
+        "full_record_directional_count_rates_Hz": [
+          13.636363636363638,
+          13.636363636363638
+        ],
+        "full_record_crossing_drift": 0.0,
+        "predicted_crossing_drift": -8.8960386841165e-15,
+        "directional_widths": {
+          "1": {
+            "raw": {
+              "mean": 0.032334999999999996,
+              "median": 0.032335,
+              "sigma": 6.50000000000095e-05
+            },
+            "predicted": {
+              "mean": 0.03233487030085973,
+              "median": 0.03227047966614172,
+              "sigma": 6.45202034971717e-05
+            }
+          },
+          "-1": {
+            "raw": {
+              "mean": 0.032335000000000017,
+              "median": 0.032335,
+              "sigma": 6.49999999999984e-05
+            },
+            "predicted": {
+              "mean": 0.03233487030085972,
+              "median": 0.03227047966614172,
+              "sigma": 6.45202034971717e-05
+            }
+          }
+        },
+        "count_weight_total_variation": 0.0010051028297519346,
+        "width": {
+          "raw": {
+            "mean": 0.032335,
+            "median": 0.032335,
+            "sigma": 6.500000000000394e-05
+          },
+          "same_bins": {
+            "mean": 0.032335,
+            "median": 0.032335,
+            "sigma": 6.45203338582763e-05
+          },
+          "predicted": {
+            "mean": 0.03233487030085972,
+            "median": 0.03227047966614172,
+            "sigma": 6.45202034971717e-05
+          }
+        },
+        "frequency": {
+          "raw": {
+            "mean": 84.90762738774308,
+            "median": 84.90762738774306,
+            "sigma": 69.4133602665779
+          },
+          "same_bins": {
+            "mean": 84.90762738774308,
+            "median": 84.90762738774308,
+            "sigma": 69.34579408552892
+          },
+          "predicted": {
+            "mean": 84.76822808000956,
+            "median": 15.561833302214154,
+            "sigma": 69.34565397474871
+          }
+        },
+        "rate": {
+          "raw": {
+            "mean": 28.1610813855252,
+            "median": 15.494267121165173,
+            "sigma": 39.975543777613666
+          },
+          "same_bins_raw_duration": {
+            "mean": 28.216317832606368,
+            "median": 15.561833302214154,
+            "sigma": 39.93663203471524
+          },
+          "same_bins_inverse_center": {
+            "mean": 28.271500513153683,
+            "median": 15.561833302214154,
+            "sigma": 40.01485086812134
+          },
+          "predicted": {
+            "mean": 28.225161120076102,
+            "median": 15.561833302214154,
+            "sigma": 39.949182409248046
+          }
+        },
+        "power": {
+          "raw": {
+            "mean": 1.0163636363636394e-06,
+            "median": 1.000022e-06,
+            "sigma": 7.00838537520694e-07
+          },
+          "same_bins": {
+            "mean": 1.0128534811264584e-06,
+            "median": 1.0160156260160155e-06,
+            "sigma": 7.009477853101404e-07
+          },
+          "predicted": {
+            "mean": 1.012853481126491e-06,
+            "median": 1.0160156260160155e-06,
+            "sigma": 7.009477853107516e-07
+          }
+        }
+      }
+    ],
+    "numerical_vs_analytic_D1_max_cell_error": 1.7045454545471612e-05,
+    "numerical_D1_coverage": 0.9999999999999999,
+    "duplicate_input_timestamps": 0
+  }
+}

@@ -1,0 +1,122 @@
+[
+  {
+    "adc": "mock_dac_adc",
+    "noise": false,
+    "period_s": 0.8799999999999999,
+    "cycles": [
+      {
+        "cycle": 1,
+        "event_count": 197,
+        "up_count": 99,
+        "width": {
+          "mean": 0.003929488969092466,
+          "median": 0.0039000511169433594,
+          "sigma": 0.00015867042881494313
+        },
+        "input_D1_max_difference": 0.0
+      },
+      {
+        "cycle": 2,
+        "event_count": 196,
+        "up_count": 98,
+        "width": {
+          "mean": 0.003929590567564353,
+          "median": 0.0039000511169433594,
+          "sigma": 0.0001590785980345075
+        },
+        "input_D1_max_difference": 2.5240226575462543e-16
+      },
+      {
+        "cycle": 3,
+        "event_count": 196,
+        "up_count": 98,
+        "width": {
+          "mean": 0.003929592095888578,
+          "median": 0.003899514675140381,
+          "sigma": 0.00015903897692175952
+        },
+        "input_D1_max_difference": 5.065392549852277e-16
+      }
+    ]
+  },
+  {
+    "adc": "mock_offinj_adc",
+    "noise": false,
+    "period_s": 0.8799999999999999,
+    "cycles": [
+      {
+        "cycle": 1,
+        "event_count": 36,
+        "up_count": 32,
+        "width": {
+          "mean": 0.018348562717437743,
+          "median": 0.0006000995635986328,
+          "sigma": 0.02339100725963855
+        },
+        "input_D1_max_difference": 0.0
+      },
+      {
+        "cycle": 2,
+        "event_count": 36,
+        "up_count": 32,
+        "width": {
+          "mean": 0.017210545710154943,
+          "median": 0.0005998611450195312,
+          "sigma": 0.02269557349981543
+        },
+        "input_D1_max_difference": 2.5240226575462543e-16
+      },
+      {
+        "cycle": 3,
+        "event_count": 42,
+        "up_count": 34,
+        "width": {
+          "mean": 0.017083179659959747,
+          "median": 0.0006003975868225098,
+          "sigma": 0.02391604698675349
+        },
+        "input_D1_max_difference": 5.065392549852277e-16
+      }
+    ]
+  },
+  {
+    "adc": "mock_sh_adc",
+    "noise": false,
+    "period_s": 0.8799999999999999,
+    "cycles": [
+      {
+        "cycle": 1,
+        "event_count": 125,
+        "up_count": 125,
+        "width": {
+          "mean": 0.004714032334666099,
+          "median": 0.003475010395050049,
+          "sigma": 0.0040149507512340435
+        },
+        "input_D1_max_difference": 0.0
+      },
+      {
+        "cycle": 2,
+        "event_count": 125,
+        "up_count": 125,
+        "width": {
+          "mean": 0.004652583791363624,
+          "median": 0.0034500062465667725,
+          "sigma": 0.004000528081863222
+        },
+        "input_D1_max_difference": 2.5240226575462543e-16
+      },
+      {
+        "cycle": 3,
+        "event_count": 125,
+        "up_count": 125,
+        "width": {
+          "mean": 0.004658385870918151,
+          "median": 0.0034599602222442627,
+          "sigma": 0.004030175800305843
+        },
+        "input_D1_max_difference": 5.065392549852277e-16
+      }
+    ]
+  }
+]

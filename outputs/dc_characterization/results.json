@@ -1,0 +1,880 @@
+{
+  "mock_dac_adc": {
+    "adc": "mock_dac_adc",
+    "cells": [
+      {
+        "voltage_V": 0.15,
+        "dc_up_rate_Hz": 0.0,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 0,
+        "reference_rate_Hz": 257.14285714285717,
+        "reference_events": 90,
+        "cell_dwell_s": 0.11666666666666665,
+        "width_V": null,
+        "width_sigma_V": null,
+        "decay_velocity_V_s": null,
+        "velocity_sigma_V_s": null,
+        "identifiable": false,
+        "low_support": true
+      },
+      {
+        "voltage_V": 0.26666666666666666,
+        "dc_up_rate_Hz": 0.0,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 0,
+        "reference_rate_Hz": 251.42857142857147,
+        "reference_events": 88,
+        "cell_dwell_s": 0.11666666666666664,
+        "width_V": null,
+        "width_sigma_V": null,
+        "decay_velocity_V_s": null,
+        "velocity_sigma_V_s": null,
+        "identifiable": false,
+        "low_support": true
+      },
+      {
+        "voltage_V": 0.3833333333333333,
+        "dc_up_rate_Hz": 0.0,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 0,
+        "reference_rate_Hz": 254.28571428571422,
+        "reference_events": 89,
+        "cell_dwell_s": 0.1166666666666667,
+        "width_V": null,
+        "width_sigma_V": null,
+        "decay_velocity_V_s": null,
+        "velocity_sigma_V_s": null,
+        "identifiable": false,
+        "low_support": true
+      },
+      {
+        "voltage_V": 0.5,
+        "dc_up_rate_Hz": 0.0,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 0,
+        "reference_rate_Hz": 257.14285714285705,
+        "reference_events": 90,
+        "cell_dwell_s": 0.1166666666666667,
+        "width_V": null,
+        "width_sigma_V": null,
+        "decay_velocity_V_s": null,
+        "velocity_sigma_V_s": null,
+        "identifiable": false,
+        "low_support": true
+      },
+      {
+        "voltage_V": 0.6166666666666666,
+        "dc_up_rate_Hz": 0.0,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 0,
+        "reference_rate_Hz": 257.14285714285734,
+        "reference_events": 90,
+        "cell_dwell_s": 0.11666666666666659,
+        "width_V": null,
+        "width_sigma_V": null,
+        "decay_velocity_V_s": null,
+        "velocity_sigma_V_s": null,
+        "identifiable": false,
+        "low_support": true
+      },
+      {
+        "voltage_V": 0.7333333333333333,
+        "dc_up_rate_Hz": 0.0,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 0,
+        "reference_rate_Hz": 257.14285714285705,
+        "reference_events": 90,
+        "cell_dwell_s": 0.1166666666666667,
+        "width_V": null,
+        "width_sigma_V": null,
+        "decay_velocity_V_s": null,
+        "velocity_sigma_V_s": null,
+        "identifiable": false,
+        "low_support": true
+      },
+      {
+        "voltage_V": 0.85,
+        "dc_up_rate_Hz": 0.0,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 0,
+        "reference_rate_Hz": 248.5714285714285,
+        "reference_events": 87,
+        "cell_dwell_s": 0.1166666666666667,
+        "width_V": null,
+        "width_sigma_V": null,
+        "decay_velocity_V_s": null,
+        "velocity_sigma_V_s": null,
+        "identifiable": false,
+        "low_support": true
+      }
+    ],
+    "linearity": [
+      {
+        "slope_V_s": 2.0,
+        "predicted_rate_Hz": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "observed_rate_Hz": [
+          514.2857142857143,
+          497.1428571428573,
+          514.2857142857141,
+          514.2857142857141,
+          514.2857142857147,
+          505.7142857142856,
+          505.7142857142856
+        ],
+        "observed_events": [
+          60,
+          58,
+          60,
+          60,
+          60,
+          59,
+          59
+        ]
+      },
+      {
+        "slope_V_s": 4.0,
+        "predicted_rate_Hz": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "observed_rate_Hz": [
+          1028.5714285714287,
+          994.2857142857146,
+          1028.5714285714282,
+          1028.5714285714282,
+          1011.4285714285721,
+          1028.5714285714282,
+          1011.4285714285712
+        ],
+        "observed_events": [
+          60,
+          58,
+          60,
+          60,
+          59,
+          60,
+          59
+        ]
+      }
+    ],
+    "triangle": {
+      "prediction": {
+        "directional_rate_Hz": [
+          0.0,
+          0.0
+        ],
+        "directional_supported_time": [
+          0.0,
+          0.0
+        ],
+        "directional_width_mean_V": [
+          null,
+          null
+        ],
+        "unsupported_time": 1.0,
+        "definition": "DC-width transfer with local post-refresh velocity; rates cover supported cells only"
+      },
+      "observed": {
+        "duration_s": 1.0,
+        "up_events": 415,
+        "down_events": 414,
+        "up_rate_Hz": 415.0,
+        "down_rate_Hz": 414.0
+      },
+      "duration_s": 1.0
+    },
+    "probes": [],
+    "internal": {
+      "voltage_V": [
+        0.15,
+        0.26666666666666666,
+        0.3833333333333333,
+        0.5,
+        0.6166666666666666,
+        0.7333333333333333,
+        0.85
+      ],
+      "decay_velocity_V_s": [
+        -8.2822830298126e-13,
+        -9.244640385897848e-13,
+        -2.3455330691263453e-12,
+        -2.0462745044171724e-12,
+        -3.5118258466330167e-12,
+        2.8665282391541007e-13,
+        -4.589816007274181e-12
+      ],
+      "effective_width_up_V": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "numerical": [
+      {
+        "noise": true,
+        "fs_Hz": 50000.0,
+        "center_V": 0.5,
+        "dc_rate_Hz": 0.0,
+        "reference_rate_Hz": 256.0,
+        "width_V": null,
+        "decay_velocity_V_s": null
+      },
+      {
+        "noise": true,
+        "fs_Hz": 100000.0,
+        "center_V": 0.5,
+        "dc_rate_Hz": 0.0,
+        "reference_rate_Hz": 256.0,
+        "width_V": null,
+        "decay_velocity_V_s": null
+      },
+      {
+        "noise": false,
+        "fs_Hz": 50000.0,
+        "center_V": 0.5,
+        "dc_rate_Hz": 0.0,
+        "reference_rate_Hz": 256.0,
+        "width_V": null,
+        "decay_velocity_V_s": null
+      },
+      {
+        "noise": false,
+        "fs_Hz": 100000.0,
+        "center_V": 0.5,
+        "dc_rate_Hz": 0.0,
+        "reference_rate_Hz": 256.0,
+        "width_V": null,
+        "decay_velocity_V_s": null
+      }
+    ]
+  },
+  "mock_offinj_adc": {
+    "adc": "mock_offinj_adc",
+    "cells": [
+      {
+        "voltage_V": 0.15,
+        "dc_up_rate_Hz": 30.175438596491233,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 86,
+        "reference_rate_Hz": 68.57142857142857,
+        "reference_events": 24,
+        "cell_dwell_s": 0.11666666666666665,
+        "width_V": 0.026044386422976507,
+        "width_sigma_V": 0.009747536071016884,
+        "decay_velocity_V_s": -0.7859007832898175,
+        "velocity_sigma_V_s": 0.3061012105179406,
+        "identifiable": true,
+        "low_support": false
+      },
+      {
+        "voltage_V": 0.26666666666666666,
+        "dc_up_rate_Hz": 31.2280701754386,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 89,
+        "reference_rate_Hz": 51.42857142857144,
+        "reference_events": 18,
+        "cell_dwell_s": 0.11666666666666664,
+        "width_V": 0.04950372208436723,
+        "width_sigma_V": 0.030793656598877114,
+        "decay_velocity_V_s": -1.5459057071960294,
+        "velocity_sigma_V_s": 0.9754883015673269,
+        "identifiable": true,
+        "low_support": false
+      },
+      {
+        "voltage_V": 0.3833333333333333,
+        "dc_up_rate_Hz": 29.824561403508774,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 85,
+        "reference_rate_Hz": 65.7142857142857,
+        "reference_events": 23,
+        "cell_dwell_s": 0.1166666666666667,
+        "width_V": 0.027863128491620127,
+        "width_sigma_V": 0.010930331620902418,
+        "decay_velocity_V_s": -0.8310055865921793,
+        "velocity_sigma_V_s": 0.3382238405666532,
+        "identifiable": true,
+        "low_support": false
+      },
+      {
+        "voltage_V": 0.5,
+        "dc_up_rate_Hz": 30.175438596491233,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 86,
+        "reference_rate_Hz": 62.85714285714284,
+        "reference_events": 22,
+        "cell_dwell_s": 0.1166666666666667,
+        "width_V": 0.030598159509202475,
+        "width_sigma_V": 0.012911381061317484,
+        "decay_velocity_V_s": -0.9233128834355836,
+        "velocity_sigma_V_s": 0.4021270452926657,
+        "identifiable": true,
+        "low_support": false
+      },
+      {
+        "voltage_V": 0.6166666666666666,
+        "dc_up_rate_Hz": 30.877192982456144,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 88,
+        "reference_rate_Hz": 54.28571428571432,
+        "reference_events": 19,
+        "cell_dwell_s": 0.11666666666666659,
+        "width_V": 0.04271948608137039,
+        "width_sigma_V": 0.023508370964759943,
+        "decay_velocity_V_s": -1.3190578158458228,
+        "velocity_sigma_V_s": 0.7393663780260923,
+        "identifiable": true,
+        "low_support": false
+      },
+      {
+        "voltage_V": 0.7333333333333333,
+        "dc_up_rate_Hz": 29.824561403508774,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 85,
+        "reference_rate_Hz": 71.42857142857142,
+        "reference_events": 25,
+        "cell_dwell_s": 0.1166666666666667,
+        "width_V": 0.02403614457831326,
+        "width_sigma_V": 0.008462335160137694,
+        "decay_velocity_V_s": -0.7168674698795183,
+        "velocity_sigma_V_s": 0.2640914194487058,
+        "identifiable": true,
+        "low_support": false
+      },
+      {
+        "voltage_V": 0.85,
+        "dc_up_rate_Hz": 31.929824561403514,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 91,
+        "reference_rate_Hz": 57.14285714285713,
+        "reference_events": 20,
+        "cell_dwell_s": 0.1166666666666667,
+        "width_V": 0.03966202783300202,
+        "width_sigma_V": 0.020778235242048252,
+        "decay_velocity_V_s": -1.2664015904572576,
+        "velocity_sigma_V_s": 0.6765971369291192,
+        "identifiable": true,
+        "low_support": false
+      }
+    ],
+    "linearity": [
+      {
+        "slope_V_s": 2.0,
+        "predicted_rate_Hz": [
+          106.9674185463659,
+          71.62907268170427,
+          101.60401002506262,
+          95.53884711779445,
+          77.6942355889725,
+          113.03258145363405,
+          82.35588972431074
+        ],
+        "observed_rate_Hz": [
+          102.85714285714286,
+          68.57142857142858,
+          102.85714285714283,
+          102.85714285714283,
+          68.57142857142863,
+          102.85714285714283,
+          102.85714285714283
+        ],
+        "observed_events": [
+          12,
+          8,
+          12,
+          12,
+          8,
+          12,
+          12
+        ]
+      },
+      {
+        "slope_V_s": 4.0,
+        "predicted_rate_Hz": [
+          183.75939849624058,
+          112.03007518796996,
+          173.38345864661648,
+          160.90225563909766,
+          124.51127819548886,
+          196.24060150375934,
+          132.78195488721798
+        ],
+        "observed_rate_Hz": [
+          137.14285714285717,
+          137.14285714285717,
+          205.71428571428567,
+          137.1428571428571,
+          137.14285714285725,
+          137.1428571428571,
+          205.71428571428567
+        ],
+        "observed_events": [
+          8,
+          8,
+          12,
+          8,
+          8,
+          8,
+          12
+        ]
+      }
+    ],
+    "triangle": {
+      "prediction": {
+        "directional_rate_Hz": [
+          54.77039845621037,
+          0.0
+        ],
+        "directional_supported_time": [
+          0.42799999999999994,
+          0.0
+        ],
+        "directional_width_mean_V": [
+          0.03379798935869928,
+          null
+        ],
+        "unsupported_time": 0.5720000000000001,
+        "definition": "DC-width transfer with local post-refresh velocity; rates cover supported cells only"
+      },
+      "observed": {
+        "duration_s": 1.0,
+        "up_events": 64,
+        "down_events": 34,
+        "up_rate_Hz": 64.0,
+        "down_rate_Hz": 34.0
+      },
+      "duration_s": 1.0
+    },
+    "probes": [
+      {
+        "factor": 0.8,
+        "slope_V_s": -0.7386503067484669,
+        "duration_s": 9.013387660069862,
+        "predicted_events_per_sweep": 8.586495308037517,
+        "sweep_time_s": 1.1056201550387588,
+        "target_reached": true,
+        "sweeps": 9,
+        "actual_duration_s": 9.950581395348829,
+        "up_events": 118,
+        "down_events": 36,
+        "direction_agreement": 0.7655172413793103
+      },
+      {
+        "factor": 1.0,
+        "slope_V_s": -0.9233128834355836,
+        "duration_s": 15.0,
+        "predicted_events_per_sweep": 3.852713178294562,
+        "sweep_time_s": 0.884496124031007,
+        "target_reached": false,
+        "sweeps": 17,
+        "actual_duration_s": 15.036434108527118,
+        "up_events": 61,
+        "down_events": 26,
+        "direction_agreement": 0.7011494252873564
+      },
+      {
+        "factor": 1.2,
+        "slope_V_s": -1.1079754601227003,
+        "duration_s": 15.0,
+        "predicted_events_per_sweep": 1.8723876875651566,
+        "sweep_time_s": 0.7370801033591725,
+        "target_reached": false,
+        "sweeps": 21,
+        "actual_duration_s": 15.478682170542623,
+        "up_events": 52,
+        "down_events": 96,
+        "direction_agreement": 0.6486486486486487
+      }
+    ],
+    "internal": {
+      "voltage_V": [
+        0.15,
+        0.26666666666666666,
+        0.3833333333333333,
+        0.5,
+        0.6166666666666666,
+        0.7333333333333333,
+        0.85
+      ],
+      "decay_velocity_V_s": [
+        -1.0000000000003948,
+        -1.0000000000021723,
+        -1.0000000000029805,
+        -1.000000000004331,
+        -1.0000000000042766,
+        -1.0000000000035976,
+        -1.0000000000032656
+      ],
+      "effective_width_up_V": [
+        0.031069629629629485,
+        0.031150344827590035,
+        0.031111428571433904,
+        0.0311221428571454,
+        0.03225928571428641,
+        0.031071111111111376,
+        0.031147586206898586
+      ]
+    },
+    "numerical": [
+      {
+        "noise": true,
+        "fs_Hz": 50000.0,
+        "center_V": 0.5,
+        "dc_rate_Hz": 30.526315789473685,
+        "reference_rate_Hz": 56.0,
+        "width_V": 0.03925619834710744,
+        "decay_velocity_V_s": -1.1983471074380165
+      },
+      {
+        "noise": true,
+        "fs_Hz": 100000.0,
+        "center_V": 0.5,
+        "dc_rate_Hz": 30.526315789473685,
+        "reference_rate_Hz": 60.0,
+        "width_V": 0.033928571428571426,
+        "decay_velocity_V_s": -1.0357142857142856
+      },
+      {
+        "noise": false,
+        "fs_Hz": 50000.0,
+        "center_V": 0.5,
+        "dc_rate_Hz": 29.47368421052632,
+        "reference_rate_Hz": 56.0,
+        "width_V": 0.0376984126984127,
+        "decay_velocity_V_s": -1.1111111111111114
+      },
+      {
+        "noise": false,
+        "fs_Hz": 100000.0,
+        "center_V": 0.5,
+        "dc_rate_Hz": 29.47368421052632,
+        "reference_rate_Hz": 56.0,
+        "width_V": 0.0376984126984127,
+        "decay_velocity_V_s": -1.1111111111111114
+      }
+    ]
+  },
+  "mock_sh_adc": {
+    "adc": "mock_sh_adc",
+    "cells": [
+      {
+        "voltage_V": 0.15,
+        "dc_up_rate_Hz": 41.40350877192983,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 118,
+        "reference_rate_Hz": 74.28571428571429,
+        "reference_events": 26,
+        "cell_dwell_s": 0.11666666666666665,
+        "width_V": 0.030411585365853658,
+        "width_sigma_V": 0.013927503057182359,
+        "decay_velocity_V_s": -1.2591463414634148,
+        "velocity_sigma_V_s": 0.5881822390031654,
+        "identifiable": true,
+        "low_support": false
+      },
+      {
+        "voltage_V": 0.26666666666666666,
+        "dc_up_rate_Hz": 79.2982456140351,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 226,
+        "reference_rate_Hz": 105.71428571428574,
+        "reference_events": 37,
+        "cell_dwell_s": 0.11666666666666664,
+        "width_V": 0.037855787476280815,
+        "width_sigma_V": 0.026027504596783813,
+        "decay_velocity_V_s": -3.00189753320683,
+        "velocity_sigma_V_s": 2.073572509647723,
+        "identifiable": true,
+        "low_support": false
+      },
+      {
+        "voltage_V": 0.3833333333333333,
+        "dc_up_rate_Hz": 109.82456140350878,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 313,
+        "reference_rate_Hz": 137.1428571428571,
+        "reference_events": 48,
+        "cell_dwell_s": 0.1166666666666667,
+        "width_V": 0.03660550458715602,
+        "width_sigma_V": 0.027798069246022825,
+        "decay_velocity_V_s": -4.020183486238539,
+        "velocity_sigma_V_s": 3.061355828697616,
+        "identifiable": true,
+        "low_support": false
+      },
+      {
+        "voltage_V": 0.5,
+        "dc_up_rate_Hz": 142.4561403508772,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 406,
+        "reference_rate_Hz": 171.4285714285714,
+        "reference_events": 60,
+        "cell_dwell_s": 0.1166666666666667,
+        "width_V": 0.03451557093425612,
+        "width_sigma_V": 0.027678256551453034,
+        "decay_velocity_V_s": -4.9169550173010474,
+        "velocity_sigma_V_s": 3.950481592834298,
+        "identifiable": true,
+        "low_support": false
+      },
+      {
+        "voltage_V": 0.6166666666666666,
+        "dc_up_rate_Hz": 175.78947368421055,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 501,
+        "reference_rate_Hz": 205.71428571428586,
+        "reference_events": 72,
+        "cell_dwell_s": 0.11666666666666659,
+        "width_V": 0.033417085427135534,
+        "width_sigma_V": 0.028458053400573412,
+        "decay_velocity_V_s": -5.874371859296458,
+        "velocity_sigma_V_s": 5.0095057563335335,
+        "identifiable": true,
+        "low_support": false
+      },
+      {
+        "voltage_V": 0.7333333333333333,
+        "dc_up_rate_Hz": 207.36842105263162,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 591,
+        "reference_rate_Hz": 231.42857142857136,
+        "reference_events": 81,
+        "cell_dwell_s": 0.1166666666666667,
+        "width_V": 0.04156250000000019,
+        "width_sigma_V": 0.046800125530542316,
+        "decay_velocity_V_s": -8.618750000000041,
+        "velocity_sigma_V_s": 9.711341598759061,
+        "identifiable": true,
+        "low_support": false
+      },
+      {
+        "voltage_V": 0.85,
+        "dc_up_rate_Hz": 238.94736842105266,
+        "dc_down_rate_Hz": 0.0,
+        "dc_up_events": 681,
+        "reference_rate_Hz": 265.71428571428567,
+        "reference_events": 93,
+        "cell_dwell_s": 0.1166666666666667,
+        "width_V": 0.03735955056179786,
+        "width_sigma_V": 0.04052504219094759,
+        "decay_velocity_V_s": -8.926966292134857,
+        "velocity_sigma_V_s": 9.689392639822664,
+        "identifiable": true,
+        "low_support": false
+      }
+    ],
+    "linearity": [
+      {
+        "slope_V_s": 2.0,
+        "predicted_rate_Hz": [
+          107.16791979949875,
+          132.13032581453638,
+          164.46115288220543,
+          200.40100250626557,
+          235.63909774436118,
+          255.4887218045111,
+          292.4812030075187
+        ],
+        "observed_rate_Hz": [
+          85.71428571428572,
+          137.14285714285717,
+          171.4285714285714,
+          188.57142857142853,
+          240.00000000000017,
+          257.14285714285705,
+          291.42857142857133
+        ],
+        "observed_events": [
+          10,
+          16,
+          20,
+          22,
+          28,
+          30,
+          34
+        ]
+      },
+      {
+        "slope_V_s": 4.0,
+        "predicted_rate_Hz": [
+          172.9323308270677,
+          184.96240601503766,
+          219.09774436090208,
+          258.34586466165393,
+          295.48872180451184,
+          303.6090225563906,
+          346.0150375939847
+        ],
+        "observed_rate_Hz": [
+          137.14285714285717,
+          205.71428571428575,
+          205.71428571428567,
+          239.99999999999994,
+          308.5714285714288,
+          308.5714285714285,
+          342.8571428571428
+        ],
+        "observed_events": [
+          8,
+          12,
+          12,
+          14,
+          18,
+          18,
+          20
+        ]
+      }
+    ],
+    "triangle": {
+      "prediction": {
+        "directional_rate_Hz": [
+          124.083816338446,
+          0.0
+        ],
+        "directional_supported_time": [
+          0.7635,
+          0.0
+        ],
+        "directional_width_mean_V": [
+          0.036729049602548094,
+          null
+        ],
+        "unsupported_time": 0.23650000000000004,
+        "definition": "DC-width transfer with local post-refresh velocity; rates cover supported cells only"
+      },
+      "observed": {
+        "duration_s": 1.0,
+        "up_events": 143,
+        "down_events": 3,
+        "up_rate_Hz": 143.0,
+        "down_rate_Hz": 3.0
+      },
+      "duration_s": 1.0
+    },
+    "probes": [
+      {
+        "factor": 0.8,
+        "slope_V_s": -3.9335640138408383,
+        "duration_s": 1.4612902735254176,
+        "predicted_events_per_sweep": 9.945351885460749,
+        "sweep_time_s": 0.20761494252873522,
+        "target_reached": true,
+        "sweeps": 8,
+        "actual_duration_s": 1.6609195402298818,
+        "up_events": 72,
+        "down_events": 18,
+        "direction_agreement": 1.0
+      },
+      {
+        "factor": 1.0,
+        "slope_V_s": -4.9169550173010474,
+        "duration_s": 2.1772755227552305,
+        "predicted_events_per_sweep": 5.339901477832494,
+        "sweep_time_s": 0.16609195402298818,
+        "target_reached": false,
+        "sweeps": 14,
+        "actual_duration_s": 2.3252873563218346,
+        "up_events": 60,
+        "down_events": 50,
+        "direction_agreement": 1.0
+      },
+      {
+        "factor": 1.2,
+        "slope_V_s": -5.900346020761257,
+        "duration_s": 3.346571573563639,
+        "predicted_events_per_sweep": 2.8951113415723286,
+        "sweep_time_s": 0.1384099616858235,
+        "target_reached": true,
+        "sweeps": 25,
+        "actual_duration_s": 3.4602490421455876,
+        "up_events": 53,
+        "down_events": 129,
+        "direction_agreement": 1.0
+      }
+    ],
+    "internal": {
+      "voltage_V": [
+        0.15,
+        0.26666666666666666,
+        0.3833333333333333,
+        0.5,
+        0.6166666666666666,
+        0.7333333333333333,
+        0.85
+      ],
+      "decay_velocity_V_s": [
+        -1.4999986945214436,
+        -2.666664345815657,
+        -3.833329997109375,
+        -4.999995648403642,
+        -6.166661299695337,
+        -7.333326950991155,
+        -8.499992602287001
+      ],
+      "effective_width_up_V": [
+        0.03171818933962913,
+        0.03250962228337008,
+        0.03342112190361919,
+        0.03379859964312732,
+        0.034204173474604325,
+        0.03457041936239028,
+        0.03492978453244614
+      ]
+    },
+    "numerical": [
+      {
+        "noise": true,
+        "fs_Hz": 50000.0,
+        "center_V": 0.5,
+        "dc_rate_Hz": 142.10526315789474,
+        "reference_rate_Hz": 168.0,
+        "width_V": 0.03861788617886179,
+        "decay_velocity_V_s": -5.487804878048781
+      },
+      {
+        "noise": true,
+        "fs_Hz": 100000.0,
+        "center_V": 0.5,
+        "dc_rate_Hz": 143.1578947368421,
+        "reference_rate_Hz": 168.0,
+        "width_V": 0.040254237288135604,
+        "decay_velocity_V_s": -5.762711864406781
+      },
+      {
+        "noise": false,
+        "fs_Hz": 50000.0,
+        "center_V": 0.5,
+        "dc_rate_Hz": 142.10526315789474,
+        "reference_rate_Hz": 172.0,
+        "width_V": 0.03345070422535212,
+        "decay_velocity_V_s": -4.753521126760564
+      },
+      {
+        "noise": false,
+        "fs_Hz": 100000.0,
+        "center_V": 0.5,
+        "dc_rate_Hz": 143.1578947368421,
+        "reference_rate_Hz": 168.0,
+        "width_V": 0.040254237288135604,
+        "decay_velocity_V_s": -5.762711864406781
+      }
+    ]
+  }
+}

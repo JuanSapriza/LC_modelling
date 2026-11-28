@@ -34,6 +34,8 @@ This separation is a scientific requirement and the reason for keeping ADC behav
   - `simulation.py`: legacy orchestration and numerical settings. `comparison.py`: legacy result comparison. `storage.py` and `conditioned_io.py`: persistence, simulation caching, and exports.
   - `matrix_plots.py` and `conditioned_plots.py`: matrix/comparison presentation.
 - `signals/`: loading, conditioning, and generating input `Timeseries` objects. `signals/data/` contains source recordings, including biological signals; these are input data, not disposable caches.
+  - `signals/generator.py` owns all synthetic waveform construction, including chirps: sample/segment construction, timing, validation, precision handling, and generator provenance belong here. `signals/loader.py` owns loading and conditioning stored inputs.
+  - Experiment scripts select parameters and call generators/loaders. An input-mode branch should simply call the appropriate generator and assign the `signals` dictionary; do not inline waveform construction or add signal-specific handling to later analysis, simulation, or export stages.
 - `tools/`: shared time-series containers, numerical utilities, parameter helpers, logging, and process utilities.
 - `tests/`: automated checks of characterization, matrix weighting and metrics, time-domain behavior/reconstruction, and comparison formatting.
 - `figures/`: paper/analysis figure scripts. `figures/format/` holds shared plotting style, `figures/outputs/` holds figure-specific caches, and `figures/figs/` holds generated figures/PDFs.
@@ -53,6 +55,21 @@ This separation is a scientific requirement and the reason for keeping ADC behav
 - Prefer simple, explicit implementations over unnecessary abstraction.
 - Before large architectural changes, inspect the existing implementation.
 - Do not use LaTeX or math markup (`$...$`, `$$...$$`, `\(...\)`, `\[...\]`) in replies or generated reports; the terminal interface displays them as raw source. Write math in plain text with Unicode symbols instead (e.g. `Eb/N0`, `x²`, `√`, `±`, `Σ`, `Δ`, subscripts as `eb_txs` or Unicode where clear).
+
+## Experiment-script style (required)
+
+These rules come from the project owner and apply to every new or refactored script and module.
+
+- Scripts read top to bottom like the pipeline they run. Each `#In[]:` cell is one conceptual step (settings, build signals, run ADC, reduce, solve, save, load, evaluate). No orchestrator mega-function and no `main()`; the top level is the experiment.
+- Characterization and evaluation are separate sections. The evaluation section starts by loading the characterization file from disk, so it can only use what the characterization contains, never values still in memory from the characterization section.
+- Keep flows scalable: signals, slopes, and levels live in plain lists at the top (`LEVELS_V`, `SLOPES_V_s`); loops over them stay visible at the top level; adding one more slope, level, or signal must not require changes anywhere else.
+- Count and store both event directions explicitly (column 0 = UP, column 1 = DOWN) even when only one direction is used yet.
+- Plain words everywhere: code names, comments, and printouts. No invented jargon ("frozen", "ablation"). If a concept needs a paragraph to explain, rename it (e.g. one ADC simulated on one signal is a "run", not an "observation").
+- Assignments inside a block align their `=`; add a short comment after a variable when the name alone is not enough.
+- Import whole modules (`from signals import generator as signal_generator`), not name-by-name lists, so adding a function never touches imports.
+- Small functions with a one-line docstring. A function that needs a long docstring is doing too much. No defensive wrappers (`json_safe` and the like): if it crashes, we read the crash.
+- Long loops print in-place progress via `utils.timed_progress(stage, total)` with elapsed and remaining time; the stage label says what the loop is doing.
+- Scripts print their own numbers. Reports, summary tables, and plots are produced only when the owner asks for them.
 
 ## Execution and verification
 

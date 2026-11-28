@@ -408,7 +408,7 @@ def _width_histogram(observations, V, DV, width_bins_V, bins_n):
     return widths, W, outside
 
 
-def characterize_adc(adc, amplitude_bins_V, derivative_bins_V_s, simulation_frequency_Hz, runs_n, full_scale_V, dc_values_V=None, *, power_amplitude_bins_V=None, include_widths=True, include_power=True, power_parameters=None, width_bins_V=None, width_bins_n=127, frequency_bins_Hz=None, frequency_bins_n=1025, power_bins_W=None, power_bins_n=1025, settling_time_s=0.001, dc_max_duration_s=0.1, max_samples_per_run=250_000, base_seed=0, progress=False):
+def characterize_adc(adc, amplitude_bins_V, derivative_bins_V_s, simulation_frequency_Hz, runs_n, full_scale_V, dc_values_V=None, *, power_amplitude_bins_V=None, include_widths=True, include_power=True, power_parameters=None, width_bins_V=None, width_bins_n=127, frequency_bins_Hz=None, frequency_bins_n=1025, power_bins_W=None, power_bins_n=1025, settling_time_s=0.001, dc_max_duration_s=0.1, max_samples_per_run=250_000, base_seed=0, progress=False, observation_callback=None):
     """Characterize one converter with full-scale signed ramps and bounded DC holds.
 
     W1x/W1xs and F1/F1xs are count-normalized within each operating-point cell.
@@ -420,6 +420,8 @@ def characterize_adc(adc, amplitude_bins_V, derivative_bins_V_s, simulation_freq
     Cancellation is a local circuit-law estimate, interpolated from DC amplitudes;
     it is not inferred as an exact zero-rate boundary from finite noisy records.
     progress=True updates one terminal line; a callable receives (completed, total, label).
+    observation_callback optionally receives each successful raw sweep as keyword
+    arguments for independent validation. It must not mutate the observations.
     """
     V = uniform_axis(amplitude_bins_V, "Amplitude")
     PV = V if power_amplitude_bins_V is None else uniform_axis(power_amplitude_bins_V, "Power amplitude")
@@ -516,7 +518,7 @@ def characterize_adc(adc, amplitude_bins_V, derivative_bins_V_s, simulation_freq
             label = f"slope={slope:g} V/s, run={repetition + 1}"
             update_progress(label)
             try:
-                result = _simulate(adc, start, slope, duration, fs, settling_time_s, seed, False, max_samples_per_run, return_power=include_power, return_input=include_widths and not fixed_rate, power_parameters=power)
+                result = _simulate(adc, start, slope, duration, fs, settling_time_s, seed, False, max_samples_per_run, return_power=include_power, return_input=(include_widths and not fixed_rate) or observation_callback is not None, power_parameters=power)
                 end, events, directions = result[:3]
             except (RuntimeError, ValueError, FloatingPointError) as exc:
                 failed_runs += 1
@@ -526,6 +528,8 @@ def characterize_adc(adc, amplitude_bins_V, derivative_bins_V_s, simulation_freq
                 completed_runs += 1
                 update_progress(label)
             stop = float(_voltage(end, start, slope, settling_time_s))
+            if observation_callback is not None:
+                observation_callback(start_V=float(start), slope_V_s=float(slope), settling_time_s=settling_time_s, end_s=end, seed=seed, repetition=repetition, events_s=events.copy(), directions=None if directions is None else directions.copy(), input_time_s=result[-1][0].copy(), input_values_V=result[-1][1].copy(), power_trace=deepcopy(result[3]) if include_power else None)
             if include_power:
                 counts, dwell, measured_energy = _power_histogram(result[3], settling_time_s, end, start, slope, PV, power_bins_W)
                 power_counts[:, j] += counts
@@ -554,7 +558,7 @@ def characterize_adc(adc, amplitude_bins_V, derivative_bins_V_s, simulation_freq
             label = f"DC={voltage:g} V, run={repetition + 1}"
             update_progress(label)
             try:
-                result = _simulate(adc, voltage, 0.0, settling_time_s + dc_max_duration_s, fs, settling_time_s, seed, False, max_samples_per_run, return_power=include_power, power_parameters=power)
+                result = _simulate(adc, voltage, 0.0, settling_time_s + dc_max_duration_s, fs, settling_time_s, seed, False, max_samples_per_run, return_power=include_power, return_input=observation_callback is not None, power_parameters=power)
                 end, events, _ = result[:3]
             except (RuntimeError, ValueError, FloatingPointError) as exc:
                 failed_runs += 1
@@ -565,6 +569,8 @@ def characterize_adc(adc, amplitude_bins_V, derivative_bins_V_s, simulation_freq
                 update_progress(label)
             if len(events) < 2:
                 report.append(f"{label}: only {len(events)} crossings in {end - settling_time_s:g} s (target >=2); finite observation does not prove zero activity.")
+            if observation_callback is not None:
+                observation_callback(start_V=float(voltage), slope_V_s=0.0, settling_time_s=settling_time_s, end_s=end, seed=seed, repetition=repetition, events_s=events.copy(), directions=None if result[2] is None else result[2].copy(), input_time_s=result[-1][0].copy(), input_values_V=result[-1][1].copy(), power_trace=deepcopy(result[3]) if include_power else None)
             if include_widths and not fixed_rate and len(zero_index):
                 intervals = np.diff(events)
                 interval_samples.extend((voltage, voltage, int(zero_index[0]), 0.0, 1.0 / dt, dt) for dt in intervals)

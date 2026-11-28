@@ -15,7 +15,10 @@ import numpy as np
 
 import run_reconstruction as driver
 import model.reconstruction as simulation
+from adc.adc import Source_V
 from adc.definitions.mock_dac_adc import make_adc as make_dac
+from adc.definitions.mock_offinj_adc import make_adc as make_offinj
+from adc.definitions.mock_sh_adc import make_adc as make_sh
 from adc.definitions.mock_fr_adc import make_adc as make_fr
 from signals.generator import generate_sine
 from model.empirical import run_adc
@@ -26,6 +29,36 @@ from tools.timeseries import Timeseries
 class ReconstructionTests(unittest.TestCase):
     def tearDown(self):
         plt.close("all")
+
+    def test_source_interpolation_preserves_float32_values_and_boundary_behavior(self):
+        time = np.linspace(0, 1, 101, dtype=np.float32)[::2]
+        values = np.sin(time).astype(np.float32)
+        source = Source_V(time, values)
+        self.assertEqual(source.time_s.dtype, np.float64)
+        self.assertEqual(source.data_V.dtype, np.float64)
+        self.assertTrue(source.time_s.flags.c_contiguous)
+        self.assertTrue(source.data_V.flags.c_contiguous)
+        for t in [-.1, 0, .1234567, .5, 1, 1.1]:
+            expected = float(np.interp(t, time, values)) if time[0] <= t <= time[-1] else 0
+            self.assertEqual(source.run(t), expected)
+
+    def test_preconverted_source_preserves_all_LC_events_and_power_traces(self):
+        class PreviousSource(Source_V):
+            def __init__(self, time_s, data_V):
+                self.time_s, self.data_V = time_s, data_V
+                self.reset()
+
+        signal = generate_sine(frequency_Hz=100, sampling_frequency_Hz=100000, duration_s=.02, amplitude_V=.35, offset_V=.5)
+        for factory in [make_dac, make_offinj, make_sh]:
+            with self.subTest(adc=factory.__module__), redirect_stdout(StringIO()):
+                with patch("adc.adc.Source_V", PreviousSource):
+                    previous = run_adc(factory(), signal, fs_Hz=100000, progress=False)
+                current = run_adc(factory(), signal, fs_Hz=100000, progress=False)
+                np.testing.assert_array_equal(current.eb_txs_s, previous.eb_txs_s)
+                np.testing.assert_array_equal(current.eb_dirs, previous.eb_dirs)
+                np.testing.assert_array_equal(current.lvls_V, previous.lvls_V)
+                np.testing.assert_array_equal(current.power_trace.time_s, previous.power_trace.time_s)
+                np.testing.assert_array_equal(current.power_trace.power_W, previous.power_trace.power_W)
 
     def test_legacy_array_loader_requires_explicit_timing_and_selects_recording(self):
         with tempfile.TemporaryDirectory() as directory:
