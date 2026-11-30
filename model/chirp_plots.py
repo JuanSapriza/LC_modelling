@@ -161,13 +161,16 @@ def joined_interfaces(segments):
 
 
 def division_lines(directions, amplitude_edges_V):
-    """Connect known boundary points with straight lines across undefined cells."""
+    """Connect boundary points and remove horizontal ends and isolated cell-edge fragments."""
     known = {point for x, y in direction_interfaces(directions, amplitude_edges_V, interpolate=False) for point in zip(x, y)}
     lines = []
     for line in joined_interfaces(direction_interfaces(directions, amplitude_edges_V)):
         points = line.T
         keep   = [index for index, point in enumerate(points) if tuple(point) in known or index in (0, len(points) - 1)]
-        lines.append(points[keep].T)
+        points = points[keep]
+        while len(points) > 1 and points[0][1] == points[1][1]: points = points[1:]   # A horizontal spur at the start is not a boundary continuation.
+        while len(points) > 1 and points[-1][1] == points[-2][1]: points = points[:-1]  # Likewise at the end.
+        if len(points) > 2 or (len(points) == 2 and np.linalg.norm(points[1] - points[0]) > 1): lines.append(points.T)  # An isolated one-cell edge is omitted; longer cuts through empty regions stay.
     return lines
 
 
@@ -226,13 +229,12 @@ def plot_width_matrices(WW, medians_V, sigma_V, baseline_width_V, directions, am
 
 
 def plot_power_matrix(power_W, amplitude_edges_V, slope_edges_V_s):
-    """Draw conditional mean supply power with one full-strength blue/green/red color scale."""
+    """Draw conditional mean supply power on the shared fixed blue/green/red power scale."""
     power_uW = np.asarray(power_W) * 1e6
     fig, ax  = matrix_format.subplots(power_uW.shape, colorbars=1)
     cmap     = matrix_format.POWER_CMAP.copy()
     cmap.set_bad(str(matrix_format.UNDEFINED_COLOR))
-    maximum  = float(np.nanmax(power_uW)) if np.any(np.isfinite(power_uW)) else 1.0
-    mesh     = ax.pcolormesh(np.arange(len(slope_edges_V_s)), np.arange(len(amplitude_edges_V)), np.ma.masked_invalid(power_uW), cmap=cmap, norm=colors.Normalize(0, max(maximum, np.finfo(float).eps)), edgecolors=matrix_format.CELL_EDGE_COLOR, linewidth=matrix_format.CELL_EDGE_WIDTH)
+    mesh     = ax.pcolormesh(np.arange(len(slope_edges_V_s)), np.arange(len(amplitude_edges_V)), np.ma.masked_invalid(power_uW), cmap=cmap, norm=colors.Normalize(*matrix_format.POWER_LIMITS_UW, clip=True), edgecolors=matrix_format.CELL_EDGE_COLOR, linewidth=matrix_format.CELL_EDGE_WIDTH)
     style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, matrix_format.POWER_NOTE)
     divider  = axes_grid1.make_axes_locatable(ax)
     bar_axis = divider.append_axes("right", size=matrix_format.COLORBAR_SIZE, pad=matrix_format.HUE_PAD)

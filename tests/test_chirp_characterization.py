@@ -204,7 +204,7 @@ class ChirpCharacterizationTests(unittest.TestCase):
         exec("\n".join(line for line in cells[1].splitlines() if not line.lstrip().startswith("%")), namespace)
         exec(cells[2], namespace)
         with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
-            namespace.update(FORCE_RUN=True, RUNS_N=2, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_s=[1000, 2000], CROSSINGS_FILE=pathlib.Path(directory) / "crossings.pkl", CHARACTERIZATION_FILE=pathlib.Path(directory) / "widths.pkl")
+            namespace.update(FORCE_RUN=True, ADC_NAME="mock_offinj_adc", RUNS_N=2, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_s=[10, 20], CROSSINGS_FILE=pathlib.Path(directory) / "crossings.pkl", CHARACTERIZATION_FILE=pathlib.Path(directory) / "widths.pkl")
             with contextlib.redirect_stdout(io.StringIO()):
                 for cell in cells[3:]:
                     exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), namespace)  # Skip IPython magics.
@@ -237,20 +237,21 @@ class ChirpCharacterizationTests(unittest.TestCase):
 
 
 class ChirpPlotTests(unittest.TestCase):
-    def test_power_plot_uses_one_scale_in_microwatts_with_40_percent_whiteness(self):
+    def test_power_plot_uses_fixed_0_5_microwatt_scale_with_40_percent_whiteness(self):
         amplitudes = characterization.bin_limits([.25, .75])
         slopes     = characterization.bin_limits([1, 10], mirrored=True, logarithmic=True)
-        power      = np.array([[0, 1, 2, np.nan], [0, 1, 2, 1]]) * 1e-6
+        power      = np.array([[0, 1, 2, np.nan], [0, 1, 2, 7]]) * 1e-6
         fig, ax    = chirp_plots.plot_power_matrix(power, amplitudes, slopes)
         fig.canvas.draw()
         self.assertEqual(len(fig.axes), 2)
         self.assertEqual(fig.axes[1].texts[0].get_text(), "Power (µW)")
         self.assertEqual(ax.get_title(loc="left"), "time-weighted mean")
         shades = ax.collections[0].get_facecolors()[:, :3]
-        for column, value in enumerate((0.0, .5, 1.0)):
-            np.testing.assert_allclose(shades[column], 1 + .6 * (np.asarray(chirp_plots.RELATIVE_CMAP(value)[:3]) - 1))  # Full color keeps 40% whiteness.
+        for column, value in enumerate((0.0, 1.0, 2.0)):
+            np.testing.assert_allclose(shades[column], 1 + .6 * (np.asarray(chirp_plots.RELATIVE_CMAP(value / 5)[:3]) - 1))  # Fixed 0-5 µW scale keeps 40% whiteness.
+        np.testing.assert_allclose(shades[7], 1 + .6 * (np.asarray(chirp_plots.RELATIVE_CMAP(1.0)[:3]) - 1))  # Above-scale cells saturate at full color.
         np.testing.assert_allclose(shades[3], [.75, .75, .75])
-        np.testing.assert_allclose(fig.axes[1].get_ylim(), [0, 2])
+        np.testing.assert_allclose(fig.axes[1].get_ylim(), [0, 5])
         plt.close(fig)
 
     def test_zoh_starts_at_input_and_steps_by_signed_baseline_width(self):
@@ -365,9 +366,8 @@ class ChirpPlotTests(unittest.TestCase):
         reference = np.asarray(plt.get_cmap("RdYlGn")(0.0)[:3])
         np.testing.assert_allclose(fig.axes[2].collections[-1].cmap(0.0)[:3], 1 + .2 * (reference - 1))
         interfaces = [line for line in ax.get_lines() if line.get_color() == "black"]
-        self.assertEqual(len(interfaces), 2)                                   # Joined boundary polylines.
-        np.testing.assert_allclose(interfaces[0].get_data(), ([1, 2, 2, 3, 3, 4], [1, 1, 2, 2, 1, 1]))
-        np.testing.assert_allclose(interfaces[1].get_data(), ([0, 1, 1], [2, 2, 3]))
+        self.assertEqual(len(interfaces), 1)                                   # Horizontal ends and an isolated vertical edge are removed.
+        np.testing.assert_allclose(interfaces[0].get_data(), ([2, 2, 3, 3], [1, 2, 2, 1]))
         self.assertTrue(all(line.get_linestyle() == "--" for line in interfaces))
         fig.canvas.draw()
         for bar, color in zip(fig.axes[1:], ["white", "black"]):

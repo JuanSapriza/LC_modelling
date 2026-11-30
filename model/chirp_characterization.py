@@ -67,6 +67,7 @@ def crossing_cells(crossings, run_cells):
 def power_totals(power, run_cells, shape):
     """Integrate left-held power and residence time using the saved fine-grid input partition."""
     partition = run_cells["partition_time_s"]
+    if power is None: raise ValueError("This ADC has no power model; its definition must pass power_parameters to LC_ADC")
     if power.time[0] > partition[0] or power.time[-1] < partition[-1]: raise ValueError("Power must cover the complete input-cell partition")
     time_s    = np.unique(np.concatenate((partition, power.time[(power.time >= partition[0]) & (power.time <= partition[-1])])))
     duration  = np.diff(time_s)

@@ -21,16 +21,16 @@ from tools import utils
 
 #In[]:
 # Settings
-FORCE_RUN                   = False
+FORCE_RUN                   = True
 
 ROOT                        = pathlib.Path(__file__).resolve().parent       # Repository root used to locate the ADC definition.
-ADC_NAME                    = "rtvcm_adc"                                    # Factory filename in adc/definitions, without .py.
+ADC_NAME                    = "offinj_adc"                                    # Factory filename in adc/definitions, without .py.
 AMPLITUDE_LOW_V             = 0.0                                           # Minimum chirp voltage.
 AMPLITUDE_HIGH_V            = 1.0                                           # Maximum chirp voltage.
 CHARAC_VIN_BINS_V           = np.linspace(0.1,1.0,40)                        # Amplitude bin centers; midpoint limits, outermost bins extend to ±inf.
 SLOPES_V_s                  = np.logspace(-1,3,20)                        # Positive ramp slopes; each produces one upward/downward triangle.
 CHARAC_DVIN_BINS_V_S        = SLOPES_V_s                                   # Slope bin centers; geometric midpoint edges, innermost bins reach zero, mirrored.
-RUNS_N                      = 3                                             # Number of independent runs of the complete chirp.
+RUNS_N                      = 1                                             # Number of independent runs of the complete chirp.
 NEW_NOISE_SEED              = True                                          # Advance the reproducible noise-seed sequence before each run.
 CHARAC_DEV_NORM_W_BINS      = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2]     # Positive width-deviation bin centers; geometric midpoint edges, mirrored.
 CROSSINGS_FILE              = ROOT / "runs" / "characterizations" / f"{ADC_NAME}_chirp_crossings.pkl"  # Input, crossings, power Timeseries, and timestamp cell assignments.

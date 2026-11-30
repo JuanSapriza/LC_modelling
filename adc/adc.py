@@ -597,6 +597,7 @@ class LC_ADC(CharacterizableADC):
         self.eb_dirs        = []
         self.eb_lvls_V      = []            # level after each event (offset injection)
         self._pending_step  = None          # (apply at t_s, +1/-1): decision travelling round the loop
+        self._step_applied  = False         # use the next comparator decision before scheduling another step
         self._busy_until_s  = -np.inf       # next decision only after the previous one is applied
         self._previous_residue_time_s = None
         self.power_trace = PowerTrace()
@@ -661,6 +662,9 @@ class LC_ADC(CharacterizableADC):
             if self._pending_step is not None and t_s >= self._pending_step[0]:
                 self._apply_step(t_s, self._pending_step[1])
                 self._pending_step = None
+                self._step_applied  = True
+            if self._step_applied:
+                up = dn = 0  # A decision based on the updated level must come before another step.
             step = int(up) - int(dn)
             if step and self._pending_step is None and t_s >= self._busy_until_s:
                 if self.dp.loop_delay_s > 0:
@@ -705,6 +709,8 @@ class LC_ADC(CharacterizableADC):
         # Analog to digital conversion (single-bit)
         up                          = self.comps.a2d.run(up_V, 0)
         dn                          = self.comps.a2d.run(dn_V, 0)
+        if self._step_applied and not up and not dn:
+            self._step_applied = False  # After an update, wait for the old decision to clear before accepting a new one.
 
 
         if (up or dn):

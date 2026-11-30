@@ -44,6 +44,7 @@ HUE_LIMITS          = {"relative": (0, 200), "difference": (-200, 200), "differe
 POWER_NOTE          = "time-weighted mean"                # Interpretation of each power cell.
 POWER_COLOR_STRENGTH = .6                                  # Full power colors keep 40% whiteness.
 POWER_CMAP          = colors.LinearSegmentedColormap.from_list("washed_blue_green_red", [1 + POWER_COLOR_STRENGTH * (np.asarray(colors.to_rgb(color)) - 1) for color in ("blue", "green", "red")], N=257)  # Same hues as RELATIVE_CMAP washed with 40% whiteness.
+POWER_LIMITS_UW     = (0, 5)                              # Fixed power color scale in µW, shared by every power matrix.
 POWER_LABEL         = "Power (µW)"                         # Single colorbar in physical power units.
 POWER_TITLE         = "Mean supply power"                  # Title above the power matrix.
 

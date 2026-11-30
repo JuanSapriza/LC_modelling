@@ -15,6 +15,7 @@ from adc import power
 from model import empirical
 from model import empirical_plots
 from model import simulation
+from signals import generator
 from tools import timeseries
 from tools import ts_params
 
@@ -43,6 +44,21 @@ class AdaptiveSimulationTests(unittest.TestCase):
                 adc = make_adc()
                 adc.load_input_signal(make_signal())
                 with self.assertRaises(ValueError): adc.run(adaptive_sampling=settings, progress=False)
+
+    def test_offset_injection_waits_for_a_fresh_decision_after_every_update(self):
+        signal = generator.generate_ramp_chirp(.2, .5, [10])
+        for adaptive_sampling in ([.05, .45, 1e5, 1e6], None):
+            with self.subTest(adaptive_sampling=adaptive_sampling):
+                adc      = make_adc(adc_model.RES_GEN_TYPE.OFFSET_INJ)
+                adc.dp.lsb_range_b = 7
+                adc.dp.loop_delay_s = 200e-6
+                adc.dp.cmp_tau_s    = 0
+                run      = empirical.run_adc(adc, signal, fs_Hz=1e6, adaptive_sampling=adaptive_sampling, progress=False)
+                time_s   = np.asarray(run.eb_txs_s)
+                voltages = np.interp(time_s, signal.time, signal.data)
+                interior = (run.eb_dirs[:-1] == run.eb_dirs[1:]) & (voltages[1:] > .24) & (voltages[1:] < .46)
+                self.assertGreater(np.count_nonzero(interior), 20)
+                np.testing.assert_allclose(np.abs(np.diff(voltages))[interior], adc.dp.lsb_V, atol=2e-5, rtol=0)  # One LSB within one fixed simulation step.
 
     def test_adaptive_events_follow_fine_reference_with_fewer_steps(self):
         for kind in (adc_model.RES_GEN_TYPE.DAC_BASED_RES, adc_model.RES_GEN_TYPE.OFFSET_INJ, adc_model.RES_GEN_TYPE.RETURN_TO_VM):
