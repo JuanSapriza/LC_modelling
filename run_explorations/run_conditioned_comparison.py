@@ -6,9 +6,9 @@ from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 
-import adc.definitions.mock_dac_adc as dac_adc
-import adc.definitions.mock_offinj_adc as offinj_adc
-import adc.definitions.mock_sh_adc as sh_adc
+import adc.definitions.mock.dac as dac_adc
+import adc.definitions.mock.offinj as offinj_adc
+import adc.definitions.mock.snh as sh_adc
 from signals.loader import load_signal
 from signals.generator import generate_sine, generate_chirp
 from model.matrix_io import get_characterizations

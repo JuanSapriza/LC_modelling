@@ -5,9 +5,9 @@ from dataclasses import replace
 import json
 import pickle
 import numpy as np
-from adc.definitions.mock_dac_adc import make_adc as make_dac
-from adc.definitions.mock_offinj_adc import make_adc as make_offinj
-from adc.definitions.mock_sh_adc import make_adc as make_sh
+from adc.definitions.mock.dac import make_adc as make_dac
+from adc.definitions.mock.offinj import make_adc as make_offinj
+from adc.definitions.mock.snh import make_adc as make_sh
 from adc.adc import LC_ADC
 from model.matrices import characterize_adc
 from model.characterization_audit import audit_bundle, replay_matrices, audit_simulation_paths, audit_periodic_history, audit_exposure_candidate, audit_independent_candidate

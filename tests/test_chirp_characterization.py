@@ -12,6 +12,8 @@ import matplotlib.pyplot as plt
 
 from adc.definitions import test_adc
 from adc.definitions import rtvcm_adc
+from adc.definitions import offinj_adc
+from adc.definitions.mock import dac, snh, offinj, fr
 from model import chirp_characterization as characterization
 from model import chirp_plots
 from model import empirical_plots
@@ -197,6 +199,17 @@ class ChirpCharacterizationTests(unittest.TestCase):
             adc.reset()
             self.assertIsNone(adc.power)
 
+    def test_definitions_share_lc_power_model_and_fr_has_constant_power(self):
+        for factory in (rtvcm_adc, offinj_adc, dac, snh, offinj):
+            with self.subTest(adc=factory.__name__):
+                parameters = factory.make_adc().power_parameters
+                np.testing.assert_allclose(parameters.idle([0, .1, .5, .9, 1]), np.array([1.5875, 1.55, 1.4, 1.25, 1.2125]) * 1e-6)
+                self.assertEqual(parameters.crossing_energy_J, 100e-12)
+                self.assertTrue(parameters.extrapolate_idle)
+        parameters = fr.make_adc().power_parameters
+        np.testing.assert_allclose(parameters.idle([0, .1, .5, .9, 1]), 2e-6)
+        self.assertEqual(parameters.conversion_energy_J, 0)
+
     def test_step_script_saves_run_cells_and_power_before_building_matrices(self):
         path      = pathlib.Path(__file__).resolve().parents[1] / "step_by_step.py"
         cells     = path.read_text().split("#In[]:")
@@ -204,7 +217,7 @@ class ChirpCharacterizationTests(unittest.TestCase):
         exec("\n".join(line for line in cells[1].splitlines() if not line.lstrip().startswith("%")), namespace)
         exec(cells[2], namespace)
         with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
-            namespace.update(FORCE_RUN=True, ADC_NAME="mock_offinj_adc", RUNS_N=2, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_s=[10, 20], CROSSINGS_FILE=pathlib.Path(directory) / "crossings.pkl", CHARACTERIZATION_FILE=pathlib.Path(directory) / "widths.pkl")
+            namespace.update(FORCE_RUN=True, ADC_NAME="mock/offinj", RUNS_N=2, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_s=[10, 20], CROSSINGS_FILE=pathlib.Path(directory) / "crossings.pkl", CHARACTERIZATION_FILE=pathlib.Path(directory) / "widths.pkl")
             with contextlib.redirect_stdout(io.StringIO()):
                 for cell in cells[3:]:
                     exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), namespace)  # Skip IPython magics.

@@ -16,7 +16,7 @@ RUN_FORMAT_VERSION = 14
 def _definition_path(root, kind, name):
     path = Path(root) / kind / "definitions" / f"{name}.py"
     if not path.exists():
-        available = sorted(p.stem for p in path.parent.glob("*.py") if p.name != "__init__.py")
+        available = sorted(str(p.relative_to(path.parent).with_suffix("")) for p in path.parent.rglob("*.py") if p.name != "__init__.py")
         raise FileNotFoundError(f"Unknown {kind[:-1]} definition '{name}'. Available: {available}")
     return path
 
@@ -39,7 +39,7 @@ def load_adc_definition(root, name):
         raise AttributeError(f"{path} must define make_adc(), get_adc(), or get_definition().")
     obj = maker()
     declared = getattr(obj, "name", None)
-    if declared is not None and declared != name:
+    if declared is not None and declared != Path(name).name:
         print(f"Warning: {path.name}: make_adc() declares name '{declared}' but the file is loaded as '{name}'. "
               f"ADCs are looked up by file name; rename the file or the name so they match.")
     # A definition-file edit must create a distinct ADC even if numerical fields happen to be unchanged.

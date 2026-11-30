@@ -18,7 +18,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 
-from adc.definitions import mock_dac_adc, mock_offinj_adc, mock_sh_adc
+from adc.definitions.mock import dac, snh, offinj
 from signals import generator as signal_generator
 from tools import utils
 from model import level_observation, level_characterization, matrices
@@ -27,7 +27,7 @@ from model import level_observation, level_characterization, matrices
 #In[]:
 # Settings
 
-MAKE_ADC                      = mock_offinj_adc.make_adc   # ADC under test: mock_dac / offinj / sh .make_adc
+MAKE_ADC                      = offinj.make_adc             # ADC under test: dac / snh / offinj .make_adc
 OUTPUT                        = Path(__file__).resolve().parent / "outputs" / "dc_characterization"
 FS_HZ                         = 50e3                       # sampling frequency of every simulation
 CHARAC_WIDTH_DC_BINS_V        = np.linspace(0., 1., 7)     # DC hold amplitudes; they solve w and v

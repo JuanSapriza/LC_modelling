@@ -524,6 +524,8 @@ class LC_ADC(CharacterizableADC):
         self.name           = name
         self.verbose        = verbose
         self.dp             = design_parameters
+        if self.dp.res_gen_type == RES_GEN_TYPE.OFFSET_INJ and not self.dp.e_l_discharge_tau_s > 0:
+            raise ValueError("Offset-injection retention time must be positive; use np.inf for no decay")
         self.power_parameters = power_parameters
         self.input_signal   = None
         self.comps          = Components()
@@ -629,9 +631,6 @@ class LC_ADC(CharacterizableADC):
     def residue_generation(self, t_s, up, dn):
         dt_s = 0.0 if self._previous_residue_time_s is None else max(0.0, float(t_s) - self._previous_residue_time_s)
         self._previous_residue_time_s = float(t_s)
-        if t_s == 0:
-            hold_V = 0
-
         input = self.comps.Vin.run(t_s)
         noisy_input = self.comps.noise.run(t_s, input)
 
@@ -651,6 +650,14 @@ class LC_ADC(CharacterizableADC):
             self.lvl_V              = self.dac_out_V
 
         if self.dp.res_gen_type == RES_GEN_TYPE.OFFSET_INJ:
+            # Integrate dV/dt = -V/tau - discharge before applying any new injection.
+            tau_s                   = self.comps.e_l.tau_s
+            discharge_V_s           = self.comps.discharge.run(t_s)
+            if np.isinf(tau_s):
+                self.dac_out_V     -= discharge_V_s * dt_s
+            else:
+                decay_fraction      = -np.expm1(-dt_s / tau_s)
+                self.dac_out_V     -= (self.dac_out_V + discharge_V_s * tau_s) * decay_fraction
             # _, posedge, _   = clk_cnt.run(t_s)
             posedge                 = self.comps.rising.run(up or dn)
             self.comps.cnt.run( up, dn, posedge )
@@ -672,7 +679,6 @@ class LC_ADC(CharacterizableADC):
                 else:
                     self._apply_step(t_s, step)
                 self._busy_until_s = t_s + self.dp.loop_delay_s
-            self.dac_out_V         -= self.comps.discharge.run(t_s) * dt_s
             self.lvl_V              = self.dac_out_V
 
         res_V                       = self.dp.Vm_V + noisy_input - self.lvl_V
@@ -685,13 +691,12 @@ class LC_ADC(CharacterizableADC):
     def local_level_velocity_V_s(self, held_voltage_V):
         """Instantaneous motion just after initialization/update, not a history model."""
         voltage = np.asarray(held_voltage_V, dtype=float)
-        if self.dp.res_gen_type == RES_GEN_TYPE.OFFSET_INJ:
-            return np.full_like(voltage, -self.dp.lvl_discharge_V_s)
-        if self.dp.res_gen_type == RES_GEN_TYPE.RETURN_TO_VM:
+        if self.dp.res_gen_type in (RES_GEN_TYPE.RETURN_TO_VM, RES_GEN_TYPE.OFFSET_INJ):
             tau = float(self.dp.e_l_discharge_tau_s)
-            if tau <= 0:
-                raise ValueError("S/H retention time must be positive; use np.inf for no decay")
-            return -voltage / tau
+            if not tau > 0:
+                raise ValueError("Held-level retention time must be positive; use np.inf for no decay")
+            discharge = self.dp.lvl_discharge_V_s if self.dp.res_gen_type == RES_GEN_TYPE.OFFSET_INJ else 0.0
+            return -voltage / tau - discharge
         return np.zeros_like(voltage)
 
     def _apply_step(self, t_s, step):

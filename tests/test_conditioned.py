@@ -16,10 +16,10 @@ import numpy as np
 
 from adc.adc import DesignParameters, LC_ADC
 from adc.power import PowerParameters, PowerTrace, crop_power_trace
-from adc.definitions.mock_dac_adc import make_adc as make_dac
-from adc.definitions.mock_offinj_adc import make_adc as make_offinj
-from adc.definitions.mock_sh_adc import make_adc as make_sh
-from adc.definitions.mock_fr_adc import make_adc as make_fr
+from adc.definitions.mock.dac import make_adc as make_dac
+from adc.definitions.mock.offinj import make_adc as make_offinj
+from adc.definitions.mock.snh import make_adc as make_sh
+from adc.definitions.mock.fr import make_adc as make_fr
 from model.empirical import run_adc
 from model.conditioned import ReconstructionObservation, ConditionedComparison, measure_width_intervals, measure_directional_rates
 from model.conditioned_io import get_time_domain_simulation, save_comparisons
@@ -663,7 +663,7 @@ class ConditionedTests(unittest.TestCase):
             output = Path(directory) / "outputs" / "dac_conditioned_comparison"
             self.assertTrue((output / "metrics.csv").exists())
             self.assertEqual(len(list(output.glob("*_comparison.pdf"))), 1)
-            self.assertTrue((output / "mock_dac_adc_comparison.pdf").exists())
+            self.assertTrue((output / "mock_dac_comparison.pdf").exists())
             if use_chirp:
                 provenance = namespace["signals"]["Chirp"].params["LC-matrix signal source"]
                 self.assertEqual(provenance["parameters"]["derivative_bins_V_s"], [-20., 0., 20.])

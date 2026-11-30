@@ -11,9 +11,9 @@ import matplotlib.pyplot as plt
 
 from adc.adc import DesignParameters, LC_ADC, RES_GEN_TYPE, Source_V
 from adc.fixed_rate import FR_ADC, FRDesignParameters
-from adc.definitions.mock_dac_adc import make_adc as make_dac
-from adc.definitions.mock_fr_adc import make_adc as make_fr
-from adc.definitions.mock_offinj_adc import make_adc as make_offinj
+from adc.definitions.mock.dac import make_adc as make_dac
+from adc.definitions.mock.fr import make_adc as make_fr
+from adc.definitions.mock.offinj import make_adc as make_offinj
 from adc.power import PowerParameters, crop_power_trace
 from figures.format import paper
 from model.matrices import CharacterizationBundle, _interpolate_supported, _path_energy, _simulate, _time_in_cells, _width_histogram, characterize_adc, compute_D1, uniform_axis, separate_characterization_matrices, validate_characterization_budget
@@ -110,10 +110,10 @@ class MatrixTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             with patch.multiple(driver, ADC_FACTORIES=[make_fr], AMPLITUDE_BINS_V=V, POWER_AMPLITUDE_BINS_V=np.array([0.35, 0.65]), DERIVATIVE_BINS_V_S=DV, DC_VALUES_V=V, FULL_SCALE_V=[0.2, 0.8], RUNS_N=1, SIMULATION_FREQUENCY_HZ=10000, DC_MAX_DURATION_S=0.001, PLOT_RESULTS=False, PROGRESS=False, SAVE_RESULTS=True, FORCE_RECOMPUTE=False, OUTPUT_DIR=Path(directory)):
                 with redirect_stdout(StringIO()):
-                    first = driver.run_characterizations()["mock_fr_adc"]
+                    first = driver.run_characterizations()["fr"]
                 output = StringIO()
                 with patch.object(driver, "AMPLITUDE_BINS_V", np.linspace(0.3, 0.7, 5)), redirect_stdout(output):
-                    results = driver.run_characterizations()["mock_fr_adc"]
+                    results = driver.run_characterizations()["fr"]
                 self.assertIn("shared W1/P1 done", output.getvalue())
                 self.assertEqual(results["width"].W.shape[:2], (5, 3))
                 self.assertEqual(results["power"].P.shape, (2, 3))

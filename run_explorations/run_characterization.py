@@ -9,10 +9,10 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
-from adc.definitions.mock_dac_adc import make_adc as make_dac
-from adc.definitions.mock_offinj_adc import make_adc as make_offinj
-from adc.definitions.mock_sh_adc import make_adc as make_sh
-from adc.definitions.mock_fr_adc import make_adc as make_fr
+from adc.definitions.mock.dac import make_adc as make_dac
+from adc.definitions.mock.offinj import make_adc as make_offinj
+from adc.definitions.mock.snh import make_adc as make_sh
+from adc.definitions.mock.fr import make_adc as make_fr
 from model.matrices import CharacterizationBundle, separate_characterization_matrices
 from model.matrix_io import characterization_cache_file
 from model.matrix_plots import plot_matrices

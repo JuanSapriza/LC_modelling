@@ -16,10 +16,10 @@ import numpy as np
 import run_reconstruction as driver
 import model.reconstruction as simulation
 from adc.adc import Source_V
-from adc.definitions.mock_dac_adc import make_adc as make_dac
-from adc.definitions.mock_offinj_adc import make_adc as make_offinj
-from adc.definitions.mock_sh_adc import make_adc as make_sh
-from adc.definitions.mock_fr_adc import make_adc as make_fr
+from adc.definitions.mock.dac import make_adc as make_dac
+from adc.definitions.mock.offinj import make_adc as make_offinj
+from adc.definitions.mock.snh import make_adc as make_sh
+from adc.definitions.mock.fr import make_adc as make_fr
 from signals.generator import generate_sine
 from model.empirical import run_adc
 from signals.loader import SIGNAL_SOURCE_KEY, load_signal
@@ -134,7 +134,7 @@ class ReconstructionTests(unittest.TestCase):
         with patch.object(simulation, "run_adc", side_effect=AssertionError("Preflight must not simulate")), patch.object(simulation.np, "arange", side_effect=AssertionError("Preflight must not allocate the source grid")):
             samples = simulation.validate_reconstruction(adc, signal, 500_000, .002, 2_000_000)
             self.assertEqual(samples, 1_001_001)
-            with self.assertRaisesRegex(ValueError, r"mock_dac_adc / GSR:.*1,001,001.*1,000,000"):
+            with self.assertRaisesRegex(ValueError, r"dac / GSR:.*1,001,001.*1,000,000"):
                 simulation.validate_reconstruction(adc, signal, 500_000, .002, 1_000_000)
 
     def test_adc_progress_callbacks_report_steps_without_changing_outputs(self):

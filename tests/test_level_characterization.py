@@ -11,7 +11,7 @@ from model.matrices import DatasetPMF, compute_D1
 
 
 def make_adc(kind):
-    return LC_ADC("level_test", DesignParameters(res_gen_type=kind, lsb_range_b=5, cmp_tau_s=0., loop_delay_s=0., max_noise_V=0., lvl_discharge_V_s=1., e_l_discharge_tau_s=.1), verbose=False)
+    return LC_ADC("level_test", DesignParameters(res_gen_type=kind, lsb_range_b=5, cmp_tau_s=0., loop_delay_s=0., max_noise_V=0., lvl_discharge_V_s=1., e_l_discharge_tau_s=np.inf if kind == RES_GEN_TYPE.OFFSET_INJ else .1), verbose=False)
 
 
 class LevelCharacterizationTests(unittest.TestCase):

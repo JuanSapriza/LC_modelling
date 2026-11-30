@@ -26,7 +26,7 @@ This separation is a scientific requirement and the reason for keeping ADC behav
 
 ## Folder and module map
 
-- `adc/`: empirical converter implementations, physical design parameters, non-ideal behavior, native power modeling, and the characterization interface. `adc/definitions/` contains named ADC configurations/factories, including LC variants and the mock fixed-rate reference.
+- `adc/`: empirical converter implementations, physical design parameters, non-ideal behavior, native power modeling, and the characterization interface. `adc/definitions/` contains named ADC configurations/factories; `adc/definitions/mock/` contains the `dac.py`, `snh.py`, `offinj.py`, and `fr.py` configurations.
 - `model/`: characterization, statistical prediction, simulation adapters, and comparison infrastructure. These responsibilities currently occupy separate modules within this folder:
   - `characterization.py` and `matrices.py`: characterize ADC behavior and represent characterization data; `matrices.py` also constructs input D1 PMFs. `matrix_io.py` loads/caches matrix characterizations.
   - `statistical.py`: legacy PMF-based statistical calculations across model orders. `weighting.py` and `distributions.py`: matrix-only conditioning and distribution metrics for the conditioned workflow.
@@ -85,7 +85,7 @@ MPLBACKEND=Agg python -c "from adc.definitions.test_adc import make_adc; from si
 
 ## Model wiring
 
-- `model/simulation.py` owns numerical parameter dataclasses and orchestration; physical ADC settings belong to `DesignParameters` in `adc/adc.py`. ADC definitions expose `make_adc()` and are selected by filename stem; experiment signals are actual `Timeseries` objects, not names.
+- `model/simulation.py` owns numerical parameter dataclasses and orchestration; physical ADC settings belong to `DesignParameters` in `adc/adc.py`. ADC definitions expose `make_adc()` and are selected by their path under `adc/definitions/` without `.py` (for example, `rtvcm_adc` or `mock/offinj`); experiment signals are actual `Timeseries` objects, not names.
 - Statistical runs need a cached characterization with the exact characterization parameters. Use `run_experiment(..., characterize=True)` to create it (default: `False`). Comparisons need both empirical and statistical results; missing stages are not generated automatically.
 - `model_order` selects the deepest calculation: `W` (ADC only), `D0` (amplitude), `D1` (amplitude/derivative), `D2` (second derivative); lower orders are also reported. Derivative and second-derivative bin counts must be even so zero is a bin edge.
 - `CharacterizationParameters` deliberately requires signal-independent, linearly spaced slopes; do not substitute a signal-derived/logarithmic grid.
@@ -100,7 +100,7 @@ MPLBACKEND=Agg python -c "from adc.definitions.test_adc import make_adc; from si
 
 ## Paper-style matrix workflow
 
-- `run_characterization.py` creates four mock ADC bundles via `model/matrices.py`; its guarded execution is safe to import for settings. Bundles live in `runs/characterizations/`, separate from legacy W caches because interval-duration conditioning and NaN validity semantics differ. Do not feed them into legacy interpolation without an explicit adapter.
+- `run_explorations/run_characterization.py` creates four mock ADC bundles via `model/matrices.py`; its guarded execution is safe to import for settings. Bundles live in `runs/characterizations/`, separate from legacy W caches because interval-duration conditioning and NaN validity semantics differ. Do not feed them into legacy interpolation without an explicit adapter.
 - Store uniform bin centers only, never edges. `P` is 2D average power, not a power histogram. `report` is explanatory text; DC width is undefined for LC even if events occur. Cancellation is an explicitly labeled local circuit-law estimate, not proof of an exact no-crossing boundary.
 - Offset-injection discharge now uses `lvl_discharge_V_s * dt_s`. Recompute old affected histories; their cache keys do not encode this implementation change.
-- Power is explicitly behavioral: amplitude-dependent idle power plus actual crossing/conversion energy; reversal cost is zero. Mock power/model parameters are not calibrated Table II results.
+- Power is explicitly behavioral: the three mock LC definitions share a linear idle-power law through (0.1 V, 1.55 µW) and (0.9 V, 1.25 µW), extrapolated beyond the endpoints, plus 100 pJ per crossing. Mock FR has constant 2 µW power and no conversion-energy increment. Mock physical parameters are not calibrated Table II results.

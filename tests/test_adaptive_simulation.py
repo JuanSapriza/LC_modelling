@@ -50,6 +50,8 @@ class AdaptiveSimulationTests(unittest.TestCase):
         for adaptive_sampling in ([.05, .45, 1e5, 1e6], None):
             with self.subTest(adaptive_sampling=adaptive_sampling):
                 adc      = make_adc(adc_model.RES_GEN_TYPE.OFFSET_INJ)
+                adc.dp.e_l_discharge_tau_s = np.inf  # Isolate event spacing from held-level leakage.
+                adc.comps.e_l.tau_s = np.inf
                 adc.dp.lsb_range_b = 7
                 adc.dp.loop_delay_s = 200e-6
                 adc.dp.cmp_tau_s    = 0

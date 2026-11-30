@@ -24,7 +24,7 @@ from tools import utils
 FORCE_RUN                   = True
 
 ROOT                        = pathlib.Path(__file__).resolve().parent       # Repository root used to locate the ADC definition.
-ADC_NAME                    = "offinj_adc"                                    # Factory filename in adc/definitions, without .py.
+ADC_NAME                    = "mock/offinj"                                   # Factory path in adc/definitions, without .py.
 AMPLITUDE_LOW_V             = 0.0                                           # Minimum chirp voltage.
 AMPLITUDE_HIGH_V            = 1.0                                           # Maximum chirp voltage.
 CHARAC_VIN_BINS_V           = np.linspace(0.1,1.0,40)                        # Amplitude bin centers; midpoint limits, outermost bins extend to ±inf.

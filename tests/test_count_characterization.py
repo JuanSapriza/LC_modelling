@@ -6,7 +6,7 @@ import numpy as np
 
 from adc.adc import LC_ADC, DesignParameters, RES_GEN_TYPE
 from adc.power import PowerParameters
-from adc.definitions.mock_dac_adc import make_adc as make_dac
+from adc.definitions.mock.dac import make_adc as make_dac
 from model.empirical import run_adc
 from model.matrices import crossing_intervals, interval_histogram, rate_matrix, _simulate, FORMAT_VERSION
 from model.weighting import weighted_widths, weighted_frequencies, weighted_rates, extract_width_metrics, extract_width_median, extract_frequency_mean, extract_frequency_median, extract_frequency_sigma, extract_crossing_rate, extract_rate_mean, extract_rate_median, extract_rate_sigma
