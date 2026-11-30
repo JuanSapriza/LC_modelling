@@ -2,6 +2,7 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
+from tools import timeseries
 
 
 def resolve_signal(adc, signal):
@@ -18,6 +19,10 @@ def signal_time(adc, signal):
     if path.startswith("input_signal."): return adc.input_signal.time
     if path.startswith("power_trace."): return adc.power_trace.time_s
     if path in ("eb_txs_s", "eb_dirs", "eb_lvls_V"): return adc.eb_txs_s
+    parent_path, _, _ = path.rpartition(".")
+    if parent_path:
+        parent = resolve_signal(adc, parent_path)
+        if isinstance(parent, timeseries.Timeseries): return parent.time
     if adc.sampling_kind == "fixed_rate": return adc.sample_times_s
     return adc.sim_input_signal.time
 
@@ -52,7 +57,7 @@ def plot_run(adc, subplots):
     for ax, signals in zip(axes[:, 0], rows):
         for signal in signals:
             ax.plot(signal_time(adc, signal), resolve_signal(adc, signal), drawstyle="steps-post", marker=".", markersize=2, linewidth=1, label=signal.removeprefix("self."))
-        if signals: ax.legend()
+        if signals: ax.legend(loc="upper right")
         ax.grid(alpha=0.3)
     axes[-1, 0].set_xlabel("Time (s)")
     fig.suptitle(f"{adc.name}: {adc.input_signal.name}")

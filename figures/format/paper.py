@@ -45,6 +45,7 @@ def apply():
         "xtick.major.width": 0.7,
         "ytick.major.width": 0.7,
         "legend.frameon": True,
+        "legend.loc": "upper right",
         "legend.fancybox": False,
         "legend.framealpha": 1.0,
         "legend.facecolor": "white",

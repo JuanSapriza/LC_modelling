@@ -8,7 +8,7 @@ def make_adc():
         Vdd_V=1.0,
         Vss_V=0.0,
         Vm_V=0.5,
-        lsb_range_b=4,
+        lsb_range_b=7,
         lvl_distance_lsbs=1,
         lvl_offset_V=-5e-6,
         cmp_offset_V=1e-6,
@@ -21,7 +21,7 @@ def make_adc():
         e_l_discharge_tau_s=1,
         dac_max_dnl=0.5,
         dac_dnl_seed=0,
-        max_noise_V=10e-3,
+        max_noise_V=1e-3,
         noise_seed=0,
     )
     return LC_ADC(name, design_parameters=design, verbose=False)

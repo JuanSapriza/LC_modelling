@@ -13,6 +13,17 @@ from adc.power import crop_power_trace
 OBSERVATION_VERSION = 2
 
 
+def zoh_from_crossings(input_signal, crossings, baseline_width_V):
+    """Start at the initial input voltage and hold cumulative signed baseline-width steps."""
+    if baseline_width_V is None or not np.isfinite(baseline_width_V) or baseline_width_V == 0: return None
+    initial_V = float(input_signal.data[0])
+    levels_V  = initial_V + baseline_width_V * np.cumsum(crossings.data, dtype=float)
+    final_V   = float(levels_V[-1]) if len(levels_V) else initial_V
+    time_s    = np.concatenate(([input_signal.time[0]], crossings.time, [input_signal.time[-1]]))
+    values_V  = np.concatenate(([initial_V], levels_V, [final_V]))
+    return Timeseries("ZOH reconstruction", time=time_s, data=values_V, f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
+
+
 def validate_reconstruction(adc, signal, simulation_frequency_Hz=250_000.0, initial_hold_s=0.002, max_samples=1_000_000):
     """Validate inputs and return the planned sample count without running a simulation."""
     time = np.asarray(signal.time, dtype=float)

@@ -35,6 +35,7 @@ class Timeseries:
                 f_Hz=0,
                 length_s=0,
                 time_dtype=np.float32,
+                data_dtype=np.float32,
                 ):
         """
         Initializes a TimeSeries object.
@@ -46,10 +47,11 @@ class Timeseries:
             f_Hz (float, optional): Frequency; 0 infers it and None denotes irregular timestamps.
             length_s (float, optional): Length of the time series in seconds. Defaults to 0.
             time_dtype: Timestamp storage dtype; use float64 for fine timing over long runs.
+            data_dtype: Value storage dtype; use float64 for exact ramp endpoints.
             sample_b (int, optional): Size per sample in bits. Defaults to 0.
         """
         self.name = name
-        self.data = np.array(data, dtype=np.float32) if data is not None else np.array([], dtype=np.float32)
+        self.data = np.array(data, dtype=data_dtype) if data is not None else np.array([], dtype=data_dtype)
         self.time = np.array(time, dtype=time_dtype) if time is not None else np.array([], dtype=time_dtype)
 
         if time is not None and f_Hz is None:
@@ -82,6 +84,7 @@ class Timeseries:
         """Store numeric arrays as plain lists for NumPy-version-portable pickles."""
         state = self.__dict__.copy()
         state["_time_dtype"] = np.asarray(self.time).dtype.str
+        state["_data_dtype"] = np.asarray(self.data).dtype.str
         state["data"] = np.asarray(self.data).tolist()
         state["time"] = np.asarray(self.time).tolist()
         return state
@@ -89,8 +92,9 @@ class Timeseries:
     def __setstate__(self, state):
         """Rebuild local NumPy arrays when a Timeseries pickle is loaded."""
         time_dtype = state.pop("_time_dtype", np.float32)
+        data_dtype = state.pop("_data_dtype", np.float32)
         self.__dict__.update(state)
-        self.data = np.asarray(self.data, dtype=np.float32)
+        self.data = np.asarray(self.data, dtype=data_dtype)
         self.time = np.asarray(self.time, dtype=time_dtype)
 
     def export(self, path="../out/", name=""):

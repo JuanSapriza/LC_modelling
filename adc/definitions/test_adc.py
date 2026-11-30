@@ -19,7 +19,7 @@ def make_adc():
         loop_delay_s=0.5e-6,
         lvl_discharge_V_s=1e-2 / 1e6,
         e_l_discharge_tau_s=0,
-        dac_max_dnl=0.5,
+        dac_max_dnl=0.25,
         dac_dnl_seed=0,
         max_noise_V=10e-3,
         noise_seed=0,

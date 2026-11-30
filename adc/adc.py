@@ -71,8 +71,9 @@ class Noise_V:
         self.rng = np.random.default_rng(seed)
         self.reset(reset_rng=True)
 
-    def reset(self, reset_rng=True):
-        if reset_rng:
+    def reset(self, reset_rng=True, new_seed=False):
+        if new_seed: self.seed = int(np.random.SeedSequence(self.seed).spawn(1)[0].generate_state(1, dtype=np.uint64)[0])
+        if reset_rng or new_seed:
             self.rng = np.random.default_rng(self.seed)
         self.out_V = 0.0
         self.outs_V = []
@@ -508,10 +509,12 @@ class Components:
         self.discharge  = None
         self.noise      = None
 
-    def reset(self):
+    def reset(self, new_noise_seed=False):
         for component in vars(self).values():
             reset = getattr(component, "reset", None)
-            if callable(reset):
+            if component is self.noise and callable(reset):
+                reset(new_seed=new_noise_seed)
+            elif callable(reset):
                 reset()
 
 class LC_ADC(CharacterizableADC):
@@ -575,7 +578,8 @@ class LC_ADC(CharacterizableADC):
             print(f"Loop delay      : {self.comps.loop_delay.delay_s*1e6:1.1f} µs")
 
 
-    def reset(self):
+    def reset(self, new_noise_seed=False):
+        """Clear circuit state, optionally advancing the reproducible noise-seed sequence."""
         self.lvl_V          = 0
         self.dac_out_V      = 0
         self.run_time_s     = []
@@ -598,7 +602,7 @@ class LC_ADC(CharacterizableADC):
         self.power_trace = PowerTrace()
         self._power_event_count = 0
         self._power_step_s = 0.0
-        self.comps.reset()
+        self.comps.reset(new_noise_seed=new_noise_seed)
         if getattr(self, "verbose", True):
             print("----------------------------")
             print("🧼 Reset tracking variables to defaults")
@@ -615,7 +619,8 @@ class LC_ADC(CharacterizableADC):
         if getattr(self, "verbose", True):
             print("----------------------------")
             print(f"🗃️ Loaded: {self.input_signal.name}")
-            print(f"Simulation freq : {self.input_signal.params[TSP_F_HZ]/1e6:1.2f} MHz")
+            if self.input_signal.params[TSP_F_HZ] is None: print("Input timing    : irregular timestamps")
+            else: print(f"Simulation freq : {self.input_signal.params[TSP_F_HZ]/1e6:1.2f} MHz")
             print(f"Set to initial condition: ~{input_signal.data[0]} V, level: {self.comps.cnt.out}")
 
 
@@ -771,14 +776,16 @@ class LC_ADC(CharacterizableADC):
             self.sim_input_signal = Timeseries(f"Input: {self.input_signal}", time=self.run_time_s, data=self.comps.Vin.outs_V, f_Hz=None, time_dtype=np.float64)
             return
 
-        tf_n            = int(tf_s*self.input_signal.params[TSP_F_HZ])
-        fs_Hz           = self.input_signal.params[TSP_F_HZ] if fs_Hz == None or fs_Hz < self.input_signal.params[TSP_F_HZ] else fs_Hz
+        source_fs_Hz    = self.input_signal.params[TSP_F_HZ]
+        tf_n            = len(self.input_signal.time) if source_fs_Hz is None else int(tf_s*source_fs_Hz)
+        fs_Hz           = float(fs_Hz) if source_fs_Hz is None else source_fs_Hz if fs_Hz == None or fs_Hz < source_fs_Hz else fs_Hz
         samples         = int(np.ceil(((tf_s-self.input_signal.time[0]))*fs_Hz))
         run_time_s      = np.linspace(self.input_signal.time[0], tf_s, samples)
         self._power_step_s = float(run_time_s[1] - run_time_s[0]) if samples > 1 else 1.0 / fs_Hz
         run_data_V      = np.interp(x=run_time_s, xp=self.input_signal.time[:tf_n], fp=self.input_signal.data[:tf_n])
 
-        self.sim_input_signal = Timeseries(f"Input: {self.input_signal}", time=run_time_s, data=run_data_V, f_Hz=fs_Hz)
+        storage_dtype  = np.float64 if source_fs_Hz is None else np.float32
+        self.sim_input_signal = Timeseries(f"Input: {self.input_signal}", time=run_time_s, data=run_data_V, f_Hz=fs_Hz, time_dtype=storage_dtype, data_dtype=storage_dtype)
         self.comps.Vin  = Source_V(self.sim_input_signal.time, self.sim_input_signal.data)
 
         if getattr(self, "verbose", True):

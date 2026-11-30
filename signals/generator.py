@@ -123,41 +123,14 @@ def generate_chirp(amplitude_grids_V, derivative_bins_V_s, periods_n=1, name="Ch
     return _set_source(series, "generate_chirp", {"amplitude_grids_V": [grid.tolist() for grid in grids], "derivative_bins_V_s": derivatives.tolist(), "amplitude_low_V": float(low), "amplitude_high_V": float(high), "periods_n": int(periods_n)})
 
 
-def generate_ramp_chirp(amplitude_low_V=0.0, amplitude_high_V=1.0, periods_n=5, slew_range_low_V_s=1e1, slew_range_high_V_s=5e4, slew_range_steps_n=5, slew_range_type="linear", fsim_Hz=None):
-    slew_range_V_s = make_slew_range(slew_range_low_V_s, slew_range_high_V_s, slew_range_steps_n, slew_range_type)
-    fsim_Hz = slew_range_high_V_s * 2 if fsim_Hz is None else fsim_Hz
-    amplitude_range_V = amplitude_high_V - amplitude_low_V
-    if amplitude_range_V <= 0:
-        raise ValueError("amplitude_high_V must be larger than amplitude_low_V")
-
-    single_period_segments = []
-    for slew_V_s in slew_range_V_s:
-        half_intervals_n = max(1, int(np.ceil(amplitude_range_V / slew_V_s * fsim_Hz)))
-        ramp_up_V = np.linspace(amplitude_low_V, amplitude_high_V, half_intervals_n + 1)
-        ramp_down_V = np.linspace(amplitude_high_V, amplitude_low_V, half_intervals_n + 1)[1:]
-        triangle_V = np.concatenate((ramp_up_V, ramp_down_V))
-        if single_period_segments:
-            triangle_V = triangle_V[1:]
-        single_period_segments.append(triangle_V)
-
-    single_period_V = np.concatenate(single_period_segments)
-    signal_segments = [single_period_V]
-    for _ in range(1, periods_n):
-        signal_segments.append(single_period_V[1:])
-
-    signal_V = np.concatenate(signal_segments)
-    time_s = np.arange(signal_V.size) / fsim_Hz
-    series = Timeseries("ramp_chirp", data=signal_V, time=time_s, f_Hz=fsim_Hz)
-    return _set_source(series, "generate_ramp_chirp", {
-        "amplitude_low_V": amplitude_low_V,
-        "amplitude_high_V": amplitude_high_V,
-        "periods_n": periods_n,
-        "slew_range_low_V_s": slew_range_low_V_s,
-        "slew_range_high_V_s": slew_range_high_V_s,
-        "slew_range_steps_n": slew_range_steps_n,
-        "slew_range_type": slew_range_type,
-        "fsim_Hz": fsim_Hz,
-    }), slew_range_V_s
+def generate_ramp_chirp(amplitude_low_V, amplitude_high_V, slopes_V_s, name="ramp_chirp"):
+    """Generate one exact up/down triangle per positive slope, in the supplied order."""
+    slopes     = np.asarray(slopes_V_s, dtype=float)
+    durations  = np.repeat((amplitude_high_V - amplitude_low_V) / slopes, 2)
+    time_s     = np.concatenate(([0.0], np.cumsum(durations)))
+    data_V     = np.concatenate(([amplitude_low_V], np.tile([amplitude_high_V, amplitude_low_V], len(slopes))))
+    series     = Timeseries(name, time=time_s, data=data_V, f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
+    return _set_source(series, "generate_ramp_chirp", {"amplitude_low_V": float(amplitude_low_V), "amplitude_high_V": float(amplitude_high_V), "slopes_V_s": slopes.tolist()})
 
 
 def generate_ramp(slew_V_s, amplitude_low_V=0.0, amplitude_high_V=1.0, periods_n=20, half_intervals_n=1000):
