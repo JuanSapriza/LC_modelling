@@ -47,6 +47,12 @@ POWER_CMAP          = colors.LinearSegmentedColormap.from_list("washed_blue_gree
 POWER_LIMITS_UW     = (0, 5)                              # Fixed power color scale in µW, shared by every power matrix.
 POWER_LABEL         = "Power (µW)"                         # Single colorbar in physical power units.
 POWER_TITLE         = "Mean supply power"                  # Title above the power matrix.
+D1_CMAP             = colors.LinearSegmentedColormap.from_list("white_red", ["white", "red"], N=257)  # Logarithmic white-to-red probability scale.
+D1_LIMITS           = (1e-6, 1e-1)                         # Probability display floor and red saturation at 0.1.
+D1_TICKS            = np.logspace(-6, -1, 6)               # Label each decade of the logarithmic probability scale.
+D1_NOTE             = "time-weighted, globally normalized" # D1 is the fraction of total signal time in each cell.
+D1_LABEL            = "Probability"                        # Colorbar reports probability mass per cell.
+D1_TITLE            = "Input distribution D1"              # Title above the signal probability matrix.
 
 
 def apply():

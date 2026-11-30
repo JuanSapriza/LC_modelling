@@ -28,8 +28,8 @@ ADC_NAME                    = "mock/offinj"                                   # 
 AMPLITUDE_LOW_V             = 0.0                                           # Minimum chirp voltage.
 AMPLITUDE_HIGH_V            = 1.0                                           # Maximum chirp voltage.
 CHARAC_VIN_BINS_V           = np.linspace(0.1,1.0,40)                        # Amplitude bin centers; midpoint limits, outermost bins extend to ±inf.
-SLOPES_V_s                  = np.logspace(-1,3,20)                        # Positive ramp slopes; each produces one upward/downward triangle.
-CHARAC_DVIN_BINS_V_S        = SLOPES_V_s                                   # Slope bin centers; geometric midpoint edges, innermost bins reach zero, mirrored.
+SLOPES_V_S                  = np.logspace(-1,3,20)                        # Positive ramp slopes; each produces one upward/downward triangle.
+CHARAC_DVIN_BINS_V_S        = SLOPES_V_S                                   # Slope bin centers; geometric midpoint edges, innermost bins reach zero, mirrored.
 RUNS_N                      = 1                                             # Number of independent runs of the complete chirp.
 NEW_NOISE_SEED              = True                                          # Advance the reproducible noise-seed sequence before each run.
 CHARAC_DEV_NORM_W_BINS      = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2]     # Positive width-deviation bin centers; geometric midpoint edges, mirrored.
@@ -38,6 +38,9 @@ CHARACTERIZATION_FILE       = ROOT / "runs" / "characterizations" / f"{ADC_NAME}
 PLOT_MATRICES               = True                                          # Show WW using cell median hue and dispersion color strength.
 POWER_BIN_RATIO             = 1                                             # Group this many amplitude and slope bins for the power matrix.
 COLOR_MODE                  = "relative"                                    # Hue: "relative" (0–200%), "difference" (deviation), or "difference signed" (direction times deviation).
+CHIRP_FILE                  = ROOT / "signals" / "data" / "chirp.pkl"      # Generated characterization chirp, stored as a Timeseries.
+SIGNAL_VIN_BINS_V           = np.linspace(0.1, 1.0, 40)                     # Independent signal amplitude centers; arithmetic midpoint limits with overflow bins.
+SIGNAL_DVIN_BINS_V_S        = np.logspace(-1, 3, 20)                        # Independent positive slope centers; geometric limits mirrored about zero.
 
 EMPIRICAL = simulation.EmpiricalSimulationParameters(
     sampling_frequency_Hz   = 100_000,                  # Fixed-step frequency when adaptive sampling is None.
@@ -62,9 +65,13 @@ PLOTTING = simulation.PlottingParameters(
 chirp = signal_generator.generate_ramp_chirp(
     amplitude_low_V  = AMPLITUDE_LOW_V,
     amplitude_high_V = AMPLITUDE_HIGH_V,
-    slopes_V_s       = SLOPES_V_s,
+    slopes_V_s      = SLOPES_V_S,
 )
-print(f"Chirp: {chirp.time[-1] - chirp.time[0]:g} s, {len(SLOPES_V_s)} slope settings")
+CHIRP_FILE.parent.mkdir(parents=True, exist_ok=True)
+with CHIRP_FILE.open("wb") as stream:
+    pickle.dump(chirp, stream, protocol=pickle.HIGHEST_PROTOCOL)
+print(f"Chirp: {chirp.time[-1] - chirp.time[0]:g} s, {len(SLOPES_V_S)} slope settings")
+print(f"Saved chirp Timeseries: {CHIRP_FILE}")
 
 
 #In[]:
@@ -204,4 +211,32 @@ if PLOT_MATRICES: chirp_plots.plot_width_matrices(W1, cell_medians_V, cell_sigma
 # Show mean power in the coarser amplitude/slope cells
 
 if PLOT_MATRICES: chirp_plots.plot_power_matrix(P, power_amplitude_edges_V, power_slope_edges_V_s)
+
+
+#In[]:
+# Load the input Timeseries for its time-conditioned probability distribution
+
+SIGNAL_FILE = ROOT / "signals" / "data" / "gsr.pkl"      # Input Timeseries pickle used for D1; select any stored signal here.
+
+with SIGNAL_FILE.open("rb") as stream:
+    signal = pickle.load(stream)
+
+# Apply transformations to the signal
+signal.data *= 0.8
+signal.data += 0.2
+
+print(f"Input signal: {signal.name}; {signal.time[-1] - signal.time[0]:g} s")
+
+# Assign the input to its own amplitude/slope grid using the shared cell partition
+signal_amplitude_edges_V = characterization.bin_limits(SIGNAL_VIN_BINS_V)
+signal_slope_edges_V_s   = characterization.bin_limits(SIGNAL_DVIN_BINS_V_S, mirrored=True, logarithmic=True)
+signal_cells            = characterization.assign_run_cells(signal, signal.time, signal_amplitude_edges_V, signal_slope_edges_V_s)
+
+# Accumulate time in every signal cell and normalize over the entire matrix
+signal_time_s = characterization.cell_time_totals(signal_cells, (len(signal_amplitude_edges_V) - 1, len(signal_slope_edges_V_s) - 1))
+D1            = signal_time_s / signal_time_s.sum()
+print(f"D1: {D1.shape}; assigned time: {signal_time_s.sum():g} s; total probability: {D1.sum():g}")
+
+# Show log-scaled input probabilities from 1E-6 to 1E-1; zero is white and 1E-1 saturates red
+if PLOT_MATRICES: chirp_plots.plot_signal_matrix(D1, signal_amplitude_edges_V, signal_slope_edges_V_s)
 if PLOTTING.enabled or PLOT_MATRICES: plt.show()

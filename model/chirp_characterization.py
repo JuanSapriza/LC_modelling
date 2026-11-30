@@ -56,6 +56,14 @@ def assign_run_cells(input_signal, simulation_time_s, amplitude_limits, slope_li
     return {"time_s": time_s, "indices": input_cell_indices(input_signal, time_s, amplitude_limits, slope_limits), "partition_time_s": partition, "partition_indices": input_cell_indices(input_signal, midpoints, amplitude_limits, slope_limits)}
 
 
+def cell_time_totals(cell_assignments, shape):
+    """Sum exact piecewise-linear input residence times in each amplitude/slope cell."""
+    duration = np.diff(cell_assignments["partition_time_s"])
+    cells    = cell_assignments["partition_indices"]
+    flat     = np.ravel_multi_index(cells.T, shape)
+    return np.bincount(flat, weights=duration, minlength=np.prod(shape)).reshape(shape)
+
+
 def crossing_cells(crossings, run_cells):
     """Look up the ending-crossing cells for the same pairs accepted by interval_records."""
     endings = crossings.time[1:][crossings.data[:-1] == crossings.data[1:]]

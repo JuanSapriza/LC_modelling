@@ -242,3 +242,20 @@ def plot_power_matrix(power_W, amplitude_edges_V, slope_edges_V_s):
     bar.ax.text(*matrix_format.BAR_LABEL_POSITION, matrix_format.POWER_LABEL, transform=bar.ax.transAxes, color=matrix_format.HUE_LABEL_COLOR, rotation=90, rotation_mode="anchor", ha="left", va="center", fontsize=matrix_format.BAR_LABEL_SIZE)
     matrix_format.title(fig, matrix_format.POWER_TITLE)
     return fig, ax
+
+
+def plot_signal_matrix(D1, amplitude_edges_V, slope_edges_V_s):
+    """Draw log-scaled signal probabilities with zero white and saturation red at 1E-1."""
+    probability = np.asarray(D1)
+    fig, ax     = matrix_format.subplots(probability.shape, colorbars=1)
+    cmap     = matrix_format.D1_CMAP.copy()
+    cmap.set_bad("white")
+    mesh     = ax.pcolormesh(np.arange(len(slope_edges_V_s)), np.arange(len(amplitude_edges_V)), np.ma.masked_less_equal(probability, 0), cmap=cmap, norm=colors.LogNorm(*matrix_format.D1_LIMITS, clip=True), edgecolors=matrix_format.CELL_EDGE_COLOR, linewidth=matrix_format.CELL_EDGE_WIDTH)
+    style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, matrix_format.D1_NOTE)
+    divider  = axes_grid1.make_axes_locatable(ax)
+    bar_axis = divider.append_axes("right", size=matrix_format.COLORBAR_SIZE, pad=matrix_format.HUE_PAD)
+    bar      = inside_colorbar(fig, mesh, bar_axis, matrix_format.D1_LABEL, label_color=matrix_format.STRENGTH_LABEL_COLOR, ticks=matrix_format.D1_TICKS)
+    bar.formatter = ticker.FuncFormatter(lambda value, position: f"1E{int(round(np.log10(value)))}")
+    bar.update_ticks()
+    matrix_format.title(fig, matrix_format.D1_TITLE)
+    return fig, ax

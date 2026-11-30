@@ -169,6 +169,51 @@ class ChirpCharacterizationTests(unittest.TestCase):
         empty = characterization.coarse_power(np.zeros((2, 2)), np.zeros((2, 2)), amplitudes, slopes, 2)[0]
         self.assertTrue(np.all(np.isnan(empty)))
 
+    def test_input_residence_times_cover_irregular_ramps_holds_and_overflow(self):
+        signal     = timeseries.Timeseries("irregular input", time=[10, 12, 15, 15.5, 16.5], data=[0, 2, 2, 0, 0], f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
+        amplitudes = characterization.bin_limits([.25, .75, 1.25, 1.75])
+        slopes     = characterization.bin_limits([1, 4], mirrored=True, logarithmic=True)
+        cells      = characterization.assign_run_cells(signal, signal.time, amplitudes, slopes)
+        exposure   = characterization.cell_time_totals(cells, (4, 4))
+        expected   = np.array([[.125, 0, 1.5, 0], [.125, 0, .5, 0], [.125, 0, .5, 0], [.125, 0, 3.5, 0]])
+        np.testing.assert_allclose(exposure, expected, atol=1e-14)
+        self.assertEqual(exposure.sum(), 6.5)
+        # Adding samples along the same linear path must not change its time distribution.
+        time       = np.unique(np.concatenate((signal.time, np.arange(10, 16.5, .125))))
+        refined    = timeseries.Timeseries("refined input", time=time, data=np.interp(time, signal.time, signal.data), f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
+        more_cells = characterization.assign_run_cells(refined, refined.time, amplitudes, slopes)
+        np.testing.assert_allclose(characterization.cell_time_totals(more_cells, (4, 4)), expected, atol=1e-14)
+
+    def test_chirp_input_probability_weights_slopes_by_time_on_an_independent_grid(self):
+        signal     = generator.generate_ramp_chirp(0, 1, [1, 4])
+        amplitudes = characterization.bin_limits([.125, .375, .625, .875])
+        slopes     = characterization.bin_limits([1, 4], mirrored=True, logarithmic=True)
+        cells      = characterization.assign_run_cells(signal, signal.time, amplitudes, slopes)
+        exposure   = characterization.cell_time_totals(cells, (4, 4))
+        np.testing.assert_allclose(exposure, np.tile([.0625, .25, .25, .0625], (4, 1)))
+        D1 = exposure / exposure.sum()
+        np.testing.assert_allclose(D1.sum(axis=0), [.1, .4, .4, .1])
+        self.assertAlmostEqual(D1.sum(), 1)
+
+    def test_signal_cells_run_from_a_pickle_without_characterization_or_adc_results(self):
+        path      = pathlib.Path(__file__).resolve().parents[1] / "step_by_step.py"
+        cells     = path.read_text().split("#In[]:")
+        signal    = timeseries.Timeseries("boundary hold", time=[0, 1, 4], data=[.5, .5, .5], f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
+        namespace = {"__file__": str(path)}
+        exec("\n".join(line for line in cells[1].splitlines() if not line.lstrip().startswith("%")), namespace)
+        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
+            signal_file = pathlib.Path(directory) / "signal.pkl"
+            with signal_file.open("wb") as stream: pickle.dump(signal, stream)
+            namespace.update(SIGNAL_FILE=signal_file, SIGNAL_VIN_BINS_V=[.25, .75], SIGNAL_DVIN_BINS_V_S=[1, 4], PLOT_MATRICES=False, PLOTTING=SimpleNamespace(enabled=False))
+            first = next(index for index, cell in enumerate(cells) if "# Load the input Timeseries for its time-conditioned probability distribution" in cell)
+            with contextlib.redirect_stdout(io.StringIO()):
+                for cell in cells[first:]: exec(cell, namespace)
+        expected       = np.zeros((2, 4))
+        expected[1, 2] = 1  # Left-inclusive voltage boundary and zero slope belong to the right-hand cells.
+        np.testing.assert_array_equal(namespace["D1"], expected)
+        self.assertEqual(namespace["signal_time_s"].sum(), 4)
+        np.testing.assert_array_equal(namespace["signal"].time, signal.time)
+
     def test_coarse_power_keeps_zero_boundary_and_partial_outer_groups(self):
         amplitudes = characterization.bin_limits(np.arange(7))
         slopes     = characterization.bin_limits(np.arange(1, 6), mirrored=True)
@@ -217,14 +262,21 @@ class ChirpCharacterizationTests(unittest.TestCase):
         exec("\n".join(line for line in cells[1].splitlines() if not line.lstrip().startswith("%")), namespace)
         exec(cells[2], namespace)
         with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
-            namespace.update(FORCE_RUN=True, ADC_NAME="mock/offinj", RUNS_N=2, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_s=[10, 20], CROSSINGS_FILE=pathlib.Path(directory) / "crossings.pkl", CHARACTERIZATION_FILE=pathlib.Path(directory) / "widths.pkl")
+            namespace.update(FORCE_RUN=True, ADC_NAME="mock/offinj", RUNS_N=2, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_S=[10, 20], CROSSINGS_FILE=pathlib.Path(directory) / "crossings.pkl", CHARACTERIZATION_FILE=pathlib.Path(directory) / "widths.pkl", CHIRP_FILE=pathlib.Path(directory) / "chirp.pkl", SIGNAL_FILE=pathlib.Path(directory) / "chirp.pkl", SIGNAL_VIN_BINS_V=[.425, .475, .525, .575], SIGNAL_DVIN_BINS_V_S=[10, 20])
             with contextlib.redirect_stdout(io.StringIO()):
                 for cell in cells[3:]:
                     exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), namespace)  # Skip IPython magics.
             self.assertNotIn("saved_runs", namespace)
-            figures = [plt.figure(number) for number in plt.get_fignums()]  # Last-run trace figure plus the WC/WW figure.
+            figures = [plt.figure(number) for number in plt.get_fignums()]  # Last-run traces, width, power, and D1.
             plt.close("all")
-            self.assertEqual(len(figures), 3)
+            self.assertEqual(len(figures), 4)
+            with namespace["CHIRP_FILE"].open("rb") as stream: stored_signal = pickle.load(stream)
+            self.assertIsInstance(stored_signal, timeseries.Timeseries)
+            np.testing.assert_array_equal(namespace["signal"].time, stored_signal.time)
+            np.testing.assert_array_equal(namespace["signal"].data, stored_signal.data)
+            self.assertEqual(namespace["D1"].shape, (4, 4))
+            self.assertAlmostEqual(namespace["signal_time_s"].sum(), stored_signal.time[-1] - stored_signal.time[0])
+            np.testing.assert_allclose(namespace["D1"].sum(axis=0), [1 / 6, 1 / 3, 1 / 3, 1 / 6])
             trace_labels = [line.get_label() for axis in figures[0].axes for line in axis.get_lines()]
             self.assertIn("zoh.data", trace_labels)
             matrix_titles = [axis.get_title(loc="left") for axis in figures[1].axes if axis.get_title(loc="left")]  # Exclude the colorbar axis.
@@ -250,6 +302,30 @@ class ChirpCharacterizationTests(unittest.TestCase):
 
 
 class ChirpPlotTests(unittest.TestCase):
+    def test_signal_probability_plot_is_white_to_red_with_shared_matrix_size(self):
+        amplitudes = characterization.bin_limits([.25, .75])
+        slopes     = characterization.bin_limits([1, 10], mirrored=True, logarithmic=True)
+        middle     = np.sqrt(1e-6 * 1e-1)
+        D1         = np.array([[0, middle, .1, 0], [.25, 0, .25, .4 - middle]])
+        fig, ax    = chirp_plots.plot_signal_matrix(D1, amplitudes, slopes)
+        power_fig, power_ax = chirp_plots.plot_power_matrix(np.ones_like(D1) * 2e-6, amplitudes, slopes)
+        fig.canvas.draw()
+        power_fig.canvas.draw()
+        shades = ax.collections[0].get_facecolors()[:, :3]
+        np.testing.assert_allclose(shades[0], [1, 1, 1])
+        np.testing.assert_allclose(shades[1], [1, .5, .5])
+        np.testing.assert_allclose(shades[2], [1, 0, 0])
+        np.testing.assert_allclose(shades[4], [1, 0, 0])  # Values above 1E-1 remain fully red.
+        self.assertIsInstance(ax.collections[0].norm, matplotlib.colors.LogNorm)
+        np.testing.assert_allclose(fig.axes[1].get_ylim(), [1e-6, 1e-1])
+        self.assertEqual([label.get_text() for label in fig.axes[1].get_yticklabels()], ["1E-6", "1E-5", "1E-4", "1E-3", "1E-2", "1E-1"])
+        self.assertEqual(fig.axes[1].texts[0].get_text(), "Probability")
+        np.testing.assert_allclose(fig.get_size_inches(), power_fig.get_size_inches())
+        np.testing.assert_allclose(ax.get_window_extent().size, power_ax.get_window_extent().size)
+        self.assertEqual(ax.get_aspect(), 1)
+        plt.close(fig)
+        plt.close(power_fig)
+
     def test_power_plot_uses_fixed_0_5_microwatt_scale_with_40_percent_whiteness(self):
         amplitudes = characterization.bin_limits([.25, .75])
         slopes     = characterization.bin_limits([1, 10], mirrored=True, logarithmic=True)
