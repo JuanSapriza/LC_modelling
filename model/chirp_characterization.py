@@ -17,11 +17,16 @@ def interval_records(input_signal, crossings):
     return records
 
 
-def bin_edges(edges, mirrored=False):
-    """Add overflow edges, optionally mirroring supplied positive edges around zero."""
-    edges = np.asarray(edges, dtype=float)
-    if mirrored: edges = np.concatenate((-edges[::-1], edges))
-    return np.concatenate(([-np.inf], edges, [np.inf]))
+def bin_limits(centers, mirrored=False, logarithmic=False):
+    """Return left-inclusive histogram limits with the supplied positive values as bin centers."""
+    centers = np.asarray(centers, dtype=float)
+    if logarithmic: midpoints = np.sqrt(centers[:-1] * centers[1:])   # Geometric middle of logarithmically spaced centers.
+    else: midpoints = (centers[:-1] + centers[1:]) / 2                # Arithmetic middle of linearly spaced centers.
+    limits = np.concatenate(([-np.inf], midpoints, [np.inf]))         # The outermost bins extend to +-infinity.
+    if mirrored:
+        positive = np.concatenate(([0], midpoints, [np.inf]))         # The innermost bins extend to zero.
+        limits   = np.concatenate((-positive[::-1][:-1], positive))   # Drop the duplicated zero edge when mirroring.
+    return limits
 
 
 def group_records(records, amplitude_edges_V, slope_edges_V_s, return_reasons=False):

@@ -31,35 +31,32 @@ def slope_position(edges, value):
     return index + (np.log10(magnitude) - np.log10(low)) / (np.log10(high) - np.log10(low))
 
 
-def slope_ticks(slope_edges_V_s):
-    """Label zero and decades of magnitude at least one on the equal-width slope axis."""
-    edges   = np.asarray(slope_edges_V_s, dtype=float)
-    finite  = edges[np.isfinite(edges)]
+def slope_ticks(slope_limits_V_s):
+    """Label the zero edge and the decade magnitudes present in the grid on the equal-width slope axis."""
+    limits  = np.asarray(slope_limits_V_s, dtype=float)
+    finite  = limits[np.isfinite(limits)]
     lowest  = max(0, int(np.ceil(np.log10(finite[finite > 0].min()))))
     highest = int(np.floor(np.log10(finite.max())))
-    zero_index = int(np.searchsorted(edges, 0, side="right")) - 1
-    ticks      = [(zero_index + .5, "0")]
+    ticks   = [(float(np.searchsorted(limits, 0)), "0")]   # Mirrored grids always carry zero as a shared cell edge.
     for exponent in range(lowest, highest + 1):
         for value in (10.0**exponent, -(10.0**exponent)):
-            index = int(np.searchsorted(edges, value, side="right")) - 1
-            if edges[index] != value and edges[index] < 0 < edges[index + 1]: continue  # Decade falls inside the zero cell.
-            ticks.append((slope_position(edges, value), f"{value:g}"))
+            ticks.append((slope_position(limits, value), f"{value:g}"))
     order     = np.argsort([position for position, _ in ticks])
     positions = np.asarray([position for position, _ in ticks])[order]
     labels    = [label for _, label in ticks]
     return positions, [labels[i] for i in order]
 
 
-def slope_minor_ticks(slope_edges_V_s):
+def slope_minor_ticks(slope_limits_V_s):
     """Place unlabeled logarithmic ticks within the finite positive and negative slope ranges."""
-    edges     = np.asarray(slope_edges_V_s, dtype=float)
-    positive  = edges[np.isfinite(edges) & (edges > 0)]
+    limits    = np.asarray(slope_limits_V_s, dtype=float)
+    positive  = limits[np.isfinite(limits) & (limits > 0)]
     positions = []
     for exponent in range(int(np.floor(np.log10(positive.min()))), int(np.floor(np.log10(positive.max()))) + 1):
         for multiple in range(1, 10):
             value = multiple * 10.0**exponent
             if value < positive.min() or value > positive.max() or (multiple == 1 and exponent >= 0): continue
-            positions.extend([slope_position(edges, -value), slope_position(edges, value)])
+            positions.extend([slope_position(limits, -value), slope_position(limits, value)])
     return np.sort(positions)
 
 
@@ -195,8 +192,8 @@ def plot_width_matrices(WW, medians_V, sigma_V, baseline_width_V, directions, am
     voltage_ticks = ticker.MaxNLocator(nbins=7).tick_values(amplitude_limits[0], amplitude_limits[-1])
     voltage_ticks = voltage_ticks[(voltage_ticks >= amplitude_limits[0]) & (voltage_ticks <= amplitude_limits[-1])]
     ax.set_yticks(np.interp(voltage_ticks, amplitude_limits, amplitude_positions), [f"{value:g}" for value in voltage_ticks])
-    zero_column = int(np.searchsorted(slope_edges_V_s, 0, side="right")) - 1
-    ax.axvline(zero_column + .5, color="gray", linewidth=1.5)
+    zero_edge = float(np.searchsorted(slope_edges_V_s, 0))   # Mirrored center grids always carry zero as a shared cell edge.
+    ax.axvline(zero_edge, color="gray", linewidth=1.5)
     if amplitude_limits[0] <= .5 <= amplitude_limits[-1]: ax.axhline(np.interp(.5, amplitude_limits, amplitude_positions), color="gray", linewidth=1.5)
     ax.set_aspect("equal")                             # Every cell, including overflow rows, is square.
     ax.set_xlim(positions[0], positions[-1])

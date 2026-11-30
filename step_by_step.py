@@ -27,12 +27,12 @@ ROOT                        = pathlib.Path(__file__).resolve().parent       # Re
 ADC_NAME                    = "rtvcm_adc"                                    # Factory filename in adc/definitions, without .py.
 AMPLITUDE_LOW_V             = 0.0                                           # Minimum chirp voltage.
 AMPLITUDE_HIGH_V            = 1.0                                           # Maximum chirp voltage.
-CHARAC_VIN_BINS_V           = np.linspace(0.1,1.0,40)                        # Amplitude edges, with underflow and overflow cells added.
+CHARAC_VIN_BINS_V           = np.linspace(0.1,1.0,40)                        # Amplitude bin centers; midpoint limits, outermost bins extend to ±inf.
 SLOPES_V_s                  = np.logspace(-1,3,20)                        # Positive ramp slopes; each produces one upward/downward triangle.
-CHARAC_DVIN_BINS_V_S        = np.logspace(-1,3,20) * 10**(-0.1)           # Edges shifted half a log bin so ramp slopes lie inside cells.
+CHARAC_DVIN_BINS_V_S        = SLOPES_V_s                                   # Slope bin centers; geometric midpoint edges, innermost bins reach zero, mirrored.
 RUNS_N                      = 10                                             # Number of independent runs of the complete chirp.
 NEW_NOISE_SEED              = True                                          # Advance the reproducible noise-seed sequence before each run.
-CHARAC_DEV_NORM_W_BINS      = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2]     # Positive dimensionless deviation edges; mirrored with overflow bins.
+CHARAC_DEV_NORM_W_BINS      = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2]     # Positive width-deviation bin centers; geometric midpoint edges, mirrored.
 CROSSINGS_FILE              = ROOT / "runs" / "characterizations" / f"{ADC_NAME}_chirp_crossings.pkl"  # Input chirp and event Timeseries only.
 CHARACTERIZATION_FILE       = ROOT / "runs" / "characterizations" / f"{ADC_NAME}_chirp_widths.pkl"     # Width histograms, normalization, and bin coordinates.
 PLOT_MATRICES               = True                                          # Show WW using cell median hue and dispersion color strength.
@@ -117,8 +117,8 @@ print(f"Same-direction intervals: {len(characterization_array)}")
 #In[]:
 # Group records into independent amplitude/slope cells
 
-amplitude_edges_V                          = characterization.bin_edges(CHARAC_VIN_BINS_V)
-slope_edges_V_s                            = characterization.bin_edges(CHARAC_DVIN_BINS_V_S, mirrored=True)
+amplitude_edges_V                          = characterization.bin_limits(CHARAC_VIN_BINS_V)
+slope_edges_V_s                            = characterization.bin_limits(CHARAC_DVIN_BINS_V_S, mirrored=True, logarithmic=True)
 characterization_matrix, undefined_reasons = characterization.group_records(characterization_array, amplitude_edges_V, slope_edges_V_s, return_reasons=True)
 
 
@@ -126,7 +126,7 @@ characterization_matrix, undefined_reasons = characterization.group_records(char
 # Find the baseline and histogram normalized width deviations
 
 baseline_width_V                  = characterization.median_width(characterization_matrix)
-deviation_edges                   = characterization.bin_edges(CHARAC_DEV_NORM_W_BINS, mirrored=True)
+deviation_edges                   = characterization.bin_limits(CHARAC_DEV_NORM_W_BINS, mirrored=True, logarithmic=True)
 counts, width_edges_V, directions = characterization.width_histograms(characterization_matrix, baseline_width_V, deviation_edges)
 print(f"Median-of-medians width: {baseline_width_V} V")
 print(f"Defined cells: {sum(cell is not None for row in counts for cell in row)}")
@@ -156,7 +156,7 @@ print(f"Saved characterization: {CHARACTERIZATION_FILE}")
 
 #In[]:
 # Plot the last run using the characterized baseline for ZOH steps
-%matplotlib widget
+%matplotlib inline
 
 if PLOTTING.enabled:
     adc.zoh      = reconstruction.zoh_from_crossings(chirp, crossing_runs[-1], baseline_width_V)  # Start at Vin(0) and step by direction times the baseline width.

@@ -77,21 +77,21 @@ class ChirpCharacterizationTests(unittest.TestCase):
         np.testing.assert_allclose(records, expected, atol=1e-14)
         self.assertEqual(len(characterization.interval_records(signal, timeseries.Timeseries("empty", time=[], data=[], f_Hz=None))), 0)
 
-    def test_left_inclusive_edges_overflow_and_independent_signed_slope_cells(self):
-        amplitudes = characterization.bin_edges([1, 2, 3, 4])
-        slopes     = characterization.bin_edges([1, 2, 3], mirrored=True)
-        np.testing.assert_array_equal(amplitudes, [-np.inf, 1, 2, 3, 4, np.inf])
-        np.testing.assert_array_equal(slopes, [-np.inf, -3, -2, -1, 1, 2, 3, np.inf])
-        records = [(-5, -4, 1, -1), (1, -3, 1, -1), (2, -1, 1, -1), (4, 1, 1, 1), (20, 3, 1, 1), (1, 3, 2, 1)]
+    def test_left_inclusive_limits_overflow_and_independent_signed_slope_cells(self):
+        amplitudes = characterization.bin_limits([1, 2, 4])
+        slopes     = characterization.bin_limits([1, 4, 16], mirrored=True, logarithmic=True)
+        np.testing.assert_allclose(amplitudes, [-np.inf, 1.5, 3, np.inf])
+        np.testing.assert_allclose(slopes, [-np.inf, -8, -2, 0, 2, 8, np.inf])
+        records = [(-5, -5, 1, -1), (1, -1, 1, -1), (2, 1, 1, 1), (4, 5, 1, 1), (20, 9, 1, 1), (.2, 4, 1, 1)]
         cells   = characterization.group_records(records, amplitudes, slopes)
-        for record, index in zip(records, [(0, 0), (1, 1), (2, 3), (4, 4), (4, 6), (1, 6)]):
+        for record, index in zip(records, [(0, 1), (0, 2), (1, 3), (2, 4), (2, 5), (0, 4)]):
             self.assertEqual(cells[index[0]][index[1]], [record])
 
     def test_mixed_cells_are_empty_and_excluded_from_baseline_and_global_count(self):
-        records   = [(.1, 2, 1, 1)] * 9 + [(.6, 2, 3, -1), (1.2, 2, 100, 1), (1.2, 2, 100, -1)]
-        cells     = characterization.group_records(records, characterization.bin_edges([.5, 1]), characterization.bin_edges([1], mirrored=True))
+        records   = [(.1, 2, 1, 1)] * 9 + [(.7, 2, 3, -1), (1.2, 2, 100, 1), (1.2, 2, 100, -1)]
+        cells     = characterization.group_records(records, characterization.bin_limits([.4, .8, 1.2]), characterization.bin_limits([1, 10], mirrored=True, logarithmic=True))
         baseline  = characterization.median_width(cells)
-        edges     = characterization.bin_edges([.25, .5, 1], mirrored=True)
+        edges     = characterization.bin_limits([.25, .5, 1], mirrored=True, logarithmic=True)
         counts, widths, directions = characterization.width_histograms(cells, baseline, edges)
         C1        = characterization.normalize_histograms(counts, globally=True)
         W1        = characterization.normalize_histograms(counts)
@@ -100,8 +100,8 @@ class ChirpCharacterizationTests(unittest.TestCase):
         self.assertIsNone(counts[2][2])
         self.assertIsNone(C1[2][2])
         self.assertIsNone(W1[2][2])
-        self.assertEqual(counts[0][2][2], 9)  # Deviation -0.5 falls on this bin's left edge.
-        self.assertEqual(counts[1][2][5], 1)  # Deviation +0.5 falls on this bin's left edge.
+        self.assertEqual(counts[0][2][1], 9)  # Deviation -0.5 falls in the [-0.707, -0.354) bin.
+        self.assertEqual(counts[1][2][4], 1)  # Deviation +0.5 falls in the [0.354, 0.707) bin.
         self.assertAlmostEqual(C1[0][2].sum(), .9)
         self.assertAlmostEqual(C1[1][2].sum(), .1)
         self.assertEqual(W1[0][2].sum(), 1)
@@ -111,7 +111,7 @@ class ChirpCharacterizationTests(unittest.TestCase):
 
     def test_deviation_overflow_is_counted_and_uncomputable_cells_stay_empty(self):
         cells = [[[(.5, 2, 1, 1), (.5, 2, 9, 1)]]]
-        edges = characterization.bin_edges([.1, .2], mirrored=True)
+        edges = characterization.bin_limits([.1, .2], mirrored=True, logarithmic=True)
         counts, _, _ = characterization.width_histograms(cells, 5, edges)
         self.assertEqual(counts[0][0][0], 1)
         self.assertEqual(counts[0][0][-1], 1)
@@ -179,12 +179,12 @@ class ChirpPlotTests(unittest.TestCase):
 
     def test_undefined_cell_messages_list_reasons_with_bin_ranges(self):
         reasons    = [["no crossings", None], [None, "mixed crossings"]]
-        amplitudes = characterization.bin_edges([.5, 1])
-        slopes     = characterization.bin_edges([1], mirrored=True)
+        amplitudes = characterization.bin_limits([.5, 1])
+        slopes     = characterization.bin_limits([1], mirrored=True, logarithmic=True)
         messages   = chirp_plots.undefined_cell_messages(reasons, amplitudes, slopes)
         self.assertEqual(messages, [
-            "Undefined cells (no crossings): 1 [([-inf, 0.5), [-inf, -1))]",
-            "Undefined cells (mixed crossings): 1 [([0.5, 1), [-1, 1))]",
+            "Undefined cells (no crossings): 1 [([-inf, 0.75), [-inf, 0))]",
+            "Undefined cells (mixed crossings): 1 [([0.75, inf), [0, inf))]",
         ])
 
     def test_cell_colors_map_medians_by_color_mode(self):
@@ -216,7 +216,7 @@ class ChirpPlotTests(unittest.TestCase):
         np.testing.assert_allclose(signed[0, 1], plt.get_cmap("RdYlGn")(.375)[:3])  # DOWN makes +50% deviation negative.
 
     def test_direction_interfaces_follow_opposite_direction_edges(self):
-        amplitudes = characterization.bin_edges([.5, 1])
+        amplitudes = characterization.bin_limits([.5, 1])
         directions = [[1, None, -1], [-1, 1, -1]]
         segments   = chirp_plots.direction_interfaces(directions, amplitudes)
         self.assertEqual(len(segments), 4)
@@ -225,32 +225,37 @@ class ChirpPlotTests(unittest.TestCase):
         np.testing.assert_allclose(segments[2], [[2, 2], [1, 2]])
         np.testing.assert_allclose(segments[3], [[0, 1], [1, 1]])
         self.assertIsNone(directions[0][1])  # Stored directions stay undefined.
-        gap = [[-1, None, 1], [None, None, None], [-1, None, 1]]
-        lines = chirp_plots.joined_interfaces(chirp_plots.direction_interfaces(gap, amplitudes))
+        amplitudes = characterization.bin_limits([.5, 1, 1.5])
+        gap        = [[-1, None, 1], [None, None, None], [-1, None, 1]]
+        lines      = chirp_plots.joined_interfaces(chirp_plots.direction_interfaces(gap, amplitudes))
         self.assertEqual(len(lines), 1)
         self.assertEqual(set(lines[0][1]), {0, 1, 2, 3})  # Boundary crosses the empty middle row.
-        diagonal = chirp_plots.division_lines([[-1, 1, 1], [None, None, None], [-1, -1, 1]], amplitudes)
-        self.assertEqual(len(diagonal), 1)
-        points = diagonal[0].T
-        self.assertTrue(any(abs(end[0] - start[0]) == 1 and abs(end[1] - start[1]) == 1 for start, end in zip(points[:-1], points[1:])))  # Straight diagonal through the undefined row.
+        straight = chirp_plots.division_lines(gap, amplitudes)
+        self.assertEqual(len(straight), 1)
+        np.testing.assert_allclose(straight[0], [[1, 1], [0, 3]])  # One straight cut through the undefined region.
+        cut = chirp_plots.division_lines([[-1, 1, 1], [None, None, None], [-1, -1, 1]], amplitudes)
+        self.assertEqual(len(cut), 1)
+        np.testing.assert_allclose(cut[0], [[1, 1, 2, 2], [0, 1, 2, 3]])  # Linear interpolation replaces the detour.
 
     def test_matrix_figure_has_equal_slope_cells_log_ticks_and_survives_an_all_undefined_matrix(self):
-        amplitudes = characterization.bin_edges([.5, 1])
-        slopes     = characterization.bin_edges([1], mirrored=True)
-        empty      = [[None, None, None], [None, None, None], [None, None, None]]
-        nan_grid   = np.full((3, 3), np.nan)
-        no_dirs    = [[None, None, None], [None, None, None], [None, None, None]]
+        amplitudes = characterization.bin_limits([.5, 1, 1.5])
+        slopes     = characterization.bin_limits([1, 10], mirrored=True, logarithmic=True)
+        empty      = [[None, None, None, None] for _ in range(3)]
+        nan_grid   = np.full((3, 4), np.nan)
+        no_dirs    = [[None, None, None, None] for _ in range(3)]
         fig, ax    = chirp_plots.plot_width_matrices(empty, nan_grid, nan_grid, .03, no_dirs, amplitudes, slopes)
         self.assertEqual(len(fig.axes), 3)  # Hue and whiteness colorbars are always present.
         mesh = ax.collections[0].get_coordinates()  # Corner grid.
-        np.testing.assert_allclose(mesh[0, :, 0], np.arange(4.0))                                      # Equal-width slope cells.
+        np.testing.assert_allclose(mesh[0, :, 0], np.arange(5.0))                                      # Equal-width slope cells.
         np.testing.assert_allclose(mesh[:, 0, 1], np.arange(4.0))                                    # All rows have equal height.
         np.testing.assert_allclose(ax.collections[0].get_edgecolor()[0][:3], matplotlib.colors.to_rgb("gray"), atol=1e-3)  # Thin gray cell borders.
         plt.close(fig)
-        matrix     = [[None, [1], [1]], [[1], [1], [1]], [[1], [1], [1]]]
-        medians    = np.array([[np.nan, 1, 1.5], [2, 2, 2], [2.5, 3, 3]])
-        sigma      = np.array([[np.nan, 0, 1], [0, 0, 0], [1, 2, 2]])
-        directions = [[None, 1, 1], [-1, -1, 1], [1, -1, -1]]
+        matrix     = [[None, [1], [1], [1]] for _ in range(3)]
+        medians    = np.full((3, 4), 2.0)
+        medians[0, 1:] = [1, 1.5, 2.5]
+        sigma      = np.full((3, 4), 1.0)
+        sigma[0, 1:] = [0, 1, 2]
+        directions = [[None, 1, 1, 1], [-1, -1, 1, -1], [1, -1, -1, -1]]
         fig, ax    = chirp_plots.plot_width_matrices(matrix, medians, sigma, .0319, directions, amplitudes, slopes)
         self.assertEqual(ax.get_title(), "WW — cell normalization")
         self.assertEqual(ax.get_aspect(), 1)  # Square cells, including overflow rows.
@@ -258,7 +263,9 @@ class ChirpPlotTests(unittest.TestCase):
         self.assertEqual(fig.axes[1].texts[0].get_text(), "Median difference (%)")
         self.assertEqual(fig.axes[2].texts[0].get_text(), "Intensity: 100 × σ / σ_max")
         interfaces = [line for line in ax.get_lines() if line.get_color() == "black"]
-        self.assertTrue(interfaces)
+        self.assertEqual(len(interfaces), 2)                                   # Joined boundary polylines.
+        np.testing.assert_allclose(interfaces[0].get_data(), ([1, 2, 2, 3, 3, 4], [1, 1, 2, 2, 1, 1]))
+        np.testing.assert_allclose(interfaces[1].get_data(), ([0, 1, 1], [2, 2, 3]))
         self.assertTrue(all(line.get_linestyle() == "--" for line in interfaces))
         fig.canvas.draw()
         for bar, color in zip(fig.axes[1:], ["white", "black"]):
@@ -271,26 +278,26 @@ class ChirpPlotTests(unittest.TestCase):
         corners = ax.transData.transform([[0, 0], [1, 1]])
         self.assertAlmostEqual(*(corners[1] - corners[0]))  # Equal on-screen width and height.
         ticks = {position: label.get_text() for position, label in zip(ax.get_xticks(), ax.get_xticklabels())}
-        self.assertEqual(ticks, {1.0: "-1", 1.5: "0", 2.0: "1"})  # Zero at its cell center; decades at their log positions.
+        self.assertEqual(ticks, {2.0: "0"})  # No decades lie between this grid's finite positive limits.
         plt.close(fig)
         fig, ax = chirp_plots.plot_width_matrices(matrix, medians, sigma, .0319, directions, amplitudes, slopes, color_mode="relative")
         self.assertEqual(fig.axes[1].texts[0].get_text(), "Relative median (%)")
         np.testing.assert_allclose(fig.axes[1].get_ylim(), [0, 200])
         plt.close(fig)
 
-    def test_slope_ticks_place_decades_logarithmically_on_equal_cells(self):
-        slopes = characterization.bin_edges([1, 10, 100], mirrored=True)
-        positions, labels = chirp_plots.slope_ticks(slopes)
-        self.assertEqual(labels, ["-100", "-10", "-1", "0", "1", "10", "100"])
-        np.testing.assert_allclose(positions, [1, 2, 3, 3.5, 4, 5, 6])  # Each decade sits on its cell edge; zero at the cell center.
-        slopes            = characterization.bin_edges([2, 20], mirrored=True)
-        positions, labels = chirp_plots.slope_ticks(slopes)
-        self.assertEqual(labels, ["-10", "0", "10"])  # Decade 1 lies inside the zero cell and is skipped.
-        fraction = (1 - np.log10(2)) / (np.log10(20) - np.log10(2))  # Log-interpolated position of 10 inside [2, 20).
-        np.testing.assert_allclose(positions, [2 - fraction, 2.5, 3 + fraction])
-        slopes = characterization.bin_edges(np.logspace(-1, 3, 20) * 10**(-.1), mirrored=True)
-        positions, labels = chirp_plots.slope_ticks(slopes)
-        self.assertEqual(labels, ["-100", "-10", "-1", "0", "1", "10", "100"])
-        minor = chirp_plots.slope_minor_ticks(slopes)
-        for value in (-.1, .1, -.2, .2):
+    def test_slope_ticks_label_the_zero_edge_and_decades_on_equal_cells(self):
+        limits = characterization.bin_limits([1, 10, 100], mirrored=True, logarithmic=True)
+        positions, labels = chirp_plots.slope_ticks(limits)
+        self.assertEqual(labels, ["-10", "0", "10"])
+        np.testing.assert_allclose(positions, [1.5, 3, 4.5])  # Zero on the shared edge; decades log-interpolated inside their cells.
+        limits             = characterization.bin_limits([2, 20, 200], mirrored=True, logarithmic=True)
+        positions, labels = chirp_plots.slope_ticks(limits)
+        self.assertEqual(labels, ["-10", "0", "10"])
+        up = 4 + (1 - np.log10(np.sqrt(2 * 20))) / (np.log10(np.sqrt(20 * 200)) - np.log10(np.sqrt(2 * 20)))  # 10 inside [sqrt(40), sqrt(4000)).
+        np.testing.assert_allclose(positions, [3 - (up - 3), 3, up])
+        slopes = characterization.bin_limits(np.logspace(-1, 3, 20), mirrored=True, logarithmic=True)
+        minor  = chirp_plots.slope_minor_ticks(slopes)
+        for value in (-.2, .2, -.5, .5):
             self.assertTrue(np.any(np.isclose(minor, chirp_plots.slope_position(slopes, value))))
+        for value in (-.1, .1):  # Below the first midpoint there is no logarithmic position.
+            self.assertFalse(np.any(np.isclose(minor, chirp_plots.slope_position(slopes, value))))
