@@ -11,6 +11,7 @@ import matplotlib
 import matplotlib.pyplot as plt
 
 from adc.definitions import test_adc
+from adc.definitions import rtvcm_adc
 from model import chirp_characterization as characterization
 from model import chirp_plots
 from model import empirical_plots
@@ -123,27 +124,100 @@ class ChirpCharacterizationTests(unittest.TestCase):
             self.assertEqual(directions, [[None]])
             self.assertEqual(characterization.normalize_histograms(counts, globally=True), [[None]])
 
-    def test_step_script_saves_only_input_and_events_before_building_matrices(self):
+    def test_timestamp_cells_use_local_slope_and_width_histograms_keep_pair_counts(self):
+        signal     = generator.generate_ramp_chirp(0, 1, [1])
+        amplitudes = characterization.bin_limits([.25, .75])
+        slopes     = characterization.bin_limits([1], mirrored=True)
+        run_cells  = characterization.assign_run_cells(signal, [0, .25, .75, 1, 1.25, 1.75, 2], amplitudes, slopes)
+        np.testing.assert_array_equal(run_cells["indices"], [[0, 1], [0, 1], [1, 1], [1, 0], [1, 0], [0, 0], [0, 0]])
+        np.testing.assert_allclose(run_cells["partition_time_s"], [0, .5, 1, 1.5, 2])
+        crossings  = timeseries.Timeseries("events", time=[.25, .75, 1.25, 1.75], data=[1, 1, 1, 1], f_Hz=None, time_dtype=np.float64)
+        records    = characterization.interval_records(signal, crossings)
+        cells      = characterization.crossing_cells(crossings, run_cells)
+        np.testing.assert_array_equal(cells, [[1, 1], [1, 0], [0, 0]])
+        self.assertEqual(records[1][1], 0)  # The turnaround pair keeps its measured width but uses the ending timestamp's negative slope cell.
+        grouped    = characterization.group_records(records * 2, amplitudes, slopes, cell_indices=np.tile(cells, (2, 1)))
+        counts, _, _ = characterization.width_histograms(grouped, .5, characterization.bin_limits([.1, 1], mirrored=True))
+        self.assertEqual(sum(cell.sum() for row in counts for cell in row if cell is not None), 6)
+        self.assertEqual(counts[1][0].sum(), 2)
+        straight    = [records[0], records[2]]
+        direct      = characterization.group_records(straight, amplitudes, slopes)
+        from_lookup = characterization.group_records(straight, amplitudes, slopes, cell_indices=cells[[0, 2]])
+        self.assertEqual(direct, from_lookup)  # On straight segments only the lookup mechanism changes.
+
+    def test_power_integrals_split_boundaries_and_pool_time_across_runs_and_cells(self):
+        signal     = generator.generate_ramp_chirp(0, 1, [1])
+        amplitudes = characterization.bin_limits([.25, .75])
+        slopes     = characterization.bin_limits([1], mirrored=True)
+        run_cells  = characterization.assign_run_cells(signal, [0, .3, 1.2, 2], amplitudes, slopes)
+        power      = timeseries.Timeseries("power", time=[0, .25, .5, 1, 1.5, 2], data=[1, 5, 1, 3, 7, 7], f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
+        energy, exposure = characterization.power_totals(power, run_cells, (2, 2))
+        np.testing.assert_allclose(energy, [[3.5, 1.5], [1.5, .5]])
+        np.testing.assert_allclose(exposure, .5)
+        slower     = generator.generate_ramp_chirp(0, 1, [.5])
+        more_cells = characterization.assign_run_cells(slower, [0, 1.1, 4], amplitudes, slopes)
+        more_power = timeseries.Timeseries("power", time=[0, 4], data=[2, 2], f_Hz=None, time_dtype=np.float64)
+        more_energy, more_time = characterization.power_totals(more_power, more_cells, (2, 2))
+        P, E, T, V, DV = characterization.coarse_power(energy + more_energy, exposure + more_time, amplitudes, slopes, 2)
+        np.testing.assert_allclose(P, [[3, 2]])
+        self.assertEqual(E.sum(), 15)
+        self.assertEqual(T.sum(), 6)
+        np.testing.assert_array_equal(V, [-np.inf, np.inf])
+        np.testing.assert_array_equal(DV, [-np.inf, 0, np.inf])
+        empty = characterization.coarse_power(np.zeros((2, 2)), np.zeros((2, 2)), amplitudes, slopes, 2)[0]
+        self.assertTrue(np.all(np.isnan(empty)))
+
+    def test_coarse_power_keeps_zero_boundary_and_partial_outer_groups(self):
+        amplitudes = characterization.bin_limits(np.arange(7))
+        slopes     = characterization.bin_limits(np.arange(1, 6), mirrored=True)
+        energy     = np.arange(70, dtype=float).reshape(7, 10)
+        exposure   = np.ones_like(energy)
+        P, E, T, V, DV = characterization.coarse_power(energy, exposure, amplitudes, slopes, 3)
+        self.assertEqual(P.shape, (3, 4))
+        self.assertEqual(E.sum(), energy.sum())
+        self.assertEqual(T.sum(), exposure.sum())
+        np.testing.assert_array_equal(DV, slopes[[0, 2, 5, 8, 10]])
+        np.testing.assert_array_equal(V, amplitudes[[0, 3, 6, 7]])
+
+    def test_rtvcm_power_law_and_native_timeseries_preserve_crossing_energy(self):
+        for adaptive in (None, [.05, .45, 1e5, 1e6]):
+            adc    = rtvcm_adc.make_adc()
+            signal = generator.generate_ramp_chirp(.4, .6, [1000])
+            np.testing.assert_allclose(adc.power_parameters.idle([0, .1, .5, .9, 1]), np.array([1.5875, 1.55, 1.4, 1.25, 1.2125]) * 1e-6)
+            adc.load_input_signal(signal)
+            adc.run(fs_Hz=1e6, adaptive_sampling=adaptive, progress=False)
+            self.assertIsInstance(adc.power, timeseries.Timeseries)
+            np.testing.assert_array_equal(adc.power.time, adc.power_trace.time_s)
+            np.testing.assert_array_equal(adc.power.data, adc.power_trace.power_W)
+            time_s       = adc.sim_input_signal.time
+            idle_energy  = np.sum(adc.power_parameters.idle(adc.sim_input_signal.data[:-1]) * np.diff(time_s))
+            total_energy = np.sum(adc.power.data[:-1] * np.diff(adc.power.time))
+            remaining    = sum((end - time_s[-1]) * watts for end, watts in adc.power_trace._pulses)
+            self.assertAlmostEqual((total_energy - idle_energy + remaining) / 100e-12, len(adc.get_eb_tx_s()), places=7)
+            adc.reset()
+            self.assertIsNone(adc.power)
+
+    def test_step_script_saves_run_cells_and_power_before_building_matrices(self):
         path      = pathlib.Path(__file__).resolve().parents[1] / "step_by_step.py"
         cells     = path.read_text().split("#In[]:")
         namespace = {"__file__": str(path)}
         exec("\n".join(line for line in cells[1].splitlines() if not line.lstrip().startswith("%")), namespace)
         exec(cells[2], namespace)
         with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
-            namespace.update(RUNS_N=2, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_s=[1000, 2000], CROSSINGS_FILE=pathlib.Path(directory) / "crossings.pkl", CHARACTERIZATION_FILE=pathlib.Path(directory) / "widths.pkl")
+            namespace.update(FORCE_RUN=True, RUNS_N=2, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_s=[1000, 2000], CROSSINGS_FILE=pathlib.Path(directory) / "crossings.pkl", CHARACTERIZATION_FILE=pathlib.Path(directory) / "widths.pkl")
             with contextlib.redirect_stdout(io.StringIO()):
                 for cell in cells[3:]:
                     exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), namespace)  # Skip IPython magics.
             self.assertNotIn("saved_runs", namespace)
             figures = [plt.figure(number) for number in plt.get_fignums()]  # Last-run trace figure plus the WC/WW figure.
             plt.close("all")
-            self.assertEqual(len(figures), 2)
+            self.assertEqual(len(figures), 3)
             trace_labels = [line.get_label() for axis in figures[0].axes for line in axis.get_lines()]
             self.assertIn("zoh.data", trace_labels)
-            matrix_titles = [axis.get_title() for axis in figures[1].axes if axis.get_title()]  # Exclude the colorbar axis.
-            self.assertEqual(matrix_titles, ["WW — cell normalization"])
+            matrix_titles = [axis.get_title(loc="left") for axis in figures[1].axes if axis.get_title(loc="left")]  # Exclude the colorbar axis.
+            self.assertEqual(matrix_titles, ["cell-normalized"])
             with namespace["CROSSINGS_FILE"].open("rb") as stream: saved = pickle.load(stream)
-            self.assertEqual(set(saved), {"input_signal", "crossing_runs"})
+            self.assertEqual(set(saved), {"input_signal", "crossing_runs", "power_runs", "cell_runs", "amplitude_edges_V", "slope_edges_V_s"})
             self.assertEqual(len(saved["crossing_runs"]), 2)
             for crossings in saved["crossing_runs"]:
                 self.assertIsInstance(crossings, timeseries.Timeseries)
@@ -151,6 +225,11 @@ class ChirpCharacterizationTests(unittest.TestCase):
                 self.assertTrue(np.all(np.diff(crossings.time) > 0))
             self.assertNotEqual(saved["crossing_runs"][0].params["noise_seed"], saved["crossing_runs"][1].params["noise_seed"])
             with namespace["CHARACTERIZATION_FILE"].open("rb") as stream: matrices = pickle.load(stream)
+            ratio  = namespace["POWER_BIN_RATIO"]
+            self.assertEqual(matrices["P"].shape, (len(np.arange(0, len(namespace["CHARAC_VIN_BINS_V"]), ratio)), len(np.arange(0, 2 * len(namespace["CHARAC_DVIN_BINS_V_S"]), ratio))))
+            self.assertAlmostEqual(matrices["fine_time_s"].sum(), 2 * (saved["input_signal"].time[-1] - saved["input_signal"].time[0]))
+            energy = sum(np.sum(power.data[:-1] * np.diff(power.time)) for power in saved["power_runs"])
+            self.assertAlmostEqual(matrices["power_energy_J"].sum() / energy, 1)
             self.assertAlmostEqual(sum(cell.sum() for row in matrices["C1"] for cell in row if cell is not None), 1)
             for row in matrices["W1"]:
                 for cell in row:
@@ -158,6 +237,22 @@ class ChirpCharacterizationTests(unittest.TestCase):
 
 
 class ChirpPlotTests(unittest.TestCase):
+    def test_power_plot_uses_one_scale_in_microwatts_with_40_percent_whiteness(self):
+        amplitudes = characterization.bin_limits([.25, .75])
+        slopes     = characterization.bin_limits([1, 10], mirrored=True, logarithmic=True)
+        power      = np.array([[0, 1, 2, np.nan], [0, 1, 2, 1]]) * 1e-6
+        fig, ax    = chirp_plots.plot_power_matrix(power, amplitudes, slopes)
+        fig.canvas.draw()
+        self.assertEqual(len(fig.axes), 2)
+        self.assertEqual(fig.axes[1].texts[0].get_text(), "Power (µW)")
+        self.assertEqual(ax.get_title(loc="left"), "time-weighted mean")
+        shades = ax.collections[0].get_facecolors()[:, :3]
+        for column, value in enumerate((0.0, .5, 1.0)):
+            np.testing.assert_allclose(shades[column], 1 + .6 * (np.asarray(chirp_plots.RELATIVE_CMAP(value)[:3]) - 1))  # Full color keeps 40% whiteness.
+        np.testing.assert_allclose(shades[3], [.75, .75, .75])
+        np.testing.assert_allclose(fig.axes[1].get_ylim(), [0, 2])
+        plt.close(fig)
+
     def test_zoh_starts_at_input_and_steps_by_signed_baseline_width(self):
         signal    = generator.generate_ramp_chirp(0, 1, [2])
         crossings = timeseries.Timeseries("events", time=[.1, .2, .3, .4], data=[1, 1, -1, 1], f_Hz=None, time_dtype=np.float64)
@@ -193,8 +288,8 @@ class ChirpPlotTests(unittest.TestCase):
         sigma   = np.array([[np.nan, 0], [0, 2]])
         shades  = chirp_plots.cell_colors(matrix, medians, sigma, 2, 2)
         np.testing.assert_allclose(shades[0, 0], [.75, .75, .75])                                        # Undefined cells are gray.
-        np.testing.assert_allclose(shades[0, 1], [1, 1, 1])                                              # Zero dispersion stays white.
-        np.testing.assert_allclose(shades[1, 0], [1, 1, 1])
+        np.testing.assert_allclose(shades[0, 1], 1 + .2 * (np.asarray(plt.get_cmap("RdYlGn")(.375)[:3]) - 1))  # Zero dispersion retains the median hue.
+        np.testing.assert_allclose(shades[1, 0], 1 + .2 * (np.asarray(plt.get_cmap("RdYlGn")(.5)[:3]) - 1))
         np.testing.assert_allclose(shades[1, 1], plt.get_cmap("RdYlGn")((50 + 200) / 400)[:3])  # +50% deviation at full color strength.
         clipped  = chirp_plots.cell_colors([[[1]]], np.array([[20.0]]), np.array([[2.0]]), 2, 2)         # 1000% clips to the +200% limit.
         np.testing.assert_allclose(clipped[0, 0], plt.get_cmap("RdYlGn")(1.0)[:3])
@@ -209,7 +304,9 @@ class ChirpPlotTests(unittest.TestCase):
         beyond   = chirp_plots.cell_colors([[[1]]], np.array([[20.0]]), np.array([[2.0]]), 2, 2, color_mode="relative")
         np.testing.assert_allclose(beyond[0, 0], chirp_plots.RELATIVE_CMAP(1.0)[:3])                     # Beyond 200% stays red.
         degenerate = chirp_plots.cell_colors([[None], [[1]]], np.array([[np.nan], [2]]), np.array([[np.nan], [0]]), 2, 0, color_mode="relative")
-        np.testing.assert_allclose(degenerate[1, 0], [1, 1, 1])                                          # Zero dispersion stays white.
+        np.testing.assert_allclose(degenerate[1, 0], 1 + .2 * (np.asarray(chirp_plots.RELATIVE_CMAP(.5)[:3]) - 1))  # All-zero dispersion still shows hue.
+        middle = chirp_plots.cell_colors([[[1]]], np.array([[2.0]]), np.array([[1.0]]), 2, 2, color_mode="relative")
+        np.testing.assert_allclose(middle[0, 0], 1 + .6 * (np.asarray(chirp_plots.RELATIVE_CMAP(.5)[:3]) - 1))  # Half dispersion gives 60% color strength.
         unsigned = chirp_plots.cell_colors([[[1], [1]]], np.array([[3., -3.]]), np.ones((1, 2)), 2, 1, "difference")
         signed   = chirp_plots.cell_colors([[[1], [1]]], np.array([[3., -3.]]), np.ones((1, 2)), 2, 1, "difference signed")
         np.testing.assert_allclose(unsigned[0, 0], unsigned[0, 1])
@@ -257,11 +354,16 @@ class ChirpPlotTests(unittest.TestCase):
         sigma[0, 1:] = [0, 1, 2]
         directions = [[None, 1, 1, 1], [-1, -1, 1, -1], [1, -1, -1, -1]]
         fig, ax    = chirp_plots.plot_width_matrices(matrix, medians, sigma, .0319, directions, amplitudes, slopes)
-        self.assertEqual(ax.get_title(), "WW — cell normalization")
+        self.assertEqual(ax.get_title(loc="left"), "cell-normalized")
+        self.assertEqual(ax.get_title(), "")
+        self.assertEqual([label.get_text() for label in ax.get_yticklabels()], ["0.0", "0.5", "1.0"])
+        self.assertEqual(ax.yaxis.label.get_fontfamily(), ["serif"])
         self.assertEqual(ax.get_aspect(), 1)  # Square cells, including overflow rows.
         self.assertEqual(fig._suptitle.get_text(), "Median width: 31.9 mV")
         self.assertEqual(fig.axes[1].texts[0].get_text(), "Median difference (%)")
-        self.assertEqual(fig.axes[2].texts[0].get_text(), "Intensity: 100 × σ / σ_max")
+        self.assertEqual(fig.axes[2].texts[0].get_text(), r"Intensity: $100 \times \sigma / \sigma_{\max}$")
+        reference = np.asarray(plt.get_cmap("RdYlGn")(0.0)[:3])
+        np.testing.assert_allclose(fig.axes[2].collections[-1].cmap(0.0)[:3], 1 + .2 * (reference - 1))
         interfaces = [line for line in ax.get_lines() if line.get_color() == "black"]
         self.assertEqual(len(interfaces), 2)                                   # Joined boundary polylines.
         np.testing.assert_allclose(interfaces[0].get_data(), ([1, 2, 2, 3, 3, 4], [1, 1, 2, 2, 1, 1]))
@@ -281,7 +383,7 @@ class ChirpPlotTests(unittest.TestCase):
         self.assertEqual(ticks, {2.0: "0"})  # No decades lie between this grid's finite positive limits.
         plt.close(fig)
         fig, ax = chirp_plots.plot_width_matrices(matrix, medians, sigma, .0319, directions, amplitudes, slopes, color_mode="relative")
-        self.assertEqual(fig.axes[1].texts[0].get_text(), "Relative median (%)")
+        self.assertEqual(fig.axes[1].texts[0].get_text(), "Relative median")
         np.testing.assert_allclose(fig.axes[1].get_ylim(), [0, 200])
         plt.close(fig)
 

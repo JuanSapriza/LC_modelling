@@ -21,7 +21,7 @@ from tools import utils
 
 #In[]:
 # Settings
-
+FORCE_RUN                   = False
 
 ROOT                        = pathlib.Path(__file__).resolve().parent       # Repository root used to locate the ADC definition.
 ADC_NAME                    = "rtvcm_adc"                                    # Factory filename in adc/definitions, without .py.
@@ -30,12 +30,13 @@ AMPLITUDE_HIGH_V            = 1.0                                           # Ma
 CHARAC_VIN_BINS_V           = np.linspace(0.1,1.0,40)                        # Amplitude bin centers; midpoint limits, outermost bins extend to ±inf.
 SLOPES_V_s                  = np.logspace(-1,3,20)                        # Positive ramp slopes; each produces one upward/downward triangle.
 CHARAC_DVIN_BINS_V_S        = SLOPES_V_s                                   # Slope bin centers; geometric midpoint edges, innermost bins reach zero, mirrored.
-RUNS_N                      = 10                                             # Number of independent runs of the complete chirp.
+RUNS_N                      = 3                                             # Number of independent runs of the complete chirp.
 NEW_NOISE_SEED              = True                                          # Advance the reproducible noise-seed sequence before each run.
 CHARAC_DEV_NORM_W_BINS      = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2]     # Positive width-deviation bin centers; geometric midpoint edges, mirrored.
-CROSSINGS_FILE              = ROOT / "runs" / "characterizations" / f"{ADC_NAME}_chirp_crossings.pkl"  # Input chirp and event Timeseries only.
+CROSSINGS_FILE              = ROOT / "runs" / "characterizations" / f"{ADC_NAME}_chirp_crossings.pkl"  # Input, crossings, power Timeseries, and timestamp cell assignments.
 CHARACTERIZATION_FILE       = ROOT / "runs" / "characterizations" / f"{ADC_NAME}_chirp_widths.pkl"     # Width histograms, normalization, and bin coordinates.
 PLOT_MATRICES               = True                                          # Show WW using cell median hue and dispersion color strength.
+POWER_BIN_RATIO             = 1                                             # Group this many amplitude and slope bins for the power matrix.
 COLOR_MODE                  = "relative"                                    # Hue: "relative" (0–200%), "difference" (deviation), or "difference signed" (direction times deviation).
 
 EMPIRICAL = simulation.EmpiricalSimulationParameters(
@@ -67,38 +68,49 @@ print(f"Chirp: {chirp.time[-1] - chirp.time[0]:g} s, {len(SLOPES_V_s)} slope set
 
 
 #In[]:
-# Run the ADC and retain only signed crossing Timeseries
+# Run the ADC and assign each simulation timestamp to the fine characterization grid
 
-adc, _, _     = storage.load_adc_definition(ROOT, ADC_NAME)
-adc.verbose   = False
-crossing_runs = []
+if FORCE_RUN:
+    adc, _, _         = storage.load_adc_definition(ROOT, ADC_NAME)
+    adc.verbose       = False
+    crossing_runs     = []
+    power_runs        = []
+    cell_runs         = []
+    amplitude_edges_V = characterization.bin_limits(CHARAC_VIN_BINS_V)
+    slope_edges_V_s   = characterization.bin_limits(CHARAC_DVIN_BINS_V_S, mirrored=True, logarithmic=True)
 
-for run_index in range(RUNS_N):
-    adc.reset(new_noise_seed=NEW_NOISE_SEED)
-    adc.load_input_signal(chirp)
-    adc.run(fs_Hz=EMPIRICAL.sampling_frequency_Hz, adaptive_sampling=EMPIRICAL.adaptive_sampling)  # In-place percent bar updates within each run.
-    crossings                      = timeseries.Timeseries(f"Crossings {run_index + 1}", time=adc.get_eb_tx_s(), data=adc.get_eb_dirs(), f_Hz=None, time_dtype=np.float64)
-    crossings.params["noise_seed"] = adc.comps.noise.seed
-    crossing_runs.append(crossings)
-    print(f"Run {run_index + 1}/{RUNS_N}: UP {np.count_nonzero(crossings.data == 1)}, DOWN {np.count_nonzero(crossings.data == -1)}")
+    for run_index in range(RUNS_N):
+        adc.reset(new_noise_seed=NEW_NOISE_SEED)
+        adc.load_input_signal(chirp)
+        adc.run(fs_Hz=EMPIRICAL.sampling_frequency_Hz, adaptive_sampling=EMPIRICAL.adaptive_sampling)  # In-place percent bar updates within each run.
+        cell_runs.append(characterization.assign_run_cells(chirp, adc.sim_input_signal.time, amplitude_edges_V, slope_edges_V_s))
+        power_runs.append(adc.power)
+        crossings                      = timeseries.Timeseries(f"Crossings {run_index + 1}", time=adc.get_eb_tx_s(), data=adc.get_eb_dirs(), f_Hz=None, time_dtype=np.float64)
+        crossings.params["noise_seed"] = adc.comps.noise.seed
+        crossing_runs.append(crossings)
+        print(f"Run {run_index + 1}/{RUNS_N}: UP {np.count_nonzero(crossings.data == 1)}, DOWN {np.count_nonzero(crossings.data == -1)}")
 
 
 #In[]:
-# Save the input and event records
+# Save the input, event and power records, and shared cell assignments
 
 CROSSINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
 with CROSSINGS_FILE.open("wb") as stream:
-    pickle.dump({"input_signal": chirp, "crossing_runs": crossing_runs}, stream, protocol=pickle.HIGHEST_PROTOCOL)
-print(f"Saved input and crossings: {CROSSINGS_FILE}")
+    pickle.dump({"input_signal": chirp, "crossing_runs": crossing_runs, "power_runs": power_runs, "cell_runs": cell_runs, "amplitude_edges_V": amplitude_edges_V, "slope_edges_V_s": slope_edges_V_s}, stream, protocol=pickle.HIGHEST_PROTOCOL)
+print(f"Saved input, crossings, power, and cells: {CROSSINGS_FILE}")
 
 
 #In[]:
-# Load the input and crossings for characterization
+# Load the saved runs and their grid for characterization
 
 with CROSSINGS_FILE.open("rb") as stream:
     saved_runs = pickle.load(stream)
-chirp         = saved_runs["input_signal"]
-crossing_runs = saved_runs["crossing_runs"]
+chirp             = saved_runs["input_signal"]
+crossing_runs     = saved_runs["crossing_runs"]
+power_runs        = saved_runs["power_runs"]
+cell_runs         = saved_runs["cell_runs"]
+amplitude_edges_V = saved_runs["amplitude_edges_V"]
+slope_edges_V_s   = saved_runs["slope_edges_V_s"]
 del saved_runs
 
 
@@ -106,9 +118,11 @@ del saved_runs
 # Reduce consecutive same-direction crossings to (Vin, Vin', width, direction)
 
 characterization_array = []
+record_cells           = []
 progress               = utils.timed_progress("Reducing crossing runs", len(crossing_runs))
 for run_index, crossings in enumerate(crossing_runs):
     characterization_array.extend(characterization.interval_records(chirp, crossings))
+    record_cells.extend(characterization.crossing_cells(crossings, cell_runs[run_index]))
     progress(run_index)
 print("")
 print(f"Same-direction intervals: {len(characterization_array)}")
@@ -117,9 +131,7 @@ print(f"Same-direction intervals: {len(characterization_array)}")
 #In[]:
 # Group records into independent amplitude/slope cells
 
-amplitude_edges_V                          = characterization.bin_limits(CHARAC_VIN_BINS_V)
-slope_edges_V_s                            = characterization.bin_limits(CHARAC_DVIN_BINS_V_S, mirrored=True, logarithmic=True)
-characterization_matrix, undefined_reasons = characterization.group_records(characterization_array, amplitude_edges_V, slope_edges_V_s, return_reasons=True)
+characterization_matrix, undefined_reasons = characterization.group_records(characterization_array, amplitude_edges_V, slope_edges_V_s, return_reasons=True, cell_indices=record_cells)
 
 
 #In[]:
@@ -146,11 +158,27 @@ print(f"Count in defined cells: {sum(int(cell.sum()) for row in counts for cell 
 
 
 #In[]:
+# Accumulate power energy and time across all runs, then combine neighboring fine cells
+
+fine_energy_J = np.zeros((len(amplitude_edges_V) - 1, len(slope_edges_V_s) - 1))
+fine_time_s   = np.zeros_like(fine_energy_J)
+progress      = utils.timed_progress("Averaging power runs", len(power_runs))
+for run_index, power in enumerate(power_runs):
+    energy_J, exposure_s = characterization.power_totals(power, cell_runs[run_index], fine_energy_J.shape)
+    fine_energy_J       += energy_J
+    fine_time_s         += exposure_s
+    progress(run_index)
+print("")
+P, power_energy_J, power_time_s, power_amplitude_edges_V, power_slope_edges_V_s = characterization.coarse_power(fine_energy_J, fine_time_s, amplitude_edges_V, slope_edges_V_s, POWER_BIN_RATIO)
+print(f"Power grid: {P.shape}; mean over characterization time: {fine_energy_J.sum() / fine_time_s.sum() * 1e6:g} µW")
+
+
+#In[]:
 # Save the completed characterization
 
 CHARACTERIZATION_FILE.parent.mkdir(parents=True, exist_ok=True)
 with CHARACTERIZATION_FILE.open("wb") as stream:
-    pickle.dump({"adc_name": ADC_NAME, "amplitude_edges_V": amplitude_edges_V, "slope_edges_V_s": slope_edges_V_s, "deviation_edges": deviation_edges, "baseline_width_V": baseline_width_V, "width_edges_V": width_edges_V, "directions": directions, "counts": counts, "C1": C1, "W1": W1, "cell_medians_V": cell_medians_V, "cell_sigma_V": cell_sigma_V, "undefined_reasons": undefined_reasons}, stream, protocol=pickle.HIGHEST_PROTOCOL)
+    pickle.dump({"adc_name": ADC_NAME, "amplitude_edges_V": amplitude_edges_V, "slope_edges_V_s": slope_edges_V_s, "deviation_edges": deviation_edges, "baseline_width_V": baseline_width_V, "width_edges_V": width_edges_V, "directions": directions, "counts": counts, "C1": C1, "W1": W1, "cell_medians_V": cell_medians_V, "cell_sigma_V": cell_sigma_V, "undefined_reasons": undefined_reasons, "P": P, "fine_energy_J": fine_energy_J, "fine_time_s": fine_time_s, "power_energy_J": power_energy_J, "power_time_s": power_time_s, "power_amplitude_edges_V": power_amplitude_edges_V, "power_slope_edges_V_s": power_slope_edges_V_s, "power_bin_ratio": POWER_BIN_RATIO, "power_parameters": power_runs[0].params["power_parameters"]}, stream, protocol=pickle.HIGHEST_PROTOCOL)
 print(f"Saved characterization: {CHARACTERIZATION_FILE}")
 
 
@@ -159,13 +187,21 @@ print(f"Saved characterization: {CHARACTERIZATION_FILE}")
 %matplotlib inline
 
 if PLOTTING.enabled:
-    adc.zoh      = reconstruction.zoh_from_crossings(chirp, crossing_runs[-1], baseline_width_V)  # Start at Vin(0) and step by direction times the baseline width.
-    subplot_rows = PLOTTING.validate(adc)              # Drop unavailable traces with a printed notice.
-    empirical_plots.plot_run(adc, subplot_rows)
+    try:
+        adc.zoh      = reconstruction.zoh_from_crossings(chirp, crossing_runs[-1], baseline_width_V)  # Start at Vin(0) and step by direction times the baseline width.
+        subplot_rows = PLOTTING.validate(adc)              # Drop unavailable traces with a printed notice.
+        empirical_plots.plot_run(adc, subplot_rows)
+    except NameError:
+        pass
+
+#In[]:
+# Show the cell-conditioned width matrix
+
+if PLOT_MATRICES: chirp_plots.plot_width_matrices(W1, cell_medians_V, cell_sigma_V, baseline_width_V, directions, amplitude_edges_V, slope_edges_V_s, color_mode=COLOR_MODE)
 
 
 #In[]:
-# Show the global and cell-conditioned width matrices
+# Show mean power in the coarser amplitude/slope cells
 
-if PLOT_MATRICES: chirp_plots.plot_width_matrices(W1, cell_medians_V, cell_sigma_V, baseline_width_V, directions, amplitude_edges_V, slope_edges_V_s, color_mode=COLOR_MODE)
+if PLOT_MATRICES: chirp_plots.plot_power_matrix(P, power_amplitude_edges_V, power_slope_edges_V_s)
 if PLOTTING.enabled or PLOT_MATRICES: plt.show()

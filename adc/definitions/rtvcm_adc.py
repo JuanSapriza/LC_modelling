@@ -1,4 +1,5 @@
 from adc.adc import DesignParameters, LC_ADC, RES_GEN_TYPE
+from adc import power
 
 
 def make_adc():
@@ -24,4 +25,5 @@ def make_adc():
         max_noise_V=1e-3,
         noise_seed=0,
     )
-    return LC_ADC(name, design_parameters=design, verbose=False)
+    supply = power.PowerParameters(idle_amplitudes_V=(.1, .9), idle_power_W=(1.55e-6, 1.25e-6), crossing_energy_J=100e-12, extrapolate_idle=True, description="Linear idle power through (0.1 V, 1.55 µW) and (0.9 V, 1.25 µW); 100 pJ per crossing")
+    return LC_ADC(name, design_parameters=design, verbose=False, power_parameters=supply)

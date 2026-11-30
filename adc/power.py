@@ -11,6 +11,7 @@ class PowerParameters:
     crossing_energy_J: float = 0.0
     conversion_energy_J: float = 0.0
     description: str = "User-specified behavioral power; not measured supply current"
+    extrapolate_idle: bool = False
 
     def validate(self):
         amplitudes = np.asarray(self.idle_amplitudes_V, dtype=float)
@@ -27,9 +28,15 @@ class PowerParameters:
 
     def idle(self, voltage_V):
         voltage = np.asarray(voltage_V, dtype=float)
-        if np.any(voltage < self.idle_amplitudes_V[0]) or np.any(voltage > self.idle_amplitudes_V[-1]):
+        if not self.extrapolate_idle and (np.any(voltage < self.idle_amplitudes_V[0]) or np.any(voltage > self.idle_amplitudes_V[-1])):
             raise ValueError("Input is outside the characterized idle-power amplitude range")
-        return np.interp(voltage, self.idle_amplitudes_V, self.idle_power_W)
+        result = np.interp(voltage, self.idle_amplitudes_V, self.idle_power_W)
+        if self.extrapolate_idle:
+            low_slope  = (self.idle_power_W[1] - self.idle_power_W[0]) / (self.idle_amplitudes_V[1] - self.idle_amplitudes_V[0])
+            high_slope = (self.idle_power_W[-1] - self.idle_power_W[-2]) / (self.idle_amplitudes_V[-1] - self.idle_amplitudes_V[-2])
+            result     = np.where(voltage < self.idle_amplitudes_V[0], self.idle_power_W[0] + low_slope * (voltage - self.idle_amplitudes_V[0]), result)
+            result     = np.where(voltage > self.idle_amplitudes_V[-1], self.idle_power_W[-1] + high_slope * (voltage - self.idle_amplitudes_V[-1]), result)
+        return result
 
 
 class PowerTrace:

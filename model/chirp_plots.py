@@ -1,5 +1,6 @@
 """Trace-independent presentation of chirp width cells and undefined-cell reasons."""
 
+import importlib
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib import colors
@@ -7,6 +8,8 @@ from matplotlib import cm
 from matplotlib import ticker
 from matplotlib.ticker import PercentFormatter
 from mpl_toolkits import axes_grid1
+
+matrix_format = importlib.import_module("figures.format.matrix-heatmap")
 
 
 def bin_label(low, high):
@@ -18,6 +21,8 @@ def clamped_edges(edges):
     """Place infinite overflow edges one full bin beyond the finite ends."""
     edges  = np.asarray(edges, dtype=float)
     finite = edges[np.isfinite(edges)]
+    if len(finite) == 0: return np.asarray([matrix_format.VOLTAGE_TICKS[0], matrix_format.VOLTAGE_TICKS[-1]])
+    if len(finite) == 1: return np.asarray([min(matrix_format.VOLTAGE_TICKS[0], finite[0] - .5), finite[0], max(matrix_format.VOLTAGE_TICKS[-1], finite[0] + .5)])
     return np.where(edges == -np.inf, finite[0] - (finite[1] - finite[0]), np.where(edges == np.inf, finite[-1] + (finite[-1] - finite[-2]), edges))
 
 
@@ -35,6 +40,7 @@ def slope_ticks(slope_limits_V_s):
     """Label the zero edge and the decade magnitudes present in the grid on the equal-width slope axis."""
     limits  = np.asarray(slope_limits_V_s, dtype=float)
     finite  = limits[np.isfinite(limits)]
+    if not np.any(finite > 0): return np.asarray([float(np.searchsorted(limits, 0))]), ["0"]
     lowest  = max(0, int(np.ceil(np.log10(finite[finite > 0].min()))))
     highest = int(np.floor(np.log10(finite.max())))
     ticks   = [(float(np.searchsorted(limits, 0)), "0")]   # Mirrored grids always carry zero as a shared cell edge.
@@ -51,6 +57,7 @@ def slope_minor_ticks(slope_limits_V_s):
     """Place unlabeled logarithmic ticks within the finite positive and negative slope ranges."""
     limits    = np.asarray(slope_limits_V_s, dtype=float)
     positive  = limits[np.isfinite(limits) & (limits > 0)]
+    if not len(positive): return np.asarray([])
     positions = []
     for exponent in range(int(np.floor(np.log10(positive.min()))), int(np.floor(np.log10(positive.max()))) + 1):
         for multiple in range(1, 10):
@@ -76,15 +83,14 @@ def undefined_cell_messages(reasons, amplitude_edges_V, slope_edges_V_s):
     return messages
 
 
-RELATIVE_CMAP = colors.LinearSegmentedColormap.from_list("blue_green_red", ["blue", "green", "red"], N=257)  # Blue below, green at, red above the global median.
+RELATIVE_CMAP = matrix_format.RELATIVE_CMAP
 
 
 def color_scale(color_mode):
     """Return the shared cell/colorbar scale and its label."""
-    if color_mode == "relative": return cm.ScalarMappable(norm=colors.Normalize(0, 200, clip=True), cmap=RELATIVE_CMAP), "Cell median (% of global median width)"
-    if color_mode == "difference": return cm.ScalarMappable(norm=colors.Normalize(-200, 200, clip=True), cmap="RdYlGn"), "Cell median deviation (% of global median width)"
-    if color_mode == "difference signed": return cm.ScalarMappable(norm=colors.Normalize(-200, 200, clip=True), cmap="RdYlGn"), "Direction-signed median deviation (% of global median width)"
-    raise ValueError(f"Unknown color mode: {color_mode}")
+    if color_mode not in matrix_format.HUE_LIMITS: raise ValueError(f"Unknown color mode: {color_mode}")
+    cmap = matrix_format.RELATIVE_CMAP if color_mode == "relative" else matrix_format.DIFFERENCE_CMAP
+    return cm.ScalarMappable(norm=colors.Normalize(*matrix_format.HUE_LIMITS[color_mode], clip=True), cmap=cmap), matrix_format.HUE_LABELS[color_mode]
 
 
 def cell_colors(matrix, medians_V, sigma_V, baseline_width_V, sigma_max_V, color_mode="difference"):
@@ -98,8 +104,9 @@ def cell_colors(matrix, medians_V, sigma_V, baseline_width_V, sigma_max_V, color
     if color_mode == "difference signed": percent = np.sign(medians) * percent
     hue      = scale.to_rgba(percent)[..., :3]
     strength = sigma / sigma_max_V if sigma_max_V > 0 else np.zeros_like(sigma)
+    strength = matrix_format.MIN_COLOR_STRENGTH + (1 - matrix_format.MIN_COLOR_STRENGTH) * strength
     rgb      = 1.0 + strength[..., None] * (hue - 1.0)
-    rgb[~valid] = .75
+    rgb[~valid] = matrix_format.UNDEFINED_COLOR
     return rgb
 
 
@@ -168,48 +175,68 @@ def inside_colorbar(fig, scale, axis, label, label_color="white", ticks=None):
     """Draw a colorbar with visible right-hand ticks and a bottom-aligned label inside it."""
     bar = fig.colorbar(scale, cax=axis, format=PercentFormatter(), ticks=ticks)
     bar.ax.tick_params(axis="y", which="major", right=True, labelright=True, left=False, labelleft=False, colors="black")
-    bar.ax.text(.5, .025, label, transform=bar.ax.transAxes, color=label_color, rotation=90, rotation_mode="anchor", ha="left", va="center", fontsize=8)
+    bar.ax.text(*matrix_format.BAR_LABEL_POSITION, label, transform=bar.ax.transAxes, color=label_color, rotation=90, rotation_mode="anchor", ha="left", va="center", fontsize=matrix_format.BAR_LABEL_SIZE)
     return bar
 
 
-def plot_width_matrices(WW, medians_V, sigma_V, baseline_width_V, directions, amplitude_edges_V, slope_edges_V_s, color_mode="difference"):
-    """Draw WW with equal-width log-reading slope cells, gray undefined cells, black direction interfaces, and a mode colorbar."""
-    defined             = np.asarray([[cell is not None for cell in row] for row in WW])
-    sigma_max           = float(np.max(sigma_V[defined])) if np.any(defined) else 0.0
-    shades              = cell_colors(WW, medians_V, sigma_V, baseline_width_V, sigma_max, color_mode)
-    positions           = np.arange(len(slope_edges_V_s), dtype=float)   # Equal cell widths; the ticks carry the log slope values.
-    fig, ax             = plt.subplots(figsize=(5, 5.2), layout="none")
+def style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, note):
+    """Apply the shared cell-coordinate axes, ticks, guides, and small matrix note."""
+    positions           = np.arange(len(slope_edges_V_s), dtype=float)
     amplitude_positions = np.arange(len(amplitude_edges_V), dtype=float)
     amplitude_limits    = clamped_edges(amplitude_edges_V)
-    fig.subplots_adjust(left=.13, right=.85, bottom=.14, top=.87)  # Reserve canvas space for the outer colorbar tick labels.
-    ax.pcolormesh(positions, amplitude_positions, shades, edgecolors="gray", linewidth=.4)
-    for x, y in division_lines(directions, amplitude_edges_V): ax.plot(x, y, color="black", linewidth=1.5, linestyle="--", dash_capstyle="butt", zorder=4)
     tick_positions, tick_labels = slope_ticks(slope_edges_V_s)
     ax.set_xticks(tick_positions, tick_labels)
     ax.set_xticks(slope_minor_ticks(slope_edges_V_s), minor=True)
     ax.xaxis.set_minor_formatter(ticker.NullFormatter())
-    ax.tick_params(axis="x", which="minor", length=2)
-    voltage_ticks = ticker.MaxNLocator(nbins=7).tick_values(amplitude_limits[0], amplitude_limits[-1])
-    voltage_ticks = voltage_ticks[(voltage_ticks >= amplitude_limits[0]) & (voltage_ticks <= amplitude_limits[-1])]
-    ax.set_yticks(np.interp(voltage_ticks, amplitude_limits, amplitude_positions), [f"{value:g}" for value in voltage_ticks])
+    ax.tick_params(axis="x", which="minor", length=matrix_format.MINOR_TICK_LENGTH)
+    voltage_ticks = matrix_format.VOLTAGE_TICKS
+    ax.set_yticks(np.interp(voltage_ticks, amplitude_limits, amplitude_positions), [format(value, matrix_format.VOLTAGE_FORMAT) for value in voltage_ticks])
     zero_edge = float(np.searchsorted(slope_edges_V_s, 0))   # Mirrored center grids always carry zero as a shared cell edge.
-    ax.axvline(zero_edge, color="gray", linewidth=1.5)
-    if amplitude_limits[0] <= .5 <= amplitude_limits[-1]: ax.axhline(np.interp(.5, amplitude_limits, amplitude_positions), color="gray", linewidth=1.5)
+    ax.axvline(zero_edge, color=matrix_format.GUIDE_COLOR, linewidth=matrix_format.GUIDE_WIDTH)
+    if amplitude_limits[0] <= matrix_format.VOLTAGE_GUIDE <= amplitude_limits[-1]: ax.axhline(np.interp(matrix_format.VOLTAGE_GUIDE, amplitude_limits, amplitude_positions), color=matrix_format.GUIDE_COLOR, linewidth=matrix_format.GUIDE_WIDTH)
     ax.set_aspect("equal")                             # Every cell, including overflow rows, is square.
     ax.set_xlim(positions[0], positions[-1])
     ax.set_ylim(amplitude_positions[0], amplitude_positions[-1])
     ax.set_xlabel("Input slope (V/s)")
     ax.set_ylabel("Input voltage (V)")
-    ax.set_title("WW — cell normalization")
-    scale, _      = color_scale(color_mode)
+    ax.set_title(note, color=matrix_format.NOTE_COLOR, fontsize=matrix_format.NOTE_SIZE, loc="left")
+
+
+def plot_width_matrices(WW, medians_V, sigma_V, baseline_width_V, directions, amplitude_edges_V, slope_edges_V_s, color_mode="difference"):
+    """Draw WW using median hue and dispersion strength with shared paper-style axes."""
+    defined   = np.asarray([[cell is not None for cell in row] for row in WW])
+    sigma_max = float(np.max(sigma_V[defined])) if np.any(defined) else 0.0
+    shades    = cell_colors(WW, medians_V, sigma_V, baseline_width_V, sigma_max, color_mode)
+    fig, ax   = matrix_format.subplots(defined.shape, colorbars=2)
+    ax.pcolormesh(np.arange(len(slope_edges_V_s)), np.arange(len(amplitude_edges_V)), shades, edgecolors=matrix_format.CELL_EDGE_COLOR, linewidth=matrix_format.CELL_EDGE_WIDTH)
+    for x, y in division_lines(directions, amplitude_edges_V): ax.plot(x, y, color=matrix_format.DIRECTION_COLOR, linewidth=matrix_format.DIRECTION_WIDTH, linestyle=matrix_format.DIRECTION_STYLE, dash_capstyle="butt", zorder=4)
+    style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, matrix_format.NOTE)
+    scale, hue_label = color_scale(color_mode)
     divider       = axes_grid1.make_axes_locatable(ax)
-    hue_axis      = divider.append_axes("right", size="7%", pad=.12)
-    strength_axis = divider.append_axes("right", size="7%", pad=.55)
-    hue_label     = {"relative": "Relative median (%)", "difference": "Median difference (%)", "difference signed": "Signed median difference (%)"}[color_mode]
-    inside_colorbar(fig, scale, hue_axis, hue_label)
-    reference     = plt.get_cmap("RdYlGn")(0.0)[:3]        # Red at the bottom of the difference colormap.
-    intensity_map = colors.LinearSegmentedColormap.from_list("white_to_red", ["white", reference])
+    hue_axis      = divider.append_axes("right", size=matrix_format.COLORBAR_SIZE, pad=matrix_format.HUE_PAD)
+    strength_axis = divider.append_axes("right", size=matrix_format.COLORBAR_SIZE, pad=matrix_format.INTENSITY_PAD)
+    inside_colorbar(fig, scale, hue_axis, hue_label, label_color=matrix_format.HUE_LABEL_COLOR)
+    reference     = np.asarray(plt.get_cmap(matrix_format.DIFFERENCE_CMAP)(0.0)[:3])  # Red at the bottom of the difference colormap.
+    minimum       = 1.0 + matrix_format.MIN_COLOR_STRENGTH * (reference - 1.0)
+    intensity_map = colors.LinearSegmentedColormap.from_list("pale_to_red", [minimum, reference])
     intensity     = cm.ScalarMappable(norm=colors.Normalize(0, 100), cmap=intensity_map)
-    inside_colorbar(fig, intensity, strength_axis, "Intensity: 100 × σ / σ_max", label_color="black", ticks=np.arange(0, 101, 20))
-    fig.suptitle(f"Median width: {baseline_width_V * 1e3:1.1f} mV")
+    inside_colorbar(fig, intensity, strength_axis, matrix_format.INTENSITY_LABEL, label_color=matrix_format.STRENGTH_LABEL_COLOR, ticks=matrix_format.INTENSITY_TICKS)
+    matrix_format.title(fig, f"Median width: {baseline_width_V * 1e3:1.1f} mV")
+    return fig, ax
+
+
+def plot_power_matrix(power_W, amplitude_edges_V, slope_edges_V_s):
+    """Draw conditional mean supply power with one full-strength blue/green/red color scale."""
+    power_uW = np.asarray(power_W) * 1e6
+    fig, ax  = matrix_format.subplots(power_uW.shape, colorbars=1)
+    cmap     = matrix_format.POWER_CMAP.copy()
+    cmap.set_bad(str(matrix_format.UNDEFINED_COLOR))
+    maximum  = float(np.nanmax(power_uW)) if np.any(np.isfinite(power_uW)) else 1.0
+    mesh     = ax.pcolormesh(np.arange(len(slope_edges_V_s)), np.arange(len(amplitude_edges_V)), np.ma.masked_invalid(power_uW), cmap=cmap, norm=colors.Normalize(0, max(maximum, np.finfo(float).eps)), edgecolors=matrix_format.CELL_EDGE_COLOR, linewidth=matrix_format.CELL_EDGE_WIDTH)
+    style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, matrix_format.POWER_NOTE)
+    divider  = axes_grid1.make_axes_locatable(ax)
+    bar_axis = divider.append_axes("right", size=matrix_format.COLORBAR_SIZE, pad=matrix_format.HUE_PAD)
+    bar      = fig.colorbar(mesh, cax=bar_axis)
+    bar.ax.text(*matrix_format.BAR_LABEL_POSITION, matrix_format.POWER_LABEL, transform=bar.ax.transAxes, color=matrix_format.HUE_LABEL_COLOR, rotation=90, rotation_mode="anchor", ha="left", va="center", fontsize=matrix_format.BAR_LABEL_SIZE)
+    matrix_format.title(fig, matrix_format.POWER_TITLE)
     return fig, ax

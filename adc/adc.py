@@ -600,6 +600,7 @@ class LC_ADC(CharacterizableADC):
         self._busy_until_s  = -np.inf       # next decision only after the previous one is applied
         self._previous_residue_time_s = None
         self.power_trace = PowerTrace()
+        self.power = None
         self._power_event_count = 0
         self._power_step_s = 0.0
         self.comps.reset(new_noise_seed=new_noise_seed)
@@ -774,6 +775,7 @@ class LC_ADC(CharacterizableADC):
             if update_progress is not None: print("")
             self.run_time_s       = np.asarray(self.run_time_s, dtype=np.float64)
             self.sim_input_signal = Timeseries(f"Input: {self.input_signal}", time=self.run_time_s, data=self.comps.Vin.outs_V, f_Hz=None, time_dtype=np.float64)
+            self.save_power_timeseries()
             return
 
         source_fs_Hz    = self.input_signal.params[TSP_F_HZ]
@@ -806,6 +808,14 @@ class LC_ADC(CharacterizableADC):
                 print(f"\r{100*t_s/tf_s:1.2f} %", end='')
         if progress and not callable(progress):
             print("")
+        self.save_power_timeseries()
+
+    def save_power_timeseries(self):
+        """Expose the native left-held supply trace as a result Timeseries in watts."""
+        if self.power_parameters is None: return
+        self.power = Timeseries("Supply power (W)", time=self.power_trace.time_s, data=self.power_trace.power_W, f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
+        self.power.params["power_parameters"] = self.power_parameters
+        self.power.params["interpolation"]    = "previous"
 
     @staticmethod
     def validate_adaptive_sampling(adaptive_sampling):

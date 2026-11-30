@@ -29,13 +29,82 @@ def bin_limits(centers, mirrored=False, logarithmic=False):
     return limits
 
 
-def group_records(records, amplitude_edges_V, slope_edges_V_s, return_reasons=False):
+def input_cell_indices(input_signal, time_s, amplitude_limits, slope_limits):
+    """Assign input voltage and its right-hand piecewise-linear slope to fine-grid cells."""
+    segment = np.clip(np.searchsorted(input_signal.time, time_s, side="right") - 1, 0, len(input_signal.time) - 2)
+    slopes  = np.diff(input_signal.data) / np.diff(input_signal.time)
+    voltage = np.interp(time_s, input_signal.time, input_signal.data)
+    return np.column_stack((np.searchsorted(amplitude_limits, voltage, side="right") - 1, np.searchsorted(slope_limits, slopes[segment], side="right") - 1)).astype(np.int32)
+
+
+def assign_run_cells(input_signal, simulation_time_s, amplitude_limits, slope_limits):
+    """Map simulation timestamps and exact input-cell residence intervals onto the same fine grid."""
+    time_s   = np.asarray(simulation_time_s, dtype=np.float64)
+    start    = input_signal.time[:-1]
+    duration = np.diff(input_signal.time)
+    voltage  = input_signal.data[:-1]
+    change   = np.diff(input_signal.data)
+    moving   = change != 0
+    cuts     = [time_s[[0, -1]], input_signal.time]
+    for boundary in amplitude_limits[1:-1]:
+        fraction = (boundary - voltage[moving]) / change[moving]
+        inside   = (fraction > 0) & (fraction < 1)
+        cuts.append(start[moving][inside] + fraction[inside] * duration[moving][inside])
+    partition = np.unique(np.concatenate(cuts))
+    partition = partition[(partition >= time_s[0]) & (partition <= time_s[-1])]
+    midpoints = partition[:-1] + np.diff(partition) / 2
+    return {"time_s": time_s, "indices": input_cell_indices(input_signal, time_s, amplitude_limits, slope_limits), "partition_time_s": partition, "partition_indices": input_cell_indices(input_signal, midpoints, amplitude_limits, slope_limits)}
+
+
+def crossing_cells(crossings, run_cells):
+    """Look up the ending-crossing cells for the same pairs accepted by interval_records."""
+    endings = crossings.time[1:][crossings.data[:-1] == crossings.data[1:]]
+    indices = np.searchsorted(run_cells["time_s"], endings)
+    if not np.array_equal(run_cells["time_s"][indices], endings): raise ValueError("Crossings must coincide with saved simulation timestamps")
+    return run_cells["indices"][indices]
+
+
+def power_totals(power, run_cells, shape):
+    """Integrate left-held power and residence time using the saved fine-grid input partition."""
+    partition = run_cells["partition_time_s"]
+    if power.time[0] > partition[0] or power.time[-1] < partition[-1]: raise ValueError("Power must cover the complete input-cell partition")
+    time_s    = np.unique(np.concatenate((partition, power.time[(power.time >= partition[0]) & (power.time <= partition[-1])])))
+    duration  = np.diff(time_s)
+    indices   = np.searchsorted(partition, time_s[:-1], side="right") - 1
+    cells     = run_cells["partition_indices"][indices]
+    watts     = power.data[np.searchsorted(power.time, time_s[:-1], side="right") - 1]
+    flat      = np.ravel_multi_index(cells.T, shape)
+    exposure  = np.bincount(flat, weights=duration, minlength=np.prod(shape)).reshape(shape)
+    energy    = np.bincount(flat, weights=watts * duration, minlength=np.prod(shape)).reshape(shape)
+    return energy, exposure
+
+
+def coarse_power(energy_J, exposure_s, amplitude_limits, slope_limits, ratio):
+    """Pool energy and residence time over adjacent cells without merging opposite slope signs."""
+    if int(ratio) != ratio or ratio < 1: raise ValueError("Power bin ratio must be a positive integer")
+    ratio       = int(ratio)
+    zero        = int(np.searchsorted(slope_limits, 0))
+    rows        = np.arange(0, energy_J.shape[0], ratio)
+    negative    = np.arange(zero, 0, -ratio)[::-1]
+    columns     = np.unique(np.concatenate(([0], negative, np.arange(zero, energy_J.shape[1], ratio))))
+    energy      = np.add.reduceat(np.add.reduceat(energy_J, rows, axis=0), columns, axis=1)
+    exposure    = np.add.reduceat(np.add.reduceat(exposure_s, rows, axis=0), columns, axis=1)
+    power       = np.divide(energy, exposure, out=np.full_like(energy, np.nan), where=exposure > 0)
+    amplitudes  = np.asarray(amplitude_limits)[np.append(rows, energy_J.shape[0])]
+    slopes      = np.asarray(slope_limits)[np.append(columns, energy_J.shape[1])]
+    return power, energy, exposure, amplitudes, slopes
+
+
+def group_records(records, amplitude_edges_V, slope_edges_V_s, return_reasons=False, cell_indices=None):
     """Assign records to left-inclusive cells and empty cells with mixed event directions."""
     cells   = [[[] for _ in range(len(slope_edges_V_s) - 1)] for _ in range(len(amplitude_edges_V) - 1)]
     reasons = [[None for cell in row] for row in cells]
-    for record in records:
-        amplitude_index = np.searchsorted(amplitude_edges_V, record[0], side="right") - 1
-        slope_index     = np.searchsorted(slope_edges_V_s, record[1], side="right") - 1
+    for record_index, record in enumerate(records):
+        if cell_indices is None:
+            amplitude_index = np.searchsorted(amplitude_edges_V, record[0], side="right") - 1
+            slope_index     = np.searchsorted(slope_edges_V_s, record[1], side="right") - 1
+        else:
+            amplitude_index, slope_index = cell_indices[record_index]
         cells[amplitude_index][slope_index].append(record)
     for amplitude_index, row in enumerate(cells):
         for index, cell in enumerate(row):
