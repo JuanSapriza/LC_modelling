@@ -4,6 +4,7 @@ import pathlib
 import pickle
 import tempfile
 import unittest
+from unittest import mock
 from types import SimpleNamespace
 
 import numpy as np
@@ -267,16 +268,21 @@ class ChirpCharacterizationTests(unittest.TestCase):
                 for cell in cells[3:]:
                     exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), namespace)  # Skip IPython magics.
             self.assertNotIn("saved_runs", namespace)
-            figures = [plt.figure(number) for number in plt.get_fignums()]  # Last-run traces, width, power, and D1.
+            figures = [plt.figure(number) for number in plt.get_fignums()]  # Last-run traces, width, selected-cell histogram, power, and D1.
             plt.close("all")
-            self.assertEqual(len(figures), 4)
+            self.assertEqual(len(figures), 5)
             with namespace["CHIRP_FILE"].open("rb") as stream: stored_signal = pickle.load(stream)
             self.assertIsInstance(stored_signal, timeseries.Timeseries)
             np.testing.assert_array_equal(namespace["signal"].time, stored_signal.time)
-            np.testing.assert_array_equal(namespace["signal"].data, stored_signal.data)
+            np.testing.assert_allclose(namespace["signal"].data, stored_signal.data * .8 + .2)  # Preserve the script's selected input conditioning.
             self.assertEqual(namespace["D1"].shape, (4, 4))
             self.assertAlmostEqual(namespace["signal_time_s"].sum(), stored_signal.time[-1] - stored_signal.time[0])
             np.testing.assert_allclose(namespace["D1"].sum(axis=0), [1 / 6, 1 / 3, 1 / 3, 1 / 6])
+            for key in ("width_plot_file", "width_cell_plot_file", "power_plot_file", "signal_plot_file"):
+                image = plt.imread(namespace[key])
+                self.assertEqual(image.shape[2], 4)
+                self.assertEqual(image[0, 0, 3], 0)
+                self.assertTrue(namespace[key].stem.startswith(namespace["CHARACTERIZATION_FILE"].stem))
             trace_labels = [line.get_label() for axis in figures[0].axes for line in axis.get_lines()]
             self.assertIn("zoh.data", trace_labels)
             matrix_titles = [axis.get_title(loc="left") for axis in figures[1].axes if axis.get_title(loc="left")]  # Exclude the colorbar axis.
@@ -300,9 +306,83 @@ class ChirpCharacterizationTests(unittest.TestCase):
                 for cell in row:
                     if cell is not None: self.assertAlmostEqual(cell.sum(), 1)
 
+            raw_bytes = namespace["CROSSINGS_FILE"].read_bytes()
+            for build in (True, False):
+                with self.subTest(build_matrices=build):
+                    reused = {"__file__": str(path)}
+                    exec("\n".join(line for line in cells[1].splitlines() if not line.lstrip().startswith("%")), reused)
+                    exec(cells[2], reused)
+                    for key in ("CROSSINGS_FILE", "CHARACTERIZATION_FILE", "CHIRP_FILE", "SIGNAL_FILE", "SIGNAL_VIN_BINS_V", "SIGNAL_DVIN_BINS_V_S"):
+                        reused[key] = namespace[key]
+                    reused.update(FORCE_RUN=False, BUILD_MATRICES=build)
+                    if build:
+                        namespace["CHARACTERIZATION_FILE"].unlink()  # Rebuild solely from retained empirical results.
+                    else:
+                        namespace["CROSSINGS_FILE"].unlink()  # A cold session must work after empirical results are deleted.
+                    with mock.patch.object(reused["storage"], "load_adc_definition", side_effect=AssertionError("Must not construct or simulate an ADC")), mock.patch.object(reused["signal_generator"], "generate_ramp_chirp", side_effect=AssertionError("Must not regenerate the input")), contextlib.redirect_stdout(io.StringIO()):
+                        for cell in cells[3:]:
+                            exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), reused)
+                    self.assertNotIn("adc", reused)
+                    if build:
+                        self.assertEqual(namespace["CROSSINGS_FILE"].read_bytes(), raw_bytes)
+                    else:
+                        self.assertNotIn("crossing_runs", reused)
+                        self.assertNotIn("power_runs", reused)
+                        self.assertNotIn("cell_runs", reused)
+                        self.assertNotIn("chirp", reused)
+                        self.assertFalse(namespace["CROSSINGS_FILE"].exists())
+                    self.assertEqual(len(plt.get_fignums()), 4)  # Width, selected-cell histogram, power, and D1 all plot without empirical traces.
+                    np.testing.assert_allclose(reused["P"], matrices["P"], equal_nan=True)
+                    np.testing.assert_allclose(reused["cell_medians_V"], matrices["cell_medians_V"], equal_nan=True)
+                    np.testing.assert_allclose(reused["D1"], namespace["D1"])
+                    for actual_row, expected_row in zip(reused["W1"], matrices["W1"]):
+                        for actual, expected in zip(actual_row, expected_row):
+                            if expected is None: self.assertIsNone(actual)
+                            else: np.testing.assert_array_equal(actual, expected)
+                    plt.close("all")
+
 
 class ChirpPlotTests(unittest.TestCase):
-    def test_signal_probability_plot_is_white_to_red_with_shared_matrix_size(self):
+    def test_selected_width_cell_repeats_matrix_and_preserves_signed_histogram_bins(self):
+        amplitudes = characterization.bin_limits([.25, .75])
+        slopes     = characterization.bin_limits([1, 10], mirrored=True, logarithmic=True)
+        probability = np.array([.1, .2, .3, .4])
+        matrix      = [[probability.copy() for _ in range(4)] for _ in range(2)]
+        medians     = np.full((2, 4), .01)
+        sigma       = np.full((2, 4), .002)
+        directions  = [[1] * 4, [-1, 1, 1, 1]]
+        edges       = .01 * (np.array([-np.inf, -.5, 0, .5, np.inf]) + 1)
+        widths      = [[direction * edges for direction in row] for row in directions]
+        reference, reference_ax = chirp_plots.plot_width_matrices(matrix, medians, sigma, .01, directions, amplitudes, slopes)
+        fig, ax, histogram_ax   = chirp_plots.plot_width_cell_histogram(matrix, medians, sigma, .01, directions, amplitudes, slopes, widths, 1, 0)
+        reference.canvas.draw()
+        fig.canvas.draw()
+        np.testing.assert_array_equal(ax.collections[0].get_facecolors(), reference_ax.collections[0].get_facecolors())
+        np.testing.assert_allclose(ax.get_window_extent().bounds, reference_ax.get_window_extent().bounds)
+        selected = ax.patches[0]
+        self.assertEqual(selected.get_xy(), (0, 1))
+        self.assertEqual((selected.get_width(), selected.get_height()), (1, 1))
+        self.assertGreater(selected.get_linewidth(), chirp_plots.matrix_format.CELL_EDGE_WIDTH)
+        np.testing.assert_allclose(selected.get_edgecolor(), [0, 0, 0, 1])
+        np.testing.assert_array_equal([bar.get_height() for bar in histogram_ax.patches], probability[::-1])
+        self.assertTrue(all(bar.get_width() > 0 for bar in histogram_ax.patches))
+        self.assertEqual(histogram_ax.patches[0].get_hatch(), chirp_plots.matrix_format.HISTOGRAM_HATCH)
+        self.assertEqual(histogram_ax.patches[-1].get_hatch(), chirp_plots.matrix_format.HISTOGRAM_HATCH)
+        self.assertGreater(histogram_ax.get_position().x0, fig.axes[2].get_position().x1)
+        self.assertEqual(histogram_ax.get_xlabel(), "Signed width (mV)")
+        np.testing.assert_array_equal(matrix[1][0], probability)
+        plt.close(reference)
+        plt.close(fig)
+        matrix[1][0] = None
+        reasons      = [[None] * 4, ["mixed crossings", None, None, None]]
+        fig, _, histogram_ax = chirp_plots.plot_width_cell_histogram(matrix, medians, sigma, .01, directions, amplitudes, slopes, widths, 1, 0, undefined_reasons=reasons)
+        self.assertEqual(len(histogram_ax.patches), 0)
+        self.assertIn("mixed crossings", histogram_ax.texts[0].get_text())
+        plt.close(fig)
+        with self.assertRaises(IndexError):
+            chirp_plots.plot_width_cell_histogram(matrix, medians, sigma, .01, directions, amplitudes, slopes, widths, -1, 0)
+
+    def test_signal_probability_plot_is_transparent_grayscale_with_shared_matrix_size(self):
         amplitudes = characterization.bin_limits([.25, .75])
         slopes     = characterization.bin_limits([1, 10], mirrored=True, logarithmic=True)
         middle     = np.sqrt(1e-6 * 1e-1)
@@ -311,11 +391,11 @@ class ChirpPlotTests(unittest.TestCase):
         power_fig, power_ax = chirp_plots.plot_power_matrix(np.ones_like(D1) * 2e-6, amplitudes, slopes)
         fig.canvas.draw()
         power_fig.canvas.draw()
-        shades = ax.collections[0].get_facecolors()[:, :3]
-        np.testing.assert_allclose(shades[0], [1, 1, 1])
-        np.testing.assert_allclose(shades[1], [1, .5, .5])
-        np.testing.assert_allclose(shades[2], [1, 0, 0])
-        np.testing.assert_allclose(shades[4], [1, 0, 0])  # Values above 1E-1 remain fully red.
+        shades = ax.collections[0].get_facecolors()
+        np.testing.assert_allclose(shades[0], [1, 1, 1, 0])
+        np.testing.assert_allclose(shades[1], [.5, .5, .5, .5])
+        np.testing.assert_allclose(shades[2], [0, 0, 0, 1])
+        np.testing.assert_allclose(shades[4], [0, 0, 0, 1])  # Values above 1E-1 remain opaque black.
         self.assertIsInstance(ax.collections[0].norm, matplotlib.colors.LogNorm)
         np.testing.assert_allclose(fig.axes[1].get_ylim(), [1e-6, 1e-1])
         self.assertEqual([label.get_text() for label in fig.axes[1].get_yticklabels()], ["1E-6", "1E-5", "1E-4", "1E-3", "1E-2", "1E-1"])
@@ -323,6 +403,13 @@ class ChirpPlotTests(unittest.TestCase):
         np.testing.assert_allclose(fig.get_size_inches(), power_fig.get_size_inches())
         np.testing.assert_allclose(ax.get_window_extent().size, power_ax.get_window_extent().size)
         self.assertEqual(ax.get_aspect(), 1)
+        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
+            filename = pathlib.Path(directory) / "D1.png"
+            chirp_plots.save_matrix(fig, filename)
+            image = plt.imread(filename)
+            self.assertEqual(image[0, 0, 3], 0)
+            x, y = ax.transData.transform((.5, .5)) * chirp_plots.matrix_format.EXPORT_DPI / fig.dpi
+            self.assertEqual(image[image.shape[0] - 1 - int(y), int(x), 3], 0)  # A never-occupied cell is transparent inside the exported matrix.
         plt.close(fig)
         plt.close(power_fig)
 

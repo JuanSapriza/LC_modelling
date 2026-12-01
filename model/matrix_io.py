@@ -12,7 +12,7 @@ def characterization_cache_file(adc, amplitude_bins_V, power_amplitude_bins_V, d
     return Path(cache_dir) / f"{adc.name}_characterization_{stable_id(settings)}.pkl"
 
 
-def get_characterizations(adc, amplitude_bins_V, power_amplitude_bins_V, derivative_bins_V_s, simulation_frequency_Hz, runs_n, full_scale_V, dc_values_V, *, width_bins_n=127, frequency_bins_n=1025, power_bins_n=1025, settling_time_s=0.001, dc_max_duration_s=0.08, max_samples_per_run=250_000, base_seed=0, cache_dir="runs/characterizations", characterize=False, force=False, progress=True):
+def get_characterizations(adc, amplitude_bins_V, power_amplitude_bins_V, derivative_bins_V_s, simulation_frequency_Hz, runs_n, full_scale_V, dc_values_V, *, width_bins_n=127, frequency_bins_n=1025, power_bins_n=1025, settling_time_s=0.001, dc_max_duration_s=0.08, max_samples_per_run=250_000, base_seed=0, cache_dir="outputs/characterizations", characterize=False, force=False, progress=True):
     """Return W1/P1 views of a shared-run bundle; never simulate width and power separately."""
     started_s = perf_counter()
     validate_characterization_budget(derivative_bins_V_s, simulation_frequency_Hz, full_scale_V, settling_time_s, dc_max_duration_s, max_samples_per_run)

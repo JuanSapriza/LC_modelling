@@ -39,8 +39,8 @@ This separation is a scientific requirement and the reason for keeping ADC behav
 - `tools/`: shared time-series containers, numerical utilities, parameter helpers, logging, and process utilities.
 - `tests/`: automated checks of characterization, matrix weighting and metrics, time-domain behavior/reconstruction, and comparison formatting.
 - `figures/`: paper/analysis figure scripts. `figures/format/` holds shared plotting style, `figures/outputs/` holds figure-specific caches, and `figures/figs/` holds generated figures/PDFs.
-- `runs/`: persisted computational results and reusable caches. Top-level histories belong to the legacy experiment workflow; `runs/characterizations/` stores matrix bundles, `runs/reconstruction_observations/` stores time-domain observations, and `runs/conditioned_comparisons/` stores conditioned comparison results.
-- `outputs/`: generated comparison reports, numeric exports, PDFs, and some analysis caches; these are derived artifacts rather than source recordings.
+- `runs/`: empirical results and reusable simulation caches. Top-level histories belong to the legacy experiment workflow; `runs/characterizations/` stores chirp input/crossing/power records and cell assignments, `runs/reconstruction_observations/` stores time-domain observations, and `runs/conditioned_comparisons/` stores conditioned comparison results.
+- `outputs/`: compact characterization matrices under `outputs/characterizations/`, generated comparison reports, numeric exports, PDFs, and some analysis caches; these are derived artifacts rather than source recordings. Keep matrix artifacts when clearing empirical runs.
 - Root scripts configure experiments: `run_characterization.py` builds matrix bundles, `run_conditioned_comparison.py` evaluates PMF-weighted predictions against time-domain measurements, `run_reconstruction.py` visualizes reconstructed signals, and `run_experiment.py` / `example_experiment.py` drive the legacy workflow.
 - `.git/` is version-control metadata; `__pycache__/` directories contain generated Python bytecode.
 
@@ -100,7 +100,8 @@ MPLBACKEND=Agg python -c "from adc.definitions.test_adc import make_adc; from si
 
 ## Paper-style matrix workflow
 
-- `run_explorations/run_characterization.py` creates four mock ADC bundles via `model/matrices.py`; its guarded execution is safe to import for settings. Bundles live in `runs/characterizations/`, separate from legacy W caches because interval-duration conditioning and NaN validity semantics differ. Do not feed them into legacy interpolation without an explicit adapter.
+- `run_explorations/run_characterization.py` creates four mock ADC bundles via `model/matrices.py`; its guarded execution is safe to import for settings. Bundles live in `outputs/characterizations/`, separate from legacy W caches because interval-duration conditioning and NaN validity semantics differ. Do not feed them into legacy interpolation without an explicit adapter.
+- `step_by_step.py` retains empirical chirp records in `runs/characterizations/` and saves compact matrix dictionaries in `outputs/characterizations/`. `FORCE_RUN=True` simulates and rebuilds; `BUILD_MATRICES=True` rebuilds from retained runs; both `False` loads matrices only. The matrix-loading cell starts the independent plotting/evaluation section, which also needs its chosen input under `signals/data/`, but no empirical run files.
 - Store uniform bin centers only, never edges. `P` is 2D average power, not a power histogram. `report` is explanatory text; DC width is undefined for LC even if events occur. Cancellation is an explicitly labeled local circuit-law estimate, not proof of an exact no-crossing boundary.
 - Offset-injection discharge now uses `lvl_discharge_V_s * dt_s`. Recompute old affected histories; their cache keys do not encode this implementation change.
 - Power is explicitly behavioral: the three mock LC definitions share a linear idle-power law through (0.1 V, 1.55 µW) and (0.9 V, 1.25 µW), extrapolated beyond the endpoints, plus 100 pJ per crossing. Mock FR has constant 2 µW power and no conversion-energy increment. Mock physical parameters are not calibrated Table II results.

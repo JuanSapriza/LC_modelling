@@ -47,12 +47,21 @@ POWER_CMAP          = colors.LinearSegmentedColormap.from_list("washed_blue_gree
 POWER_LIMITS_UW     = (0, 5)                              # Fixed power color scale in µW, shared by every power matrix.
 POWER_LABEL         = "Power (µW)"                         # Single colorbar in physical power units.
 POWER_TITLE         = "Mean supply power"                  # Title above the power matrix.
-D1_CMAP             = colors.LinearSegmentedColormap.from_list("white_red", ["white", "red"], N=257)  # Logarithmic white-to-red probability scale.
-D1_LIMITS           = (1e-6, 1e-1)                         # Probability display floor and red saturation at 0.1.
+D1_CMAP             = colors.LinearSegmentedColormap.from_list("transparent_white_black", [(1, 1, 1, 0), (0, 0, 0, 1)], N=257)  # Transparent white to opaque black for probability overlays.
+D1_LIMITS           = (1e-6, 1e-1)                         # Probability display floor and black saturation at 0.1.
 D1_TICKS            = np.logspace(-6, -1, 6)               # Label each decade of the logarithmic probability scale.
 D1_NOTE             = "time-weighted, globally normalized" # D1 is the fraction of total signal time in each cell.
 D1_LABEL            = "Probability"                        # Colorbar reports probability mass per cell.
-D1_TITLE            = "Input distribution D1"              # Title above the signal probability matrix.
+D1_TITLE            = "Ocuppancy: {occupancy:1.0f}%"         # Entropy-based effective occupied fraction of all D1 cells.
+D1_REFERENCE_COLOR  = "black"                              # Uniform cell probability reference on the grayscale colorbar.
+EXPORT_DPI          = 300                                 # Shared PNG resolution preserves matrix alignment across exports.
+SELECTED_CELL_COLOR = "black"                             # Dark outline around the inspected width cell.
+SELECTED_CELL_WIDTH = 2.5                                 # Selection outline width in points.
+HISTOGRAM_WIDTH_IN  = 3.2                                 # Width of the histogram to the right of the complete matrix figure.
+HISTOGRAM_GAP_IN    = .3                                  # Extra gap after the matrix figure's colorbar margins.
+HISTOGRAM_RIGHT_IN  = .2                                  # Space after the histogram axes.
+HISTOGRAM_COLOR     = ".35"                               # Neutral fill for the stored conditional width probabilities.
+HISTOGRAM_HATCH     = "///"                               # Unbounded end bins have finite display widths and a distinct hatch.
 
 
 def apply():
@@ -78,3 +87,17 @@ def subplots(shape, colorbars):
 def title(fig, text):
     """Place a figure title close to the matrix rather than above unused canvas space."""
     fig.suptitle(text, y=1 - TITLE_TOP_IN / fig.get_figheight())
+
+
+def append_histogram_axes(fig, matrix_ax):
+    """Extend the canvas on the right while preserving the original matrix and colorbar sizes."""
+    original_width = fig.get_figwidth()
+    width          = original_width + HISTOGRAM_GAP_IN + HISTOGRAM_WIDTH_IN + HISTOGRAM_RIGHT_IN
+    left           = fig.subplotpars.left * original_width / width
+    right          = fig.subplotpars.right * original_width / width
+    fig.set_size_inches(width, fig.get_figheight())
+    fig.subplots_adjust(left=left, right=right)
+    fig._suptitle.set_x(.5 * original_width / width)
+    fig.canvas.draw()
+    bounds = matrix_ax.get_position()
+    return fig.add_axes([(original_width + HISTOGRAM_GAP_IN) / width, bounds.y0, HISTOGRAM_WIDTH_IN / width, bounds.height])

@@ -1,11 +1,13 @@
 """Trace-independent presentation of chirp width cells and undefined-cell reasons."""
 
 import importlib
+import pathlib
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib import colors
 from matplotlib import cm
 from matplotlib import ticker
+from matplotlib import patches
 from matplotlib.ticker import PercentFormatter
 from mpl_toolkits import axes_grid1
 
@@ -228,6 +230,47 @@ def plot_width_matrices(WW, medians_V, sigma_V, baseline_width_V, directions, am
     return fig, ax
 
 
+def plot_width_histogram(ax, probabilities, width_edges_V):
+    """Plot stored cell probability masses in signed-width bins, marking unbounded end bins."""
+    probability = np.asarray(probabilities, dtype=float)
+    edges       = np.asarray(width_edges_V, dtype=float)
+    if edges[0] > edges[-1]:
+        edges       = edges[::-1]
+        probability = probability[::-1]
+    display_edges = clamped_edges(edges) * 1e3
+    bars          = ax.bar(display_edges[:-1], probability, width=np.diff(display_edges), align="edge", color=matrix_format.HISTOGRAM_COLOR, edgecolor=matrix_format.SELECTED_CELL_COLOR, linewidth=matrix_format.CELL_EDGE_WIDTH)
+    unbounded     = ~np.isfinite(edges[:-1]) | ~np.isfinite(edges[1:])
+    for bar, overflow in zip(bars, unbounded):
+        if overflow: bar.set_hatch(matrix_format.HISTOGRAM_HATCH)
+    if np.any(unbounded & (probability > 0)):
+        ax.legend(handles=[patches.Patch(facecolor=matrix_format.HISTOGRAM_COLOR, hatch=matrix_format.HISTOGRAM_HATCH, label="Unbounded end bins")], fontsize=matrix_format.NOTE_SIZE)
+    ax.set_xlim(display_edges[0], display_edges[-1])
+    ax.set_xlabel("Signed width (mV)")
+    ax.set_ylabel("Probability per bin")
+    ax.yaxis.set_major_formatter(PercentFormatter(xmax=1))
+
+
+def plot_width_cell_histogram(WW, medians_V, sigma_V, baseline_width_V, directions, amplitude_edges_V, slope_edges_V_s, width_edges_V, amplitude_index, slope_index, color_mode="difference", undefined_reasons=None):
+    """Repeat the width matrix with a selected cell and its conditional histogram alongside."""
+    if not 0 <= amplitude_index < len(WW) or not 0 <= slope_index < len(WW[0]):
+        raise IndexError(f"Width cell [{amplitude_index}, {slope_index}] is outside the {len(WW)} by {len(WW[0])} matrix")
+    fig, ax = plot_width_matrices(WW, medians_V, sigma_V, baseline_width_V, directions, amplitude_edges_V, slope_edges_V_s, color_mode=color_mode)
+    ax.add_patch(patches.Rectangle((slope_index, amplitude_index), 1, 1, fill=False, edgecolor=matrix_format.SELECTED_CELL_COLOR, linewidth=matrix_format.SELECTED_CELL_WIDTH, zorder=6, clip_on=False))
+    histogram_ax = matrix_format.append_histogram_axes(fig, ax)
+    probability  = WW[amplitude_index][slope_index]
+    if probability is None:
+        reason = "No defined width distribution" if undefined_reasons is None else undefined_reasons[amplitude_index][slope_index]
+        histogram_ax.text(.5, .5, f"Undefined cell\n{reason}", transform=histogram_ax.transAxes, ha="center", va="center")
+        histogram_ax.set_xticks([])
+        histogram_ax.set_yticks([])
+    else:
+        plot_width_histogram(histogram_ax, probability, width_edges_V[amplitude_index][slope_index])
+    amplitude = bin_label(amplitude_edges_V[amplitude_index], amplitude_edges_V[amplitude_index + 1])
+    slope     = bin_label(slope_edges_V_s[slope_index], slope_edges_V_s[slope_index + 1])
+    histogram_ax.set_title(f"Cell [{amplitude_index}, {slope_index}]\nV: {amplitude} V; V': {slope} V/s", fontsize=matrix_format.NOTE_SIZE)
+    return fig, ax, histogram_ax
+
+
 def plot_power_matrix(power_W, amplitude_edges_V, slope_edges_V_s):
     """Draw conditional mean supply power on the shared fixed blue/green/red power scale."""
     power_uW = np.asarray(power_W) * 1e6
@@ -245,11 +288,14 @@ def plot_power_matrix(power_W, amplitude_edges_V, slope_edges_V_s):
 
 
 def plot_signal_matrix(D1, amplitude_edges_V, slope_edges_V_s):
-    """Draw log-scaled signal probabilities with zero white and saturation red at 1E-1."""
+    """Draw log-scaled probabilities from transparent white to opaque black at 1E-1."""
     probability = np.asarray(D1)
+    positive    = probability[probability > 0]
+    entropy     = -np.sum(positive * np.log(positive))
+    occupancy   = np.exp(entropy) / probability.size  # Effective occupied fraction includes empty cells in the grid size.
     fig, ax     = matrix_format.subplots(probability.shape, colorbars=1)
     cmap     = matrix_format.D1_CMAP.copy()
-    cmap.set_bad("white")
+    cmap.set_bad((1, 1, 1, 0))
     mesh     = ax.pcolormesh(np.arange(len(slope_edges_V_s)), np.arange(len(amplitude_edges_V)), np.ma.masked_less_equal(probability, 0), cmap=cmap, norm=colors.LogNorm(*matrix_format.D1_LIMITS, clip=True), edgecolors=matrix_format.CELL_EDGE_COLOR, linewidth=matrix_format.CELL_EDGE_WIDTH)
     style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, matrix_format.D1_NOTE)
     divider  = axes_grid1.make_axes_locatable(ax)
@@ -257,5 +303,15 @@ def plot_signal_matrix(D1, amplitude_edges_V, slope_edges_V_s):
     bar      = inside_colorbar(fig, mesh, bar_axis, matrix_format.D1_LABEL, label_color=matrix_format.STRENGTH_LABEL_COLOR, ticks=matrix_format.D1_TICKS)
     bar.formatter = ticker.FuncFormatter(lambda value, position: f"1E{int(round(np.log10(value)))}")
     bar.update_ticks()
-    matrix_format.title(fig, matrix_format.D1_TITLE)
+    bar.ax.axhline(1 / probability.size, color=matrix_format.D1_REFERENCE_COLOR, linewidth=matrix_format.GUIDE_WIDTH, label="Uniform occupancy")
+    bar.ax.set_ylim(*matrix_format.D1_LIMITS)
+    matrix_format.title(fig, matrix_format.D1_TITLE.format(occupancy=100 * occupancy))
     return fig, ax
+
+
+def save_matrix(fig, filename):
+    """Save a transparent matrix figure at its original canvas size for aligned overlays."""
+    filename = pathlib.Path(filename)
+    filename.parent.mkdir(parents=True, exist_ok=True)
+    with plt.rc_context({"savefig.bbox": None}):
+        fig.savefig(filename, dpi=matrix_format.EXPORT_DPI, transparent=True, facecolor="none", edgecolor="none")

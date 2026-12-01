@@ -21,7 +21,7 @@ from model.conditioned import measure_width_intervals, measure_crossing_frequenc
 from model.conditioned_plots import print_comparison, plot_conditioned_comparison
 from figures.format import paper
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 print(f"Cell 0 — imports: {(perf_counter() - _cell_started_s) / 60:.1f} min", flush=True)
 
 
@@ -96,7 +96,7 @@ print(f"Cell 2 — inputs, preflight and D1: {(perf_counter() - _cell_started_s)
 #In[]:
 # 3. Get W1/P1 from the SAME characterization runs; no input-signal simulations here.
 _cell_started_s = perf_counter()
-W1, P1 = get_characterizations(adc, AMPLITUDE_BINS_V, POWER_AMPLITUDE_BINS_V, DERIVATIVE_BINS_V_S, SIMULATION_FREQUENCY_HZ, CHARACTERIZATION_RUNS_N, FULL_SCALE_V, DC_VALUES_V, power_bins_n=POWER_BINS_N, frequency_bins_n=FREQUENCY_BINS_N, settling_time_s=CHARACTERIZATION_SETTLING_TIME_S, dc_max_duration_s=CHARACTERIZATION_DC_DURATION_S, max_samples_per_run=MAX_CHARACTERIZATION_SAMPLES_PER_RUN, cache_dir=ROOT / "runs" / "characterizations", characterize=CHARACTERIZE, progress=PROGRESS)
+W1, P1 = get_characterizations(adc, AMPLITUDE_BINS_V, POWER_AMPLITUDE_BINS_V, DERIVATIVE_BINS_V_S, SIMULATION_FREQUENCY_HZ, CHARACTERIZATION_RUNS_N, FULL_SCALE_V, DC_VALUES_V, power_bins_n=POWER_BINS_N, frequency_bins_n=FREQUENCY_BINS_N, settling_time_s=CHARACTERIZATION_SETTLING_TIME_S, dc_max_duration_s=CHARACTERIZATION_DC_DURATION_S, max_samples_per_run=MAX_CHARACTERIZATION_SAMPLES_PER_RUN, cache_dir=ROOT / "outputs" / "characterizations", characterize=CHARACTERIZE, progress=PROGRESS)
 R1 = W1.R1 if WIDTH_VARIANT == "x" else W1.R1xs
 F1 = W1.F1 if WIDTH_VARIANT == "x" else W1.F1xs
 C1 = W1.C1 if WIDTH_VARIANT == "x" else W1.C1xs

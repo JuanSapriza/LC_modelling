@@ -217,6 +217,22 @@ Coverage is **ΣD1 over operating-point cells with an available characterization
 - Each comparison retains D1, C1, F1, R1, both width variants, weighted W1C/P1C/F1C/R1C and independent uniform counterparts. Matrix calculations receive no waveform, simulation observation or measured simulation count.
 - `model.reconstruction.reconstruct_adc(..., return_observation=True)` retains the numerical input, event timing/directions or conversion codes, reconstruction, and native instantaneous-power trace without storing an entire circuit history.
 
+## Chirp workflow storage and reuse
+
+`step_by_step.py` separates reusable empirical results from the compact matrices:
+
+- `runs/characterizations/<adc>_chirp_crossings.pkl`: the input, crossing events, power traces, and timestamp cell assignments.
+- `outputs/characterizations/<adc>_chirp_widths.pkl`: C1, W1, P, bin coordinates, width statistics, normalization, and power totals/parameters.
+- `signals/data/`: input Timeseries files, including the saved chirp and the selected D1 input.
+
+The settings select which stages run:
+
+- Both `FORCE_RUN=False` and `BUILD_MATRICES=False` (default): load the compact matrices, plot them, and compute the input's D1. No empirical files are read or written.
+- `FORCE_RUN=False`, `BUILD_MATRICES=True`: rebuild matrices using the retained empirical file, without running the ADC or overwriting its saved results.
+- `FORCE_RUN=True`: simulate, retain the empirical results, and rebuild the matrices. The optional last-run trace plot uses this fresh simulation.
+
+In a fresh interactive session, run Imports and Settings, then start at **Load the compact matrices** to execute only the independent plotting/evaluation cells. Once the matrices are saved, empirical files may be deleted manually; matrix plots and D1 still work using `outputs/` and the selected input in `signals/data/`. Raw traces and rebuilding matrices require retained runs or a new simulation. No automatic deletion is performed.
+
 ## Matrix characterization (D1, W1x/W1xs, F1, R1, C1, P1)
 
 ```sh
@@ -262,7 +278,7 @@ bundle = adc.characterize(
 - FR sampling frequency is separate from numerical simulation frequency. Its W describes static quantizer intervals, not input movement between clock ticks. The endpoint-spanning reconstruction convention matches the LC DAC: `LSB=(Vdd-Vss)/(2**bits-1)`, with half-width outer quantizer cells. Additive input noise affects sampled codes, not the static transfer-width definition.
 - `max_samples_per_run` caps numerical work; unsupported sweeps are reported rather than silently shortened. Reduce slope range/full scale or increase the cap deliberately for very slow ramps. Check frequency convergence before interpreting fine structure.
 
-One combined bundle is saved under `runs/characterizations/` as `<adc>_characterization_<signature>.pkl`. It contains both grids and both matrices from the same simulation set. Cache keys include both post-processing grids/resolutions and physical simulation settings. Changing bins currently recomputes one shared simulation set; raw sweep histories are not persisted for arbitrary later rebinning. Old separate caches are left untouched and are not mixed into the new workflow. These bundles remain separate from legacy `model.simulation` caches because conditioning and missing-cell semantics differ. Use `FORCE_RECOMPUTE=True` after implementation changes.
+One combined bundle is saved under `outputs/characterizations/` as `<adc>_characterization_<signature>.pkl`. It contains both grids and both matrices from the same simulation set. Cache keys include both post-processing grids/resolutions and physical simulation settings. Changing bins currently recomputes one shared simulation set; raw sweep histories are not persisted for arbitrary later rebinning. Old separate caches are left untouched and are not mixed into the new workflow. These bundles remain separate from legacy `model.simulation` caches because conditioning and missing-cell semantics differ. Use `FORCE_RECOMPUTE=True` after implementation changes.
 
 **Leakage correction:** offset-injection `lvl_discharge_V_s` now means volts per second (`rate * elapsed_time`), not volts per simulation step. Recompute affected legacy histories with `force=True`; old cached results do not acquire the corrected physics automatically.
 
