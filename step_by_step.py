@@ -24,13 +24,13 @@ from tools import utils
 FORCE_RUN                   = True
 
 ROOT                        = pathlib.Path(__file__).resolve().parent       # Repository root used to locate the ADC definition.
-ADC_NAME                    = "mock/offinj"                                   # Factory path in adc/definitions, without .py.
+ADC_NAME                    = "mock/snh"                                   # Factory path in adc/definitions, without .py.
 AMPLITUDE_LOW_V             = 0.0                                           # Minimum chirp voltage.
 AMPLITUDE_HIGH_V            = 1.0                                           # Maximum chirp voltage.
 CHARAC_VIN_BINS_V           = np.linspace(0.1,1.0,40)                        # Amplitude bin centers; midpoint limits, outermost bins extend to ±inf.
 SLOPES_V_S                  = np.logspace(-1,3,20)                        # Positive ramp slopes; each produces one upward/downward triangle.
 CHARAC_DVIN_BINS_V_S        = SLOPES_V_S                                   # Slope bin centers; geometric midpoint edges, innermost bins reach zero, mirrored.
-RUNS_N                      = 1                                             # Number of independent runs of the complete chirp.
+RUNS_N                      = 20                                             # Number of independent runs of the complete chirp.
 NEW_NOISE_SEED              = True                                          # Advance the reproducible noise-seed sequence before each run.
 CHARAC_DEV_NORM_W_BINS      = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2]     # Positive width-deviation bin centers; geometric midpoint edges, mirrored.
 CROSSINGS_FILE              = ROOT / "runs" / "characterizations" / f"{ADC_NAME}_chirp_crossings.pkl"  # Input, crossings, power Timeseries, and timestamp cell assignments.
@@ -216,14 +216,20 @@ if PLOT_MATRICES: chirp_plots.plot_power_matrix(P, power_amplitude_edges_V, powe
 #In[]:
 # Load the input Timeseries for its time-conditioned probability distribution
 
-SIGNAL_FILE = ROOT / "signals" / "data" / "gsr.pkl"      # Input Timeseries pickle used for D1; select any stored signal here.
+SIGNAL_FILE = ROOT / "signals" / "data" / "eeg.pkl"      # Input Timeseries pickle used for D1; select any stored signal here.
 
 with SIGNAL_FILE.open("rb") as stream:
     signal = pickle.load(stream)
 
 # Apply transformations to the signal
+
+# ECG
 signal.data *= 0.8
 signal.data += 0.2
+
+# EEG
+signal.data *= 0.03
+signal.data += 0.5
 
 print(f"Input signal: {signal.name}; {signal.time[-1] - signal.time[0]:g} s")
 
