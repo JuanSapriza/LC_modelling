@@ -1,3 +1,4 @@
+from array import array
 from dataclasses import dataclass
 import numpy as np
 
@@ -47,8 +48,8 @@ class PowerTrace:
     """
 
     def __init__(self):
-        self.time_s = []
-        self.power_W = []
+        self.time_s = array("d")
+        self.power_W = array("d")
         self._pulses = []
         self._idle_W = 0.0
 

@@ -48,8 +48,8 @@ class ChirpCharacterizationTests(unittest.TestCase):
             instance_seeds = []
             for new_seed in (False, True, False, True):
                 adc.reset(new_noise_seed=new_seed)
-                self.assertEqual(adc.eb_txs_s, [])
-                self.assertEqual(adc.comps.noise.outs_V, [])
+                self.assertEqual(len(adc.eb_txs_s), 0)
+                self.assertEqual(adc.comps.noise.out_V, 0)
                 adc.load_input_signal(signal)
                 adc.run(adaptive_sampling=[.05, .45, 1e5, 1e6], progress=False)
                 instance_runs.append(np.asarray(adc.get_eb_tx_s()).copy())
@@ -269,9 +269,9 @@ class ChirpCharacterizationTests(unittest.TestCase):
                 for cell in cells[3:]:
                     exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), namespace)  # Skip IPython magics.
             self.assertNotIn("saved_runs", namespace)
-            figures = [plt.figure(number) for number in plt.get_fignums()]  # Last-run traces, width, selected-cell histogram, power, and D1.
+            figures = [plt.figure(number) for number in plt.get_fignums()]  # Last-run traces, signal, width, selected-cell histogram, power, and D1.
             plt.close("all")
-            self.assertEqual(len(figures), 5)
+            self.assertEqual(len(figures), 6)
             with namespace["CHIRP_FILE"].open("rb") as stream: stored_signal = pickle.load(stream)
             self.assertIsInstance(stored_signal, timeseries.Timeseries)
             np.testing.assert_array_equal(namespace["signal"].time, stored_signal.time)
@@ -332,7 +332,7 @@ class ChirpCharacterizationTests(unittest.TestCase):
                         self.assertNotIn("cell_runs", reused)
                         self.assertNotIn("chirp", reused)
                         self.assertFalse(namespace["CROSSINGS_FILE"].exists())
-                    self.assertEqual(len(plt.get_fignums()), 4)  # Width, selected-cell histogram, power, and D1 all plot without empirical traces.
+                    self.assertEqual(len(plt.get_fignums()), 5)  # Signal, width, selected-cell histogram, power, and D1 all plot without empirical traces.
                     np.testing.assert_allclose(reused["P"], matrices["P"], equal_nan=True)
                     np.testing.assert_allclose(reused["cell_medians_V"], matrices["cell_medians_V"], equal_nan=True)
                     np.testing.assert_allclose(reused["D1"], namespace["D1"])

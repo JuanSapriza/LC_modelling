@@ -133,7 +133,7 @@ class AdaptiveSimulationTests(unittest.TestCase):
 
     def test_missing_paths_are_validated_and_rows_share_marked_step_traces(self):
         adc      = make_adc()
-        settings = simulation.PlottingParameters(enabled=True, subplots=[["self.comps.Vin.outs_V", "self.comps.dac.outs"], ["self.comps.cmp_up.outs_V"], ["missing"]])
+        settings = simulation.PlottingParameters(enabled=True, subplots=[["self.comps.Vin.outs_V", "self.comps.dac.outs"], ["self.ress_V"], ["missing"]])
         adc.load_input_signal(make_signal())
         output = io.StringIO()
         with contextlib.redirect_stdout(output): rows = settings.validate(adc)
@@ -152,7 +152,7 @@ class AdaptiveSimulationTests(unittest.TestCase):
 
     def test_saved_workflow_uses_adaptive_cache_and_only_configured_figure(self):
         settings = simulation.SimulationParameters(empirical=simulation.EmpiricalSimulationParameters(adaptive_sampling=[.05, .45, 1e5, 1e6]), runtime=simulation.RuntimeParameters(verbosity=0), plotting=simulation.PlottingParameters(enabled=True, subplots=[["self.ress_V"]])).validate()
-        changed  = dataclasses.replace(settings, plotting=simulation.PlottingParameters(enabled=True, subplots=[["self.ups"], ["self.dns"]]))
+        changed  = dataclasses.replace(settings, plotting=simulation.PlottingParameters(enabled=True, subplots=[["self.lvls_V"], ["self.ress_V"]]))
         fixed    = dataclasses.replace(settings, empirical=simulation.EmpiricalSimulationParameters())
         self.assertEqual(settings.empirical_id, changed.empirical_id)
         self.assertEqual(settings.id, changed.id)

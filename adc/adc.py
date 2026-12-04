@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from array import array
 from enum import Enum
 from dataclasses import dataclass
 import pickle
+import time
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -19,14 +21,9 @@ class Ref_V:
     def __init__(self, nominal_V):
         self.nominal_V  = nominal_V
         self.out_V      = nominal_V
-        self.reset()
-
-    def reset(self):
-        self.outs_V     = []
 
     def run(self, t_s):
         self.out_V = self.nominal_V
-        self.outs_V.append(self.out_V)
         return self.out_V
 
 class Source_V:
@@ -39,7 +36,7 @@ class Source_V:
 
     def reset(self):
         self.out_V  = 0
-        self.outs_V = []
+        self.outs_V = array("d")
 
     def interpolate(self, t_s):
         if t_s < self.time_s[0] or t_s > self.time_s[-1]:
@@ -76,8 +73,6 @@ class Noise_V:
         if reset_rng or new_seed:
             self.rng = np.random.default_rng(self.seed)
         self.out_V = 0.0
-        self.outs_V = []
-        self.noises_V = []
         self.last_t_s = None
         self.thermal_state = self.rng.normal()
         self.flicker_states = np.zeros(8)
@@ -107,8 +102,6 @@ class Noise_V:
         noise_normalized = (self.thermal_state + flicker) / np.sqrt(2.0)
         noise_V = self.max_noise_V * np.clip(noise_normalized, -1.0, 1.0)
         self.out_V = x_V + noise_V
-        self.noises_V.append(noise_V)
-        self.outs_V.append(self.out_V)
         return self.out_V
 
 
@@ -126,7 +119,7 @@ class Comparator:
     def reset(self):
         self.branch = 0
         self.out_V  = self.threshold_V
-        self.outs_V = []
+        self.prev_t = None
 
     def run(self, t_s, in_p, in_n):
         # Add offset to the input difference
@@ -139,15 +132,12 @@ class Comparator:
         if out_V_raw > 0.99*(self.supply_p_V-self.supply_n_V): self.branch = 1
         if out_V_raw < 0.01*(self.supply_p_V-self.supply_n_V): self.branch = 0
         # Time constraint: simple first-order lag
-        if len(self.outs_V) == 0:
+        if self.prev_t is None:
             self.out_V = out_V_raw
         else:
-              # time constant (adjust as needed)
-            dt = t_s - self.prev_t if hasattr(self, 'prev_t') else 0
+            dt = t_s - self.prev_t
             alpha = dt / (self.tau_s + dt) if dt > 0 else 1
-            self.out_V = (1 - alpha) * self.outs_V[-1] + alpha * out_V_raw
-
-        self.outs_V.append(self.out_V)
+            self.out_V = (1 - alpha) * self.out_V + alpha * out_V_raw
         self.prev_t = t_s
         return self.out_V
 
@@ -172,10 +162,9 @@ class Delay:
         self.reset()
 
     def reset(self):
-        self.in_V       = []
-        self.time_s     = []
+        self.in_V       = array("d")
+        self.time_s     = array("d")
         self.out_V      = 0
-        self.outs_V     = []
 
     def run(self, t_s, in_V):
         self.time_s.append(t_s)
@@ -183,14 +172,14 @@ class Delay:
         target_t = t_s - self.delay_s
 
         # If not enough data, output first value
-        if not self.time_s or target_t <= self.time_s[0]:
+        if target_t <= self.time_s[0]:
             self.out_V = self.in_V[0]
+            idx        = 0
         else:
             # Find last index with time <= target_t
-            for i in range(len(self.time_s)-1, -1, -1):
-                if self.time_s[i] <= target_t:
-                    idx = i
-                    break
+            idx = len(self.time_s) - 1
+            while self.time_s[idx] > target_t:
+                idx -= 1
             # Interpolate if possible
             if idx == len(self.time_s) - 1:
                 self.out_V = self.in_V[idx]
@@ -198,7 +187,10 @@ class Delay:
                 t0, t1 = self.time_s[idx], self.time_s[idx+1]
                 v0, v1 = self.in_V[idx], self.in_V[idx+1]
                 self.out_V = v0 + (v1-v0)*(target_t-t0)/(t1-t0)
-        self.outs_V.append(self.out_V)
+        # Drop history older than the delay window; the newest entry at or before the target still anchors interpolation.
+        if idx > 0:
+            del self.time_s[:idx]
+            del self.in_V[:idx]
         return self.out_V
 
 class DAC:
@@ -213,13 +205,11 @@ class DAC:
         self.reset()
 
     def reset(self):
-        self.outs_V = []
         self.out_V  = 0
 
     def run(self, code):
         code_index = int(np.clip(int(code), 0, self.ncodes - 1))
         self.out_V = float(self.out_vals_V[code_index])
-        self.outs_V.append(self.out_V)
         return self.out_V
 
     def generate_dac_nonlinearity(self, max_dnl_LSB=0.5, seed=0):
@@ -279,7 +269,6 @@ class Counter:
 
     def reset(self):
         self.out    = 0
-        self.outs   = []
 
     def run(self, up, dn, posedge):
         if posedge:
@@ -290,7 +279,6 @@ class Counter:
             self.out %= 2**self.bits
             self.out = int(self.out)
             # Output the value
-        self.outs.append(self.out)
         return self.out
 
 class Digitizer:
@@ -311,11 +299,9 @@ class SnH:
 
     def reset(self):
         self.out_V = 0
-        self.outs_V  = []
 
     def run(self, in_V, sample):
         if sample: self.out_V = in_V
-        self.outs_V.append(self.out_V)
         return self.out_V
 
 class EdgeDet:
@@ -324,7 +310,6 @@ class EdgeDet:
 
     def reset(self):
         self.last_x = 0
-        self.outs   = []
 
     def run(self, x, rising = True):
         out = 0
@@ -333,7 +318,6 @@ class EdgeDet:
         else:
             if not x and self.last_x: out = 1
         self.last_x = x
-        self.outs.append(out)
         return out
 
 class Clock:
@@ -344,14 +328,12 @@ class Clock:
 
     def reset(self):
         self.out    = 0
-        self.outs   = []
 
     def run(self, t_s):
         out = int(t_s // self.hT_s) % 2
         posedge = ( out == 1 and self.out == 0 )
         negedge = ( out == 0 and self.out == 1 )
         self.out = out
-        self.outs.append(out)
         return self.out, posedge, negedge
 
 class Decay:
@@ -363,7 +345,6 @@ class Decay:
         self.t0_s   = 0
         self.v0_V   = 0
         self.out_V  = 0
-        self.outs_V = []
 
     def run(self, t_s, v0_V, refresh):
         if refresh:
@@ -371,7 +352,6 @@ class Decay:
             self.t0_s = t_s
         self.out_V = -self.v0_V*(1 - np.exp(-(t_s-self.t0_s)/self.tau_s))
         # self.out_V = -0.5*(1 - np.exp(-(t_s-self.t0_s)/self.tau_s))
-        self.outs_V.append(self.out_V)
         return self.out_V
 
 class Voltage_injection:
@@ -381,11 +361,9 @@ class Voltage_injection:
 
     def reset(self):
         self.out_V  = 0
-        self.outs_V = []
 
     def run(self, up, dn, inject):
         if inject: self.out_V  += (self.inj_V_s*up) - (self.inj_V_s*dn)
-        self.outs_V.append(self.out_V)
         return self.out_V
 
 class Pulse:
@@ -396,7 +374,6 @@ class Pulse:
     def reset(self):
         self.start_s    = 0
         self.out        = 0
-        self.outs       = []
 
     def run( self, t_s, trigger ):
         if self.out == 0:
@@ -405,7 +382,6 @@ class Pulse:
                 self.start_s = t_s
         elif t_s - self.start_s>= self.dt_s:
             self.out = 0
-        self.outs.append(self.out)
         return self.out
 
 class LPF:
@@ -416,7 +392,6 @@ class LPF:
     def reset(self):
         self.last_t_s   = None
         self.out_V      = 0
-        self.outs_V     = []
 
     def run(self, t_s, in_V):
         if self.last_t_s is None:
@@ -427,7 +402,6 @@ class LPF:
             alpha = dt / (self.tau_s + dt)
             self.out_V += alpha * (in_V - self.out_V)
             self.last_t_s = t_s
-        self.outs_V.append(self.out_V)
         return self.out_V
 
 # ADC MODEL
@@ -584,20 +558,18 @@ class LC_ADC(CharacterizableADC):
         """Clear circuit state, optionally advancing the reproducible noise-seed sequence."""
         self.lvl_V          = 0
         self.dac_out_V      = 0
-        self.run_time_s     = []
-        self.lvls_V         = []
-        self.ress_V         = []
+        # Per-sample logs are C-double arrays: one 8-byte value per step instead of a ~32-byte Python float object.
+        # Only data consumed after the run is kept: input, held level, residue, crossing events, and power.
+        self.run_time_s     = array("d")
+        self.lvls_V         = array("d")
+        self.ress_V         = array("d")
         self.tx             = 0
-        self.txs            = []
-        self.eb_txs_s       = []
+        self.eb_txs_s       = array("d")
         self.up             = 0
         self.dn             = 0
-        self.ups            = []
-        self.dns            = []
         self.dir            = 0
-        self.dirs           = []
-        self.eb_dirs        = []
-        self.eb_lvls_V      = []            # level after each event (offset injection)
+        self.eb_dirs        = array("d")
+        self.eb_lvls_V      = array("d")     # level after each event (offset injection)
         self._pending_step  = None          # (apply at t_s, +1/-1): decision travelling round the loop
         self._step_applied  = False         # use the next comparator decision before scheduling another step
         self._busy_until_s  = -np.inf       # next decision only after the previous one is applied
@@ -722,17 +694,11 @@ class LC_ADC(CharacterizableADC):
             self.dir                = dn # Latch the direction change
             if not self.tx:
                 self.tx             = True
-                self.txs.append(1)
                 if self.dp.res_gen_type != RES_GEN_TYPE.OFFSET_INJ:   # OFFSET_INJ: see _apply_step
                     self.eb_txs_s.append(t_s)
                     self.eb_dirs.append(self.dir)
         else:
             self.tx                 = False
-            self.txs.append(0)
-
-        self.ups.append(up)
-        self.dns.append(dn)
-        self.dirs.append(self.dir)
 
         if self.power_parameters is not None:
             events = len(self.eb_txs_s) - self._power_event_count
@@ -754,10 +720,12 @@ class LC_ADC(CharacterizableADC):
             tf_s            = float(tf_s)
             if not np.isfinite(tf_s) or tf_s <= start_s: raise ValueError("Simulation end must be later than the input start")
             self.comps.Vin     = Source_V(self.input_signal.time, self.input_signal.data)
-            self.run_time_s    = []
+            self.run_time_s    = array("d")
             self.up, self.dn   = 0, 0
             self._power_step_s = 1.0 / fs0
             progress_percent   = 0
+            progress_time_s    = time.perf_counter()
+            progress_steps     = 0
             update_progress    = utils.timed_progress("Simulating LC ADC", 100) if progress and not callable(progress) else None
             if callable(progress): progress(0.0, tf_s - start_s)
             if self.verbose: print(f"▶️ Running adaptive simulation until {tf_s:g} s ({fs0:g}–{fs1:g} Hz)")
@@ -767,10 +735,13 @@ class LC_ADC(CharacterizableADC):
                 res_V           = self.residue_generation(t_s, self.up, self.dn)
                 self.up, self.dn = self.comparison(t_s, res_V)
                 percent         = min(100, int(100 * (t_s - start_s) / (tf_s - start_s)))
-                if percent > progress_percent or t_s == tf_s:
+                progress_steps += 1
+                refresh         = progress and progress_steps % 4096 == 0 and time.perf_counter() - progress_time_s >= 1.0
+                if percent > progress_percent or t_s == tf_s or refresh:
                     if callable(progress): progress(t_s - start_s, tf_s - start_s)
-                    elif update_progress is not None: update_progress(percent - 1)
+                    elif update_progress is not None: update_progress(100 * (t_s - start_s) / (tf_s - start_s) - 1)
                     progress_percent = percent
+                    progress_time_s  = time.perf_counter()
                 if t_s == tf_s: break
 
                 voltage_V  = max(self.comps.cmp_up.out_V, self.comps.cmp_dn.out_V)
@@ -842,9 +813,6 @@ class LC_ADC(CharacterizableADC):
         self.lvls_V         = np.array(self.lvls_V)
         self.ress_V         = np.array(self.ress_V)
         self.eb_txs_s       = np.array(self.eb_txs_s)
-        self.ups            = np.array(self.ups)
-        self.dns            = np.array(self.dns)
-        self.dirs           = np.array(self.dirs)
         self.eb_dirs        = np.array(self.eb_dirs)
         self.eb_lvls_V      = np.array(self.eb_lvls_V)
 
@@ -857,12 +825,6 @@ class LC_ADC(CharacterizableADC):
 
     def get_eb_dirs(self):
         return np.array([-1 if x else 1 for x in self.eb_dirs])
-
-    def get_fr_tx_s(self):
-        return self.txs
-
-    def get_fr_dirs(self):
-        return np.array([-1 if d else 1 for d in self.dirs])
 
     def get_eb_dtx_s(self):
         return np.diff(self.eb_txs_s)

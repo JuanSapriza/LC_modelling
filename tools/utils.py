@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from contextlib import contextmanager
 from dataclasses import dataclass, asdict, is_dataclass
 from enum import Enum
 from functools import wraps
@@ -208,8 +209,9 @@ def timed_progress(stage, total, width=PROGRESS_WIDTH):
 
     def update(run, detail=""):
         elapsed_s = perf_counter() - start_s
-        remaining_s = elapsed_s * (total - run - 1) / (run + 1)
-        line = f"{stage:<32} | {run + 1:6d}/{total:<6d} | elapsed {format_duration(elapsed_s):>9} | remaining {format_duration(remaining_s):>9} | {detail}"
+        completed = run + 1
+        remaining = format_duration(elapsed_s * (total - completed) / completed) if completed > 0 else "estimating"
+        line = f"{stage:<32} | {completed:6.3g}/{total:<6d} | elapsed {format_duration(elapsed_s):>9} | remaining {remaining:>9} | {detail}"
         print("\r" + line.ljust(width), end="", flush=True)
 
     return update
@@ -261,6 +263,21 @@ def timed(label=None):
 
         return wrapper
     return decorator
+
+
+@contextmanager
+def timed_block(label):
+    """Accumulate a code block's wall-clock time into the timing summary, like @timed."""
+    start = perf_counter()
+    try:
+        yield
+    finally:
+        elapsed = perf_counter() - start
+        entry = _TIMINGS[label]
+        entry["calls"] += 1
+        entry["total_s"] += elapsed
+        entry["max_s"] = max(entry["max_s"], elapsed)
+        entry["last_s"] = elapsed
 
 
 def reset_timings():

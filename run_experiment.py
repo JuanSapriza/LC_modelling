@@ -78,9 +78,7 @@ SIMULATION = simulation.SimulationParameters(
         enabled                         = True,              # Enable this figure; replaces all previous automatic plots.
         subplots                        = [                  # One shared-time subplot per inner list; paths start at the ADC.
             ["self.comps.Vin.outs_V", "self.lvls_V"],         # Input and held level.
-            ["self.ress_V", "self.comps.Vlsb_up.outs_V", "self.comps.Vlsb_dn.outs_V"],  # Residue and crossing reference levels.
-            ["self.comps.cmp_up.outs_V", "self.comps.cmp_dn.outs_V"],  # Analog comparator outputs.
-            ["self.ups", "self.dns"],                        # Digital crossing decisions.
+            ["self.ress_V"],                                  # Residue into the comparators.
         ],
     ),
 ).validate()

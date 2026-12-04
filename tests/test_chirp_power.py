@@ -72,14 +72,15 @@ class ChirpPowerTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 for cell in cells[3:]: exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), namespace)
             with namespace["CHARACTERIZATION_FILE"].open("rb") as stream: matrices = pickle.load(stream)
-            run = namespace["test_runs"]["chirp"]
+            signal_name = next(iter(namespace["signals"]))
+            run = namespace["test_runs"][signal_name]
             self.assertNotIn(run["noise_seed"], matrices["noise_seeds"])
             self.assertEqual(run["noise_seed"], namespace["TEST_NOISE_SEED"])
             self.assertEqual(matrices["P"].ndim, 2)
             self.assertNotIn("power_bins_W", matrices)
             np.testing.assert_array_equal(namespace["P1"], matrices["P"])
             np.testing.assert_allclose(namespace["D1_matrices"]["Uniform"]["power"], 1 / 16)
-            np.testing.assert_allclose(namespace["D1_matrices"]["chirp"]["power"].sum(axis=0), [1 / 6, 1 / 3, 1 / 3, 1 / 6])
+            np.testing.assert_allclose(namespace["D1_matrices"][signal_name]["power"].sum(axis=0), [1 / 6, 1 / 3, 1 / 3, 1 / 6])
             # The power_samples cell hands over the three distributions; nothing else is pre-binned.
             samples = namespace["power_samples"]
             self.assertEqual(sorted(samples), ["P1 (uniform)", "P1 weighted by D1", "tdP"])
@@ -88,22 +89,22 @@ class ChirpPowerTests(unittest.TestCase):
             np.testing.assert_array_equal(samples["P1 weighted by D1"]["values_W"], cell_power)
             np.testing.assert_allclose(samples["P1 (uniform)"]["weights"], 1 / cell_power.size)
             self.assertAlmostEqual(samples["P1 (uniform)"]["weights"].sum(), 1)
-            np.testing.assert_allclose(samples["P1 weighted by D1"]["weights"], namespace["D1_matrices"]["chirp"]["power"].ravel())
+            np.testing.assert_allclose(samples["P1 weighted by D1"]["weights"], namespace["D1_matrices"][signal_name]["power"].ravel())
             self.assertAlmostEqual(samples["P1 weighted by D1"]["weights"].sum(), 1)
             power = run["power"]
             np.testing.assert_array_equal(samples["tdP"]["values_W"], power.data[:-1])
             np.testing.assert_allclose(samples["tdP"]["weights"], np.diff(power.time) / (power.time[-1] - power.time[0]))
             self.assertAlmostEqual(samples["tdP"]["weights"].sum(), 1)
-            mean = namespace["model_metrics"]["chirp"]["power"]["mean"]
+            mean = namespace["model_metrics"][signal_name]["power"]["mean"]
             self.assertAlmostEqual(mean * 1e6, matrices["power_energy_J"].sum() / matrices["power_time_s"].sum() * 1e6)
-            empirical_mean = namespace["ground_truth"]["chirp"]["power"]["mean"]
+            empirical_mean = namespace["ground_truth"][signal_name]["power"]["mean"]
             power          = run["power"]
             self.assertAlmostEqual(empirical_mean * 1e6, np.sum(power.data[:-1] * np.diff(power.time)) / (power.time[-1] - power.time[0]) * 1e6)
 
             # Replay only the empirical cell: the same seed reproduces every retained array.
             run_cell = next(cell for cell in cells if "# Run fresh empirical simulations" in cell)
             with contextlib.redirect_stdout(io.StringIO()): exec(run_cell, namespace)
-            repeated = namespace["test_runs"]["chirp"]
+            repeated = namespace["test_runs"][signal_name]
             np.testing.assert_array_equal(repeated["crossings"].time, run["crossings"].time)
             np.testing.assert_array_equal(repeated["crossings"].data, run["crossings"].data)
             np.testing.assert_array_equal(repeated["power"].time, run["power"].time)
@@ -122,7 +123,7 @@ class ChirpPowerTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 for cell in cells[first:]: exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), cold)
             self.assertNotIn("power_runs", cold)
-            np.testing.assert_array_equal(cold["test_runs"]["chirp"]["power"].data, run["power"].data)
+            np.testing.assert_array_equal(cold["test_runs"][signal_name]["power"].data, run["power"].data)
 
             # Model metrics need no observations and are unchanged if empirical data disappear.
             model_cell = next(cell for cell in cells if "# Compute model-only metrics" in cell)
