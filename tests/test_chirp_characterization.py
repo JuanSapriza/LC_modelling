@@ -205,10 +205,10 @@ class ChirpCharacterizationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
             signal_file = pathlib.Path(directory) / "signal.pkl"
             with signal_file.open("wb") as stream: pickle.dump(signal, stream)
-            namespace.update(SIGNAL_FILE=signal_file, SIGNAL_VIN_BINS_V=[.25, .75], SIGNAL_DVIN_BINS_V_S=[1, 4], PLOT_MATRICES=False, PLOTTING=SimpleNamespace(enabled=False))
-            first = next(index for index, cell in enumerate(cells) if "# Load the input Timeseries for its time-conditioned probability distribution" in cell)
+            namespace.update(SIGNAL_FILE=signal_file, SIGNAL_VIN_BINS_V=[.25, .75], SIGNAL_DVIN_BINS_V_S=[1, 4], PLOT_MATRICES=False, PLOTTING=SimpleNamespace(enabled=False), RUN_TESTS=False, P=np.ones((2, 4)), power_amplitude_edges_V=characterization.bin_limits([.25, .75]), power_slope_edges_V_s=characterization.bin_limits([1, 4], mirrored=True, logarithmic=True))
+            first = next(index for index, cell in enumerate(cells) if "# Get test signals" in cell)
             with contextlib.redirect_stdout(io.StringIO()):
-                for cell in cells[first:]: exec(cell, namespace)
+                for cell in cells[first:]: exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), namespace)
         expected       = np.zeros((2, 4))
         expected[1, 2] = 1  # Left-inclusive voltage boundary and zero slope belong to the right-hand cells.
         np.testing.assert_array_equal(namespace["D1"], expected)
@@ -264,6 +264,7 @@ class ChirpCharacterizationTests(unittest.TestCase):
         exec(cells[2], namespace)
         with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
             namespace.update(FORCE_RUN=True, ADC_NAME="mock/offinj", RUNS_N=2, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_S=[10, 20], CROSSINGS_FILE=pathlib.Path(directory) / "crossings.pkl", CHARACTERIZATION_FILE=pathlib.Path(directory) / "widths.pkl", CHIRP_FILE=pathlib.Path(directory) / "chirp.pkl", SIGNAL_FILE=pathlib.Path(directory) / "chirp.pkl", SIGNAL_VIN_BINS_V=[.425, .475, .525, .575], SIGNAL_DVIN_BINS_V_S=[10, 20])
+            namespace.update(RUN_TESTS=False)
             with contextlib.redirect_stdout(io.StringIO()):
                 for cell in cells[3:]:
                     exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), namespace)  # Skip IPython magics.
@@ -274,7 +275,7 @@ class ChirpCharacterizationTests(unittest.TestCase):
             with namespace["CHIRP_FILE"].open("rb") as stream: stored_signal = pickle.load(stream)
             self.assertIsInstance(stored_signal, timeseries.Timeseries)
             np.testing.assert_array_equal(namespace["signal"].time, stored_signal.time)
-            np.testing.assert_allclose(namespace["signal"].data, stored_signal.data * .8 + .2)  # Preserve the script's selected input conditioning.
+            np.testing.assert_array_equal(namespace["signal"].data, stored_signal.data)  # The control chirp must remain unchanged.
             self.assertEqual(namespace["D1"].shape, (4, 4))
             self.assertAlmostEqual(namespace["signal_time_s"].sum(), stored_signal.time[-1] - stored_signal.time[0])
             np.testing.assert_allclose(namespace["D1"].sum(axis=0), [1 / 6, 1 / 3, 1 / 3, 1 / 6])
@@ -314,7 +315,7 @@ class ChirpCharacterizationTests(unittest.TestCase):
                     exec(cells[2], reused)
                     for key in ("CROSSINGS_FILE", "CHARACTERIZATION_FILE", "CHIRP_FILE", "SIGNAL_FILE", "SIGNAL_VIN_BINS_V", "SIGNAL_DVIN_BINS_V_S"):
                         reused[key] = namespace[key]
-                    reused.update(FORCE_RUN=False, BUILD_MATRICES=build)
+                    reused.update(FORCE_RUN=False, BUILD_MATRICES=build, RUN_TESTS=False)
                     if build:
                         namespace["CHARACTERIZATION_FILE"].unlink()  # Rebuild solely from retained empirical results.
                     else:

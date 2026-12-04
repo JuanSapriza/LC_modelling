@@ -72,8 +72,8 @@ def crossing_cells(crossings, run_cells):
     return run_cells["indices"][indices]
 
 
-def power_totals(power, run_cells, shape):
-    """Integrate left-held power and residence time using the saved fine-grid input partition."""
+def power_intervals(power, run_cells):
+    """Split native left-held power at input-cell boundaries, retaining each duration."""
     partition = run_cells["partition_time_s"]
     if power is None: raise ValueError("This ADC has no power model; its definition must pass power_parameters to LC_ADC")
     if power.time[0] > partition[0] or power.time[-1] < partition[-1]: raise ValueError("Power must cover the complete input-cell partition")
@@ -82,25 +82,43 @@ def power_totals(power, run_cells, shape):
     indices   = np.searchsorted(partition, time_s[:-1], side="right") - 1
     cells     = run_cells["partition_indices"][indices]
     watts     = power.data[np.searchsorted(power.time, time_s[:-1], side="right") - 1]
-    flat      = np.ravel_multi_index(cells.T, shape)
-    exposure  = np.bincount(flat, weights=duration, minlength=np.prod(shape)).reshape(shape)
-    energy    = np.bincount(flat, weights=watts * duration, minlength=np.prod(shape)).reshape(shape)
+    return watts, duration, cells
+
+
+def power_totals(power, run_cells, shape):
+    """Integrate left-held power and residence time using the saved fine-grid input partition."""
+    watts, duration, cells = power_intervals(power, run_cells)
+    flat                   = np.ravel_multi_index(cells.T, shape)
+    exposure               = np.bincount(flat, weights=duration, minlength=np.prod(shape)).reshape(shape)
+    energy                 = np.bincount(flat, weights=watts * duration, minlength=np.prod(shape)).reshape(shape)
     return energy, exposure
+
+
+def power_group_indices(shape, slope_limits, ratio):
+    """Locate neighboring power groups without merging opposite slope signs."""
+    if int(ratio) != ratio or ratio < 1: raise ValueError("Power bin ratio must be a positive integer")
+    ratio    = int(ratio)
+    zero     = int(np.searchsorted(slope_limits, 0))
+    rows     = np.arange(0, shape[0], ratio)
+    negative = np.arange(zero, 0, -ratio)[::-1]
+    columns  = np.unique(np.concatenate(([0], negative, np.arange(zero, shape[1], ratio))))
+    return rows, columns
+
+
+def pool_power_totals(values, slope_limits, ratio):
+    """Sum neighboring input cells, preserving any trailing power-bin axis."""
+    rows, columns = power_group_indices(values.shape, slope_limits, ratio)
+    return np.add.reduceat(np.add.reduceat(values, rows, axis=0), columns, axis=1)
 
 
 def coarse_power(energy_J, exposure_s, amplitude_limits, slope_limits, ratio):
     """Pool energy and residence time over adjacent cells without merging opposite slope signs."""
-    if int(ratio) != ratio or ratio < 1: raise ValueError("Power bin ratio must be a positive integer")
-    ratio       = int(ratio)
-    zero        = int(np.searchsorted(slope_limits, 0))
-    rows        = np.arange(0, energy_J.shape[0], ratio)
-    negative    = np.arange(zero, 0, -ratio)[::-1]
-    columns     = np.unique(np.concatenate(([0], negative, np.arange(zero, energy_J.shape[1], ratio))))
-    energy      = np.add.reduceat(np.add.reduceat(energy_J, rows, axis=0), columns, axis=1)
-    exposure    = np.add.reduceat(np.add.reduceat(exposure_s, rows, axis=0), columns, axis=1)
-    power       = np.divide(energy, exposure, out=np.full_like(energy, np.nan), where=exposure > 0)
-    amplitudes  = np.asarray(amplitude_limits)[np.append(rows, energy_J.shape[0])]
-    slopes      = np.asarray(slope_limits)[np.append(columns, energy_J.shape[1])]
+    rows, columns = power_group_indices(energy_J.shape, slope_limits, ratio)
+    energy        = pool_power_totals(energy_J, slope_limits, ratio)
+    exposure      = pool_power_totals(exposure_s, slope_limits, ratio)
+    power         = np.divide(energy, exposure, out=np.full_like(energy, np.nan), where=exposure > 0)
+    amplitudes    = np.asarray(amplitude_limits)[np.append(rows, energy_J.shape[0])]
+    slopes        = np.asarray(slope_limits)[np.append(columns, energy_J.shape[1])]
     return power, energy, exposure, amplitudes, slopes
 
 

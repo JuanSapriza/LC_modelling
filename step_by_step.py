@@ -15,6 +15,8 @@ from model import chirp_characterization as characterization
 from model import chirp_plots
 from model import empirical_plots
 from model import reconstruction
+from model import distributions
+from model import chirp_prediction
 from tools import timeseries
 from tools import utils
 
@@ -22,7 +24,9 @@ from tools import utils
 #In[]:
 # Settings
 FORCE_RUN                   = False                                         # Run fresh simulations and rebuild matrices; retain the empirical results.
-BUILD_MATRICES              = False                                         # Rebuild matrices from saved empirical runs without simulating.
+BUILD_MATRICES              = True                                         # Rebuild matrices from saved empirical runs without simulating.
+RUN_TESTS                   = True                                          # Fresh, reproducible empirical test runs; independent of characterization.
+TEST_NOISE_SEED             = 20261201                                      # First test-run seed; following signals use consecutive seeds.
 
 ROOT                        = pathlib.Path(__file__).resolve().parent       # Repository root used to locate the ADC definition.
 ADC_NAME                    = "mock/snh"                                   # Factory path in adc/definitions, without .py.
@@ -40,7 +44,7 @@ PLOT_MATRICES               = True                                          # Sh
 POWER_BIN_RATIO             = 1                                             # Group this many amplitude and slope bins for the power matrix.
 COLOR_MODE                  = "relative"                                    # Hue: "relative" (0–200%), "difference" (deviation), or "difference signed" (direction times deviation).
 CHIRP_FILE                  = ROOT / "signals" / "data" / "chirp.pkl"      # Generated characterization chirp, stored as a Timeseries.
-SIGNAL_FILE                 = ROOT / "signals" / "data" / "chirp.pkl"        # Input Timeseries pickle used for D1 and its export filename.
+SIGNAL_FILE                 = CHIRP_FILE                                    # Use the unchanged characterization waveform as the first control signal.
 SIGNAL_VIN_BINS_V           = np.linspace(0.1, 1.0, 40)                     # Independent signal amplitude centers; arithmetic midpoint limits with overflow bins.
 SIGNAL_DVIN_BINS_V_S        = np.logspace(-1, 3, 20)                        # Independent positive slope centers; geometric limits mirrored about zero.
 
@@ -196,7 +200,7 @@ if FORCE_RUN or BUILD_MATRICES:
 if FORCE_RUN or BUILD_MATRICES:
     CHARACTERIZATION_FILE.parent.mkdir(parents=True, exist_ok=True)
     with CHARACTERIZATION_FILE.open("wb") as stream:
-        pickle.dump({"adc_name": ADC_NAME, "amplitude_edges_V": amplitude_edges_V, "slope_edges_V_s": slope_edges_V_s, "deviation_edges": deviation_edges, "baseline_width_V": baseline_width_V, "width_edges_V": width_edges_V, "directions": directions, "counts": counts, "C1": C1, "W1": W1, "cell_medians_V": cell_medians_V, "cell_sigma_V": cell_sigma_V, "undefined_reasons": undefined_reasons, "P": P, "fine_energy_J": fine_energy_J, "fine_time_s": fine_time_s, "power_energy_J": power_energy_J, "power_time_s": power_time_s, "power_amplitude_edges_V": power_amplitude_edges_V, "power_slope_edges_V_s": power_slope_edges_V_s, "power_bin_ratio": POWER_BIN_RATIO, "power_parameters": power_runs[0].params["power_parameters"]}, stream, protocol=pickle.HIGHEST_PROTOCOL)
+        pickle.dump({"adc_name": ADC_NAME, "amplitude_edges_V": amplitude_edges_V, "slope_edges_V_s": slope_edges_V_s, "deviation_edges": deviation_edges, "baseline_width_V": baseline_width_V, "width_edges_V": width_edges_V, "directions": directions, "counts": counts, "C1": C1, "W1": W1, "cell_medians_V": cell_medians_V, "cell_sigma_V": cell_sigma_V, "undefined_reasons": undefined_reasons, "P": P, "fine_energy_J": fine_energy_J, "fine_time_s": fine_time_s, "power_energy_J": power_energy_J, "power_time_s": power_time_s, "power_amplitude_edges_V": power_amplitude_edges_V, "power_slope_edges_V_s": power_slope_edges_V_s, "power_bin_ratio": POWER_BIN_RATIO, "power_parameters": power_runs[0].params["power_parameters"], "noise_seeds": [crossings.params["noise_seed"] for crossings in crossing_runs]}, stream, protocol=pickle.HIGHEST_PROTOCOL)
     print(f"Saved characterization: {CHARACTERIZATION_FILE}")
 
 
@@ -211,7 +215,7 @@ if FORCE_RUN and PLOTTING.enabled:
 
 
 #In[]:
-# Load the compact matrices; every following cell works without empirical runs
+# Load the compact matrices; evaluation never uses in-memory characterization results
 
 with CHARACTERIZATION_FILE.open("rb") as stream:
     matrices = pickle.load(stream)
@@ -228,6 +232,7 @@ cell_medians_V          = matrices["cell_medians_V"]
 cell_sigma_V            = matrices["cell_sigma_V"]
 undefined_reasons       = matrices["undefined_reasons"]
 P                       = matrices["P"]
+P1                      = P  # One time-averaged power per cell; stored under the original P key.
 power_amplitude_edges_V = matrices["power_amplitude_edges_V"]
 power_slope_edges_V_s   = matrices["power_slope_edges_V_s"]
 print(f"Loaded matrices: {CHARACTERIZATION_FILE}")
@@ -265,37 +270,315 @@ if PLOT_MATRICES:
 
 
 #In[]:
-# Load the input Timeseries for its time-conditioned probability distribution
+# Get test signals; the chirp control is the unchanged characterization waveform
 
 with SIGNAL_FILE.open("rb") as stream:
     signal = pickle.load(stream)
+signals = {"chirp": signal}
 
-# Apply transformations to the signal
 
-# ECG
-# signal.data *= 0.8
-# signal.data += 0.2
+#In[]:
+# Compute time occupancy for each signal and add Uniform = 1/N on each complete grid
 
-# EEG
-# signal.data *= 0.03
-# signal.data += 0.5
-
-print(f"Input signal: {signal.name}; {signal.time[-1] - signal.time[0]:g} s")
-
-# Assign the input to its own amplitude/slope grid using the shared cell partition
 signal_amplitude_edges_V = characterization.bin_limits(SIGNAL_VIN_BINS_V)
 signal_slope_edges_V_s   = characterization.bin_limits(SIGNAL_DVIN_BINS_V_S, mirrored=True, logarithmic=True)
-signal_cells            = characterization.assign_run_cells(signal, signal.time, signal_amplitude_edges_V, signal_slope_edges_V_s)
+signal_shape            = (len(signal_amplitude_edges_V) - 1, len(signal_slope_edges_V_s) - 1)
+power_shape             = P.shape
+D1_matrices             = {"Uniform": {"signal": np.full(signal_shape, 1 / np.prod(signal_shape)), "power": np.full(power_shape, 1 / np.prod(power_shape))}}
 
-# Accumulate time in every signal cell and normalize over the entire matrix
-signal_time_s = characterization.cell_time_totals(signal_cells, (len(signal_amplitude_edges_V) - 1, len(signal_slope_edges_V_s) - 1))
-D1            = signal_time_s / signal_time_s.sum()
-print(f"D1: {D1.shape}; assigned time: {signal_time_s.sum():g} s; total probability: {D1.sum():g}")
+for signal_name, signal in signals.items():
+    signal_cells             = characterization.assign_run_cells(signal, signal.time, signal_amplitude_edges_V, signal_slope_edges_V_s)
+    signal_time_s            = characterization.cell_time_totals(signal_cells, signal_shape)
+    D1                       = signal_time_s / signal_time_s.sum()
+    power_cells              = characterization.assign_run_cells(signal, signal.time, power_amplitude_edges_V, power_slope_edges_V_s)
+    power_signal_time_s      = characterization.cell_time_totals(power_cells, power_shape)
+    D1_matrices[signal_name] = {"signal": D1, "power": power_signal_time_s / power_signal_time_s.sum()}
+    print(f"{signal_name}: {signal_time_s.sum():g} s; D1 {D1.shape}; total probability {D1.sum():g}")
+    if PLOT_MATRICES:
+        signal_figure, _ = chirp_plots.plot_signal_matrix(D1, signal_amplitude_edges_V, signal_slope_edges_V_s)
+        signal_plot_file = CHARACTERIZATION_FILE.with_name(f"{CHARACTERIZATION_FILE.stem}_D1_{signal_name}.png")
+        chirp_plots.save_matrix(signal_figure, signal_plot_file)
+        print(f"Saved D1 matrix plot: {signal_plot_file}")
+print(f"Uniform: 1/{np.prod(signal_shape)} in every signal-grid cell; 1/{np.prod(power_shape)} in every power-grid cell")
 
-# Show log-scaled input probabilities from 1E-6 to 1E-1; zero is transparent and 1E-1 saturates black
-if PLOT_MATRICES:
-    signal_figure, _ = chirp_plots.plot_signal_matrix(D1, signal_amplitude_edges_V, signal_slope_edges_V_s)
-    signal_plot_file = CHARACTERIZATION_FILE.with_name(f"{CHARACTERIZATION_FILE.stem}_D1_{SIGNAL_FILE.stem}.png")
-    chirp_plots.save_matrix(signal_figure, signal_plot_file)
-    print(f"Saved D1 matrix plot: {signal_plot_file}")
-if PLOTTING.enabled or PLOT_MATRICES: plt.show()
+
+#In[]:
+# Run fresh empirical simulations with reproducible test seeds and retain the native arrays
+
+test_runs = {}
+if RUN_TESTS:
+    progress = utils.timed_progress("Simulating test signals", len(signals))
+    for signal_index, (signal_name, signal) in enumerate(signals.items()):
+        test_seed = TEST_NOISE_SEED + signal_index
+        if test_seed in matrices["noise_seeds"]: raise ValueError("Test seed must differ from characterization seeds")
+        test_adc, _, _            = storage.load_adc_definition(ROOT, matrices["adc_name"])
+        test_adc.verbose          = False
+        test_adc.comps.noise.seed = test_seed
+        test_adc.reset()
+        test_adc.load_input_signal(signal)
+        test_adc.run(fs_Hz=EMPIRICAL.sampling_frequency_Hz, adaptive_sampling=EMPIRICAL.adaptive_sampling)
+        crossings                     = timeseries.Timeseries(f"{signal_name} test crossings", time=test_adc.get_eb_tx_s(), data=test_adc.get_eb_dirs(), f_Hz=None, time_dtype=np.float64)
+        crossings.params["noise_seed"] = test_seed
+        test_runs[signal_name]         = {"input_signal": signal, "crossings": crossings, "power": test_adc.power, "noise_seed": test_seed}
+        print(f"\n{signal_name}: seed {test_seed}; UP {np.count_nonzero(crossings.data == 1)}, DOWN {np.count_nonzero(crossings.data == -1)}")
+        progress(signal_index)
+    print("")
+
+
+#In[]:
+# List magnitudes and their metrics; sigma is the population standard deviation, 3σ is not μ+3σ
+
+MAGNITUDES = {
+    "power": {
+        "label":        "Power",
+        "conditioning": "Time occupancy: D1 weights the cell-average powers in P1",
+        "empirical":    "Instantaneous power",
+        "model":        "Cell-average power",
+        "unit":         "µW",
+        "scale":        1e6,
+        "metrics": {
+            "mean":        "Mean",
+            "median":      "Median",
+            "sigma":       "Standard deviation",
+            "three_sigma": "3 × standard deviation",
+        },
+    },
+}
+
+
+#In[]:
+# Compute ground-truth metrics from the full native power trace, weighted by interval duration
+
+ground_truth = {}
+if RUN_TESTS:
+    for signal_name, run in test_runs.items():
+        power        = run["power"]
+        distribution = distributions.power_histogram(power.time, power.data)
+        mean, sigma  = distributions.extract_power_metrics(distribution)
+        median       = distributions.extract_power_median(distribution)
+        ground_truth[signal_name] = {"power": {"mean": mean, "median": median, "sigma": sigma, "three_sigma": 3 * sigma}}
+
+
+#In[]:
+# Compute model-only metrics; Uniform is evaluated once, independently of every empirical run
+
+model_metrics = {}
+if RUN_TESTS:
+    for signal_name, occupancy in D1_matrices.items():
+        metrics, _, coverage       = chirp_prediction.power_metrics(occupancy["power"], P1)
+        model_metrics[signal_name] = {"power": metrics}
+        print(f"{signal_name}: power characterization support {coverage:.6%}; missing time probability {1 - coverage:.6g}")
+        if not np.isclose(coverage, 1, rtol=0, atol=1e-10): print("Full-signal metrics are undefined; unsupported time is not renormalized")
+    print("Model metrics describe cell-average powers; empirical metrics describe instantaneous power.")
+
+
+#In[]:
+# Compare completed metrics; empirical results never feed back into model predictions
+
+if RUN_TESTS:
+    for signal_name in signals:
+        print(f"\n{signal_name} — time-conditioned power")
+        for metric, label in MAGNITUDES["power"]["metrics"].items():
+            scale     = MAGNITUDES["power"]["scale"]
+            measured  = ground_truth[signal_name]["power"][metric] * scale
+            predicted = model_metrics[signal_name]["power"][metric] * scale
+            uniform   = model_metrics["Uniform"]["power"][metric] * scale
+            print(f"  {label}: ground truth {measured:.6g} µW; D1-weighted {predicted:.6g} µW; Uniform {uniform:.6g} µW")
+
+
+#In[]:
+# Collect the three power samples; build your own histograms from these
+
+if RUN_TESTS:
+    power_values_W = P1.ravel()                                       # Characterized cell-average powers.
+    td_power       = test_runs["chirp"]["power"]
+    power_samples  = {
+        "P1 (uniform)":      {"values_W": power_values_W, "weights": np.full(power_values_W.size, 1 / power_values_W.size)},
+        "P1 weighted by D1": {"values_W": power_values_W, "weights": D1_matrices["chirp"]["power"].ravel()},
+        "tdP":               {"values_W": td_power.data[:-1], "weights": np.diff(td_power.time) / (td_power.time[-1] - td_power.time[0])},
+    }
+    for sample_name, sample in power_samples.items(): print(f"{sample_name}: {len(sample['values_W'])} values, weight sum {sample['weights'].sum():.6f}")
+# if PLOTTING.enabled or PLOT_MATRICES: plt.show()
+
+
+#In[]:
+# Continuous-time windowed mean power; exact on the non-uniform left-held trace
+# Check here!
+
+# This number affects visualization, but not the computation of the metrics :)
+bins_n = 128
+
+def moving_average_time(series, window_s):
+    """Causal time-weighted moving average of a left-held series, exact on a non-uniform time base."""
+    t, p       = np.asarray(series.time, dtype=float), np.asarray(series.data, dtype=float)
+    cumulative = np.concatenate(([0.0], np.cumsum(p[:-1] * np.diff(t))))            # Exact integral of the left-held trace.
+    starts     = np.maximum(t - window_s, t[0])                                # Window start, clipped at the trace start.
+    idx        = np.searchsorted(t, starts, side="right") - 1                  # Start falls inside [t[idx], t[idx+1]).
+    past       = cumulative[idx] + p[idx] * (starts - t[idx])                  # Integral from t0 to the window start.
+    elapsed    = t - starts
+    return timeseries.Timeseries(f"{series.name} (avg {window_s*1e6:.0f} µs)", time=t,
+                                 data=(cumulative - past) / np.maximum(elapsed, window_s),
+                                 f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
+
+def histogram_metrics(counts, edges):
+    """Return approximate mean, median and standard deviation from histogram counts."""
+    counts = np.asarray(counts, dtype=float)
+    edges  = np.asarray(edges, dtype=float)
+    if edges.size != counts.size + 1: raise ValueError("Expected one more edge than counts")
+    if np.any(counts < 0) or not np.all(np.isfinite(counts)): raise ValueError("Counts must be finite and nonnegative")
+    if not np.all(np.isfinite(edges)) or np.any(np.diff(edges) <= 0): raise ValueError("Edges must be finite and increasing")
+    if counts.sum() == 0: return np.nan, np.nan, np.nan
+
+    centers    = (edges[:-1] + edges[1:]) / 2
+    weights    = counts / counts.sum()
+    mean       = np.sum(weights * centers)
+    std        = np.sqrt(np.sum(weights * (centers - mean)**2))
+    cumulative = np.cumsum(counts)
+    halfway    = counts.sum() / 2
+    index      = np.searchsorted(cumulative, halfway, side="left")
+    before     = cumulative[index] - counts[index]
+    median     = edges[index] + (halfway - before) / counts[index] * (edges[index + 1] - edges[index])
+
+    return mean, median, std
+
+plt.figure(figsize=(6,3))
+
+c, b = np.histogram(power_values_W, weights=np.full(power_values_W.size, 1 / power_values_W.size), bins=bins_n)
+bins_uniform = b
+c = np.array(c)
+c1 = c / np.sum(c)
+plt.plot(bins_uniform[:-1], c1, label='U1', color='gray', linewidth=3, alpha=0.5)
+
+mean, median, std = histogram_metrics(c1, bins_uniform)
+plt.axvline(x=mean    , color='lightgray', linewidth=2, linestyle=':'  )
+plt.axvline(x=median  , color='lightgray', linewidth=2, linestyle='-'  )
+plt.axvline(x=mean+std, color='lightgray', linewidth=2, linestyle=':'  )
+
+c, b = np.histogram(power_values_W, weights= D1_matrices["chirp"]["power"].ravel(), bins=bins_uniform)
+b = b[:-1]
+c = np.array(c)
+c1 = c / np.sum(c)
+plt.plot(bins_uniform[:-1], c1, label='P1.D1', color='k', linestyle='--', linewidth=2)
+
+mean, median, std = histogram_metrics(c1, bins_uniform)
+plt.axvline(x=mean    , color='k', linestyle=':'  )
+plt.axvline(x=median  , color='k', linestyle='-'  )
+plt.axvline(x=mean+std, color='k', linestyle=':'  )
+
+
+for POWER_WINDOW_s in np.logspace(-1, 2, 5 )*1e-3:
+    power_avg = moving_average_time(td_power, POWER_WINDOW_s)
+    c, b = np.histogram(power_avg.data, bins=bins_uniform)
+    b = b[:-1]
+    c = np.array(c)
+    c1 = c / np.sum(c)
+    plt.plot(bins_uniform[:-1], c1, label=f'td {POWER_WINDOW_s:1.1e}s')
+
+# It doesnt matter which window size, they all behave more or less the same way
+# (that's the point!!)
+mean, median, std = histogram_metrics(c1, bins_uniform)
+plt.axvline(x=mean    , color='r', linestyle=':'  )
+plt.axvline(x=median  , color='r', linestyle='-'  )
+plt.axvline(x=mean+std, color='r', linestyle=':'  )
+
+
+plt.legend(loc='upper right')
+plt.xscale('log')
+plt.show()
+
+
+#In[]:
+# Power metrics from data and from one shared histogram; candidate replacement for the exploratory cell above
+
+PULSES_PER_WINDOW = 100                                                        # Crossing pulses contained by one averaging window.
+bins_n            = 128                                                        # Shared histogram bins; visualization only, data metrics never bin.
+
+def moving_average_time(series, window_s):
+    """Causal time-weighted moving average of a left-held series, exact on a non-uniform time base."""
+    t, p       = np.asarray(series.time, dtype=float), np.asarray(series.data, dtype=float)
+    cumulative = np.concatenate(([0.0], np.cumsum(p[:-1] * np.diff(t))))       # Exact integral of the left-held trace.
+    starts     = np.maximum(t - window_s, t[0])                                # Window start, clipped at the trace start.
+    idx        = np.searchsorted(t, starts, side="right") - 1                  # Start falls inside [t[idx], t[idx+1]).
+    past       = cumulative[idx] + p[idx] * (starts - t[idx])                  # Integral from t0 to the window start.
+    elapsed    = t - starts
+    return timeseries.Timeseries(f"{series.name} (avg {window_s*1e6:.0f} µs)", time=t,
+                                 data=(cumulative - past) / np.maximum(elapsed, window_s),
+                                 f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
+
+def histogram_metrics(counts, edges):
+    """Return approximate mean, median and standard deviation from histogram counts."""
+    counts = np.asarray(counts, dtype=float)
+    edges  = np.asarray(edges, dtype=float)
+    if edges.size != counts.size + 1: raise ValueError("Expected one more edge than counts")
+    if np.any(counts < 0) or not np.all(np.isfinite(counts)): raise ValueError("Counts must be finite and nonnegative")
+    if not np.all(np.isfinite(edges)) or np.any(np.diff(edges) <= 0): raise ValueError("Edges must be finite and increasing")
+    if counts.sum() == 0: return np.nan, np.nan, np.nan
+    centers    = (edges[:-1] + edges[1:]) / 2
+    weights    = counts / counts.sum()
+    mean       = np.sum(weights * centers)
+    std        = np.sqrt(np.sum(weights * (centers - mean)**2))
+    cumulative = np.cumsum(counts)
+    halfway    = counts.sum() / 2
+    index      = np.searchsorted(cumulative, halfway, side="left")
+    before     = cumulative[index] - counts[index]
+    median     = edges[index] + (halfway - before) / counts[index] * (edges[index + 1] - edges[index])
+    return mean, median, std
+
+def weighted_metrics(values_W, weights):
+    """Mean, median and sigma of a weighted sample, computed directly without binning."""
+    values_W, weights = np.asarray(values_W, dtype=float), np.asarray(weights, dtype=float)
+    finite = np.isfinite(values_W) & (weights > 0)
+    return {"mean":   distributions.distribution_mean(values_W[finite], weights[finite]),
+            "median": distributions.distribution_median(values_W[finite], weights[finite]),
+            "sigma":  distributions.distribution_sigma(values_W[finite], weights[finite])}
+
+# One averaging window, sized by the run's own crossing rate: PULSES_PER_WINDOW mean inter-crossing intervals.
+# Long enough to average over many crossing pulses; always a small, fixed fraction of the record; no per-signal tuning.
+duration_s         = td_power.time[-1] - td_power.time[0]
+crossings_n        = len(test_runs["chirp"]["crossings"].time)
+POWER_LPF_WINDOW_s = duration_s * PULSES_PER_WINDOW / max(crossings_n, 1)      # Without crossings, fall back to the whole record.
+print(f"Averaging window {POWER_LPF_WINDOW_s*1e6:.4g} µs = {PULSES_PER_WINDOW} mean inter-crossing intervals of {crossings_n} crossings in {duration_s:.4g} s")
+
+power_avg      = moving_average_time(td_power, POWER_LPF_WINDOW_s)
+started        = power_avg.time >= td_power.time[0] + POWER_LPF_WINDOW_s       # Skip the zero-power startup transient.
+td_durations_s = np.diff(power_avg.time)
+td_values_W    = power_avg.data[started][:-1]                                  # The final timestamp has no forward duration.
+td_weights     = td_durations_s[started[:-1]]                                  # Elapsed time, not the adaptive timestamp count.
+td_weights    /= td_weights.sum()
+
+options = {
+    "U":     {"values_W": power_samples["P1 (uniform)"]["values_W"],      "weights": power_samples["P1 (uniform)"]["weights"]},
+    "P1·D1": {"values_W": power_samples["P1 weighted by D1"]["values_W"], "weights": power_samples["P1 weighted by D1"]["weights"]},
+    "TD":    {"values_W": td_values_W,                                    "weights": td_weights},
+}
+
+joint_W = np.concatenate([option["values_W"] for option in options.values()])
+edges_W = np.linspace(joint_W.min(), joint_W.max(), bins_n + 1)                # Shared range so no curve silently loses mass.
+
+METRIC_NAMES = ("mean", "median", "sigma")
+for option in options.values():
+    counts, _                = np.histogram(option["values_W"], bins=edges_W, weights=option["weights"])
+    option["from histogram"] = dict(zip(METRIC_NAMES, histogram_metrics(counts, edges_W)))
+    option["from data"]      = weighted_metrics(option["values_W"], option["weights"])
+
+scale = 1e6
+print(f"\nPower metrics in µW; histogram with {bins_n} shared bins over {joint_W.min()*scale:.4g}–{joint_W.max()*scale:.4g} µW")
+print(f"{'metric':>8}" + "".join(f"{name:>14}{variant:>8}" for name in options for variant in ("hist", "data")))
+for metric in METRIC_NAMES:
+    print(f"{metric:>8}" + "".join(f"{option[variant][metric]*scale:22.4f}" for option in options.values() for variant in ("from histogram", "from data")))
+
+plt.figure(figsize=(6, 3))
+styles = {"U": {"color": "lightgray", "linewidth": 3, "alpha": .5}, "P1·D1": {"color": "k", "linestyle": "--", "linewidth": 2}, "TD": {"color": "r", "linewidth": 1.5}}
+for name, option in options.items():
+    counts, _ = np.histogram(option["values_W"], bins=edges_W, weights=option["weights"])
+    plt.plot(edges_W[:-1], counts / counts.sum(), label=name, **styles[name])
+    mean, median, std = (option["from histogram"][metric] for metric in METRIC_NAMES)
+    color = styles[name]["color"]
+    plt.axvline(x=mean,         color=color, linewidth=2, linestyle=':')
+    plt.axvline(x=median,       color=color, linewidth=2, linestyle='-')
+    plt.axvline(x=mean + std,   color=color, linewidth=2, linestyle=':')
+plt.legend(loc="upper right")
+plt.xscale("log")
+plt.xlabel("Power (W)")
+plt.ylabel("Probability per bin")
+plt.show()
