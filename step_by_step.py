@@ -300,7 +300,6 @@ with SIGNAL_FILE.open("rb") as stream:
         signal.data *= 0.13
         signal.data += +0.05
 
-
 signal_name = signal.name
 signals     = {signal_name: signal}
 
