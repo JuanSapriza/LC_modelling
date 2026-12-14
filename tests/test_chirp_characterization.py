@@ -91,6 +91,17 @@ class ChirpCharacterizationTests(unittest.TestCase):
         for record, index in zip(records, [(0, 1), (0, 2), (1, 3), (2, 4), (2, 5), (0, 4)]):
             self.assertEqual(cells[index[0]][index[1]], [record])
 
+    def test_mixed_cells_keep_their_majority_direction(self):
+        records = [(.5, 2, 1, 1)] * 3 + [(.5, 2, 5, -1)] + [(.5, -2, 1, 1)]
+        cells, reasons = characterization.group_records(records, characterization.bin_limits([.5]), characterization.bin_limits([1, 10], mirrored=True, logarithmic=True), return_reasons=True)
+        self.assertEqual(cells[0][2], [(.5, 2, 1, 1)] * 3)    # The single opposite-direction interval is removed.
+        self.assertEqual(cells[0][1], [(.5, -2, 1, 1)])       # A single-direction cell is kept even if it opposes the slope sign.
+        self.assertIsNone(reasons[0][2])
+        cells, reasons = characterization.group_records(records, characterization.bin_limits([.5]), characterization.bin_limits([1, 10], mirrored=True, logarithmic=True), return_reasons=True, majority=False)
+        self.assertEqual(cells[0][2], [])                     # Without the majority rule, any mixed cell is emptied.
+        self.assertEqual(reasons[0][2], "mixed crossings")
+        self.assertEqual(cells[0][1], [(.5, -2, 1, 1)])
+
     def test_mixed_cells_are_empty_and_excluded_from_baseline_and_global_count(self):
         records   = [(.1, 2, 1, 1)] * 9 + [(.7, 2, 3, -1), (1.2, 2, 100, 1), (1.2, 2, 100, -1)]
         cells     = characterization.group_records(records, characterization.bin_limits([.4, .8, 1.2]), characterization.bin_limits([1, 10], mirrored=True, logarithmic=True))
@@ -196,24 +207,24 @@ class ChirpCharacterizationTests(unittest.TestCase):
         np.testing.assert_allclose(D1.sum(axis=0), [.1, .4, .4, .1])
         self.assertAlmostEqual(D1.sum(), 1)
 
-    def test_signal_cells_run_from_a_pickle_without_characterization_or_adc_results(self):
+    def test_signal_cell_builds_D1_from_a_pickle_without_characterization_or_adc_results(self):
         path      = pathlib.Path(__file__).resolve().parents[1] / "step_by_step.py"
-        cells     = path.read_text().split("#In[]:")
+        cells     = ["\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")) for cell in path.read_text().split("#In[]:")]  # Skip IPython magics.
         signal    = timeseries.Timeseries("boundary hold", time=[0, 1, 4], data=[.5, .5, .5], f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
         namespace = {"__file__": str(path)}
-        exec("\n".join(line for line in cells[1].splitlines() if not line.lstrip().startswith("%")), namespace)
+        exec(cells[1], namespace)
         with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
-            signal_file = pathlib.Path(directory) / "signal.pkl"
-            with signal_file.open("wb") as stream: pickle.dump(signal, stream)
-            namespace.update(SIGNAL_FILE=signal_file, SIGNAL_VIN_BINS_V=[.25, .75], SIGNAL_DVIN_BINS_V_S=[1, 4], PLOT_MATRICES=False, PLOTTING=SimpleNamespace(enabled=False), RUN_TESTS=False, P=np.ones((2, 4)), power_amplitude_edges_V=characterization.bin_limits([.25, .75]), power_slope_edges_V_s=characterization.bin_limits([1, 4], mirrored=True, logarithmic=True))
-            first = next(index for index, cell in enumerate(cells) if "# Get test signals" in cell)
-            with contextlib.redirect_stdout(io.StringIO()):
-                for cell in cells[first:]: exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), namespace)
+            root = pathlib.Path(directory)
+            with (root / "hold.pkl").open("wb") as stream: pickle.dump(signal, stream)
+            namespace.update(SIGNALS_DIR=root, RESULTS_DIR=root / "results", SIGNALS=["hold"], SIGNAL_VIN_BINS_V=[.25, .75], SIGNAL_DVIN_BINS_V_S=[1, 4], PLOT_MATRICES=False)
+            input_cell = next(cell for cell in cells if "# Input signals: load" in cell)
+            with contextlib.redirect_stdout(io.StringIO()): exec(input_cell, namespace)
+            self.assertTrue((root / "results" / "hold" / "input.pkl").exists())
         expected       = np.zeros((2, 4))
         expected[1, 2] = 1  # Left-inclusive voltage boundary and zero slope belong to the right-hand cells.
-        np.testing.assert_array_equal(namespace["D1"], expected)
+        np.testing.assert_array_equal(namespace["inputs"]["hold"]["D1"], expected)
         self.assertEqual(namespace["signal_time_s"].sum(), 4)
-        np.testing.assert_array_equal(namespace["signal"].time, signal.time)
+        np.testing.assert_array_equal(namespace["inputs"]["hold"]["input_signal"].time, signal.time)
 
     def test_coarse_power_keeps_zero_boundary_and_partial_outer_groups(self):
         amplitudes = characterization.bin_limits(np.arange(7))
@@ -256,87 +267,115 @@ class ChirpCharacterizationTests(unittest.TestCase):
         np.testing.assert_allclose(parameters.idle([0, .1, .5, .9, 1]), 2e-6)
         self.assertEqual(parameters.conversion_energy_J, 0)
 
-    def test_step_script_saves_run_cells_and_power_before_building_matrices(self):
+    def test_parallel_chirp_runs_match_one_adc_reset_before_each_run(self):
+        path  = pathlib.Path(__file__).resolve().parents[1] / "step_by_step.py"
+        cells = ["\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")) for cell in path.read_text().split("#In[]:")]
+        runs  = {}
+        for workers in (1, 3):
+            with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
+                root      = pathlib.Path(directory)
+                namespace = {"__file__": str(path)}
+                exec(cells[1], namespace)
+                namespace.update(FORCE_CHARACTERIZATION_RUNS=False, FORCE_MATRICES=False, FORCE_TIME_DOMAIN=False, RESULTS_DIR=root, CHARACTERIZATION_RUNS_FILE=root / "runs.pkl", CHARACTERIZATION_FILE=root / "matrices.pkl", CHIRP_FILE=root / "chirp.pkl", RUNS_N=3, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_S=[100, 200], CHARAC_VIN_BINS_V=[.425, .475, .525, .575], CHARAC_DVIN_BINS_V_S=[100, 200], CHARACTERIZATION_WORKERS=workers)
+                namespace["PLOTTING"] = namespace["simulation"].PlottingParameters(enabled=False)
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output): exec(cells[2], namespace)
+                runs[workers] = namespace["chirp_runs"]
+                self.assertIn("done 3/3", output.getvalue().split("\r")[-1])            # The last progress line reports every run complete.
+                if workers > 1: self.assertIsNone(namespace["adc"])  # Every run was simulated in a worker process.
+                chirp = namespace["chirp"]
+                chirp_cells = namespace["chirp_cells"]
+        adc = snh.make_adc()
+        adc.verbose = False
+        for run_index, (serial, parallel) in enumerate(zip(runs[1], runs[3])):
+            adc.reset(new_noise_seed=True)                                    # The former loop: one ADC, reset before each run.
+            adc.load_input_signal(chirp)
+            adc.run(fs_Hz=1e5, adaptive_sampling=[.05, .45, 1e5, 1e6], progress=False, power_edges_s=chirp_cells["partition_time_s"])
+            for run in (serial, parallel):
+                self.assertEqual(run["crossings"].params["noise_seed"], adc.comps.noise.seed)
+                np.testing.assert_array_equal(run["crossings"].time, adc.get_eb_tx_s())
+                np.testing.assert_array_equal(run["crossings"].data, adc.get_eb_dirs())
+            np.testing.assert_array_equal(serial["energy_J"], parallel["energy_J"])
+            np.testing.assert_array_equal(serial["time_s"], parallel["time_s"])
+        self.assertEqual(len({run["crossings"].params["noise_seed"] for run in runs[3]}), 3)
+
+    def test_step_script_characterizes_once_and_rebuilds_matrices_from_light_runs(self):
         path      = pathlib.Path(__file__).resolve().parents[1] / "step_by_step.py"
-        cells     = path.read_text().split("#In[]:")
+        cells     = ["\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")) for cell in path.read_text().split("#In[]:")]  # Skip IPython magics.
         namespace = {"__file__": str(path)}
-        exec("\n".join(line for line in cells[1].splitlines() if not line.lstrip().startswith("%")), namespace)
-        exec(cells[2], namespace)
+        exec(cells[1], namespace)
         with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
-            namespace.update(FORCE_RUN=True, ADC_NAME="mock/offinj", RUNS_N=2, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_S=[10, 20], CROSSINGS_FILE=pathlib.Path(directory) / "crossings.pkl", CHARACTERIZATION_FILE=pathlib.Path(directory) / "widths.pkl", CHIRP_FILE=pathlib.Path(directory) / "chirp.pkl", SIGNAL_FILE=pathlib.Path(directory) / "chirp.pkl", SIGNAL_VIN_BINS_V=[.425, .475, .525, .575], SIGNAL_DVIN_BINS_V_S=[10, 20])
-            namespace.update(RUN_TESTS=False)
+            root      = pathlib.Path(directory)
+            overrides = dict(FORCE_CHARACTERIZATION_RUNS=False, FORCE_MATRICES=False, FORCE_TIME_DOMAIN=False, ADC_NAME="mock/offinj", RESULTS_DIR=root, CHARACTERIZATION_RUNS_FILE=root / "characterization_runs.pkl", CHARACTERIZATION_FILE=root / "characterization.pkl", SIGNALS_DIR=root, CHIRP_FILE=root / "chirp.pkl", SIGNALS=["chirp"], RUNS_N=2, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_S=[10, 20], SIGNAL_VIN_BINS_V=[.425, .475, .525, .575], SIGNAL_DVIN_BINS_V_S=[10, 20])
+            namespace.update(overrides)
             with contextlib.redirect_stdout(io.StringIO()):
-                for cell in cells[3:]:
-                    exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), namespace)  # Skip IPython magics.
-            self.assertNotIn("saved_runs", namespace)
-            figures = [plt.figure(number) for number in plt.get_fignums()]  # Last-run traces, signal, width, selected-cell histogram, power, and D1.
+                for cell in cells[2:5]: exec(cell, namespace)  # Characterization, loaded matrices, and input signals.
+            figures = [plt.figure(number) for number in plt.get_fignums()]  # Last-run traces, width, selected-cell histogram, power, F1, R1, C1, signal, and D1.
             plt.close("all")
-            self.assertEqual(len(figures), 6)
+            self.assertEqual(len(figures), 9)
             with namespace["CHIRP_FILE"].open("rb") as stream: stored_signal = pickle.load(stream)
             self.assertIsInstance(stored_signal, timeseries.Timeseries)
-            np.testing.assert_array_equal(namespace["signal"].time, stored_signal.time)
-            np.testing.assert_array_equal(namespace["signal"].data, stored_signal.data)  # The control chirp must remain unchanged.
-            self.assertEqual(namespace["D1"].shape, (4, 4))
+            chirp_input = namespace["inputs"]["chirp"]
+            np.testing.assert_array_equal(chirp_input["input_signal"].time, stored_signal.time)
+            np.testing.assert_array_equal(chirp_input["input_signal"].data, stored_signal.data)  # The control chirp must remain unchanged.
+            self.assertEqual(chirp_input["D1"].shape, (4, 4))
             self.assertAlmostEqual(namespace["signal_time_s"].sum(), stored_signal.time[-1] - stored_signal.time[0])
-            np.testing.assert_allclose(namespace["D1"].sum(axis=0), [1 / 6, 1 / 3, 1 / 3, 1 / 6])
-            for key in ("width_plot_file", "width_cell_plot_file", "power_plot_file", "signal_plot_file"):
-                image = plt.imread(namespace[key])
+            np.testing.assert_allclose(chirp_input["D1"].sum(axis=0), [1 / 6, 1 / 3, 1 / 3, 1 / 6])
+            for plot_file in (root / "characterization_W1.png", root / f"characterization_W1_cell_{namespace['WIDTH_VIN_INDEX']}_{namespace['WIDTH_DVIN_INDEX']}.png", root / "characterization_P.png", root / "chirp" / "D1.png"):
+                image = plt.imread(plot_file)
                 self.assertEqual(image.shape[2], 4)
                 self.assertEqual(image[0, 0, 3], 0)
-                self.assertTrue(namespace[key].stem.startswith(namespace["CHARACTERIZATION_FILE"].stem))
             trace_labels = [line.get_label() for axis in figures[0].axes for line in axis.get_lines()]
             self.assertIn("zoh.data", trace_labels)
             matrix_titles = [axis.get_title(loc="left") for axis in figures[1].axes if axis.get_title(loc="left")]  # Exclude the colorbar axis.
             self.assertEqual(matrix_titles, ["cell-normalized"])
-            with namespace["CROSSINGS_FILE"].open("rb") as stream: saved = pickle.load(stream)
-            self.assertEqual(set(saved), {"input_signal", "crossing_runs", "power_runs", "cell_runs", "amplitude_edges_V", "slope_edges_V_s"})
-            self.assertEqual(len(saved["crossing_runs"]), 2)
-            for crossings in saved["crossing_runs"]:
-                self.assertIsInstance(crossings, timeseries.Timeseries)
-                self.assertTrue(np.all(np.isin(crossings.data, [-1, 1])))
-                self.assertTrue(np.all(np.diff(crossings.time) > 0))
-            self.assertNotEqual(saved["crossing_runs"][0].params["noise_seed"], saved["crossing_runs"][1].params["noise_seed"])
+            with namespace["CHARACTERIZATION_RUNS_FILE"].open("rb") as stream: saved = pickle.load(stream)
+            self.assertEqual(set(saved), {"adc_name", "input_signal", "runs", "amplitude_edges_V", "slope_edges_V_s", "power_parameters", "empirical"})
+            self.assertEqual(len(saved["runs"]), 2)
+            for run in saved["runs"]:
+                self.assertEqual(set(run), {"crossings", "energy_J", "time_s"})  # No per-step arrays.
+                self.assertIsInstance(run["crossings"], timeseries.Timeseries)
+                self.assertTrue(np.all(np.isin(run["crossings"].data, [-1, 1])))
+                self.assertTrue(np.all(np.diff(run["crossings"].time) > 0))
+            self.assertNotEqual(saved["runs"][0]["crossings"].params["noise_seed"], saved["runs"][1]["crossings"].params["noise_seed"])
+            last = namespace["adc"]
+            self.assertEqual(len(last.power_trace.time_s), 0)                     # The native power history is never stored during characterization.
+            self.assertTrue(last.power.params["power_segments"])
+            np.testing.assert_array_equal(last.power.time, namespace["chirp_cells"]["partition_time_s"])
+            self.assertAlmostEqual(saved["runs"][-1]["energy_J"].sum() / last.power_trace.summary()["energy_J"], 1)
             with namespace["CHARACTERIZATION_FILE"].open("rb") as stream: matrices = pickle.load(stream)
             ratio  = namespace["POWER_BIN_RATIO"]
             self.assertEqual(matrices["P"].shape, (len(np.arange(0, len(namespace["CHARAC_VIN_BINS_V"]), ratio)), len(np.arange(0, 2 * len(namespace["CHARAC_DVIN_BINS_V_S"]), ratio))))
             self.assertAlmostEqual(matrices["fine_time_s"].sum(), 2 * (saved["input_signal"].time[-1] - saved["input_signal"].time[0]))
-            energy = sum(np.sum(power.data[:-1] * np.diff(power.time)) for power in saved["power_runs"])
-            self.assertAlmostEqual(matrices["power_energy_J"].sum() / energy, 1)
-            self.assertAlmostEqual(sum(cell.sum() for row in matrices["C1"] for cell in row if cell is not None), 1)
+            self.assertAlmostEqual(matrices["power_energy_J"].sum() / sum(run["energy_J"].sum() for run in saved["runs"]), 1)
+            self.assertAlmostEqual(sum(cell.sum() for row in matrices["W1_global"] for cell in row if cell is not None), 1)
             for row in matrices["W1"]:
                 for cell in row:
                     if cell is not None: self.assertAlmostEqual(cell.sum(), 1)
 
-            raw_bytes = namespace["CROSSINGS_FILE"].read_bytes()
+            raw_bytes = namespace["CHARACTERIZATION_RUNS_FILE"].read_bytes()
             for build in (True, False):
                 with self.subTest(build_matrices=build):
                     reused = {"__file__": str(path)}
-                    exec("\n".join(line for line in cells[1].splitlines() if not line.lstrip().startswith("%")), reused)
-                    exec(cells[2], reused)
-                    for key in ("CROSSINGS_FILE", "CHARACTERIZATION_FILE", "CHIRP_FILE", "SIGNAL_FILE", "SIGNAL_VIN_BINS_V", "SIGNAL_DVIN_BINS_V_S"):
-                        reused[key] = namespace[key]
-                    reused.update(FORCE_RUN=False, BUILD_MATRICES=build, RUN_TESTS=False)
+                    exec(cells[1], reused)
+                    reused.update(overrides)
                     if build:
-                        namespace["CHARACTERIZATION_FILE"].unlink()  # Rebuild solely from retained empirical results.
+                        namespace["CHARACTERIZATION_FILE"].unlink()       # Rebuild solely from the saved chirp runs.
                     else:
-                        namespace["CROSSINGS_FILE"].unlink()  # A cold session must work after empirical results are deleted.
+                        namespace["CHARACTERIZATION_RUNS_FILE"].unlink()  # Saved matrices need no chirp runs.
                     with mock.patch.object(reused["storage"], "load_adc_definition", side_effect=AssertionError("Must not construct or simulate an ADC")), mock.patch.object(reused["signal_generator"], "generate_ramp_chirp", side_effect=AssertionError("Must not regenerate the input")), contextlib.redirect_stdout(io.StringIO()):
-                        for cell in cells[3:]:
-                            exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), reused)
+                        for cell in cells[2:5]: exec(cell, reused)
                     self.assertNotIn("adc", reused)
                     if build:
-                        self.assertEqual(namespace["CROSSINGS_FILE"].read_bytes(), raw_bytes)
+                        self.assertEqual(namespace["CHARACTERIZATION_RUNS_FILE"].read_bytes(), raw_bytes)
                     else:
-                        self.assertNotIn("crossing_runs", reused)
-                        self.assertNotIn("power_runs", reused)
-                        self.assertNotIn("cell_runs", reused)
+                        self.assertNotIn("chirp_runs", reused)
                         self.assertNotIn("chirp", reused)
-                        self.assertFalse(namespace["CROSSINGS_FILE"].exists())
-                    self.assertEqual(len(plt.get_fignums()), 5)  # Signal, width, selected-cell histogram, power, and D1 all plot without empirical traces.
-                    np.testing.assert_allclose(reused["P"], matrices["P"], equal_nan=True)
-                    np.testing.assert_allclose(reused["cell_medians_V"], matrices["cell_medians_V"], equal_nan=True)
-                    np.testing.assert_allclose(reused["D1"], namespace["D1"])
-                    for actual_row, expected_row in zip(reused["W1"], matrices["W1"]):
+                    self.assertEqual(len(plt.get_fignums()), 8)  # Width, selected-cell histogram, power, F1, R1, C1, signal, and D1 without empirical traces.
+                    np.testing.assert_allclose(reused["matrices"]["P"], matrices["P"], equal_nan=True)
+                    np.testing.assert_allclose(reused["matrices"]["cell_medians_V"], matrices["cell_medians_V"], equal_nan=True)
+                    np.testing.assert_allclose(reused["inputs"]["chirp"]["D1"], chirp_input["D1"])
+                    for actual_row, expected_row in zip(reused["matrices"]["W1"], matrices["W1"]):
                         for actual, expected in zip(actual_row, expected_row):
                             if expected is None: self.assertIsNone(actual)
                             else: np.testing.assert_array_equal(actual, expected)

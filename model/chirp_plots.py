@@ -10,6 +10,7 @@ from matplotlib import ticker
 from matplotlib import patches
 from matplotlib.ticker import PercentFormatter
 from mpl_toolkits import axes_grid1
+from model import distributions
 
 matrix_format = importlib.import_module("figures.format.matrix-heatmap")
 
@@ -287,17 +288,88 @@ def plot_power_matrix(power_W, amplitude_edges_V, slope_edges_V_s):
     return fig, ax
 
 
+def frequency_cell_statistics(frequency_Hz, probabilities):
+    """Summarize each defined frequency cell for display without filling missing distributions."""
+    medians = np.full(np.shape(probabilities)[:2], np.nan)
+    sigma   = np.full_like(medians, np.nan)
+    for row, column in np.ndindex(medians.shape):
+        values   = frequency_Hz[row, column]
+        mass     = probabilities[row, column]
+        occupied = mass > 0
+        if not np.all(np.isfinite(mass)) or not np.any(occupied) or np.any(occupied & ~np.isfinite(values)): continue
+        medians[row, column] = distributions.distribution_median(values[occupied], mass[occupied])
+        sigma[row, column]   = distributions.distribution_sigma(values[occupied], mass[occupied])
+    return medians, sigma
+
+
+def plot_frequency_matrices(frequency_Hz, F1, R1, C1, amplitude_edges_V, slope_edges_V_s):
+    """Draw F1/R1 median-and-spread maps and the C1 mean rate on shared frequency scales."""
+    summaries = {name: frequency_cell_statistics(frequency_Hz, mass) for name, mass in (("F1", F1), ("R1", R1))}
+    finite    = np.concatenate([values[np.isfinite(values)] for values in (summaries["F1"][0], summaries["R1"][0], C1)])
+    spreads   = np.concatenate([sigma[np.isfinite(sigma)] for _, sigma in summaries.values()])
+    maximum   = max(matrix_format.FREQUENCY_LINEAR_HZ, float(finite.max())) if finite.size else matrix_format.FREQUENCY_LINEAR_HZ
+    sigma_max = float(spreads.max()) if spreads.size else 0.0
+    scale     = cm.ScalarMappable(norm=colors.SymLogNorm(linthresh=matrix_format.FREQUENCY_LINEAR_HZ, vmin=0, vmax=maximum, base=10), cmap=matrix_format.FREQUENCY_CMAP)
+    figures   = {}
+    for name, values, sigma in (("F1", *summaries["F1"]), ("R1", *summaries["R1"]), ("C1", np.asarray(C1), None)):
+        defined = np.isfinite(values)
+        shades  = scale.to_rgba(values)[..., :3]
+        if sigma is not None:
+            strength = matrix_format.MIN_COLOR_STRENGTH + (1 - matrix_format.MIN_COLOR_STRENGTH) * (sigma / sigma_max if sigma_max > 0 else np.zeros_like(sigma))
+            shades   = 1 + strength[..., None] * (shades - 1)
+        shades[~defined] = matrix_format.UNDEFINED_COLOR
+        fig, ax         = matrix_format.subplots(values.shape, colorbars=1 if sigma is None else 2)
+        ax.pcolormesh(np.arange(len(slope_edges_V_s)), np.arange(len(amplitude_edges_V)), shades, edgecolors=matrix_format.CELL_EDGE_COLOR, linewidth=matrix_format.CELL_EDGE_WIDTH)
+        note    = "mean rate" if sigma is None else "crossing-conditioned median" if name == "F1" else "time-conditioned median"
+        style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, f"{note}; gray = undefined")
+        divider = axes_grid1.make_axes_locatable(ax)
+        hue_ax  = divider.append_axes("right", size=matrix_format.COLORBAR_SIZE, pad=matrix_format.HUE_PAD)
+        bar     = fig.colorbar(scale, cax=hue_ax)
+        bar.ax.text(*matrix_format.BAR_LABEL_POSITION, "Mean rate (Hz)" if sigma is None else "Median frequency (Hz)", transform=bar.ax.transAxes, color=matrix_format.HUE_LABEL_COLOR, rotation=90, rotation_mode="anchor", ha="left", va="center", fontsize=matrix_format.BAR_LABEL_SIZE)
+        if sigma is not None:
+            reference    = np.asarray(matrix_format.FREQUENCY_CMAP(1.0)[:3])
+            pale         = 1 + matrix_format.MIN_COLOR_STRENGTH * (reference - 1)
+            intensity    = cm.ScalarMappable(norm=colors.Normalize(0, 100), cmap=colors.LinearSegmentedColormap.from_list("frequency_spread", [pale, reference]))
+            intensity_ax = divider.append_axes("right", size=matrix_format.COLORBAR_SIZE, pad=matrix_format.INTENSITY_PAD)
+            inside_colorbar(fig, intensity, intensity_ax, matrix_format.FREQUENCY_SPREAD_LABEL, label_color=matrix_format.STRENGTH_LABEL_COLOR, ticks=matrix_format.INTENSITY_TICKS)
+        title = f"{name}: {defined.sum()}/{defined.size} defined cells"
+        if sigma is not None: title += f"; max σ = {sigma_max:g} Hz"
+        matrix_format.title(fig, title)
+        figures[name] = (fig, ax)
+    return figures
+
+
 def plot_signal_matrix(D1, amplitude_edges_V, slope_edges_V_s):
     """Draw log-scaled probabilities from transparent white to opaque black at 1E-1."""
+    fig, ax   = matrix_format.subplots(np.shape(D1), colorbars=1)
+    occupancy = draw_signal_matrix(fig, ax, D1, amplitude_edges_V, slope_edges_V_s)
+    matrix_format.title(fig, matrix_format.D1_TITLE.format(occupancy=100 * occupancy))
+    return fig, ax
+
+
+def plot_signal_matrices(matrices, amplitude_edges_V, slope_edges_V_s):
+    """Draw signal-grid probability matrices side by side from {name: (matrix, note)}."""
+    single, _ = matrix_format.subplots(np.shape(next(iter(matrices.values()))[0]), colorbars=1)
+    width, height = single.get_size_inches()
+    plt.close(single)
+    fig, axes = plt.subplots(1, len(matrices), figsize=(width * len(matrices), height + .3), layout="none")
+    fig.subplots_adjust(left=.07, right=.9, top=.85, wspace=.5)
+    for ax, (name, (matrix, note)) in zip(np.atleast_1d(axes), matrices.items()):
+        occupancy = draw_signal_matrix(fig, ax, matrix, amplitude_edges_V, slope_edges_V_s, note)
+        ax.text(.5, 1.1, f"{name} (occupancy {100 * occupancy:.1f}%)", transform=ax.transAxes, ha="center", va="bottom")
+    return fig, axes
+
+
+def draw_signal_matrix(fig, ax, D1, amplitude_edges_V, slope_edges_V_s, note=matrix_format.D1_NOTE):
+    """Draw one log-scaled probability matrix with its colorbar on an existing axis; return effective occupancy."""
     probability = np.asarray(D1)
     positive    = probability[probability > 0]
     entropy     = -np.sum(positive * np.log(positive))
     occupancy   = np.exp(entropy) / probability.size  # Effective occupied fraction includes empty cells in the grid size.
-    fig, ax     = matrix_format.subplots(probability.shape, colorbars=1)
     cmap     = matrix_format.D1_CMAP.copy()
     cmap.set_bad((1, 1, 1, 0))
     mesh     = ax.pcolormesh(np.arange(len(slope_edges_V_s)), np.arange(len(amplitude_edges_V)), np.ma.masked_less_equal(probability, 0), cmap=cmap, norm=colors.LogNorm(*matrix_format.D1_LIMITS, clip=True), edgecolors=matrix_format.CELL_EDGE_COLOR, linewidth=matrix_format.CELL_EDGE_WIDTH)
-    style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, matrix_format.D1_NOTE)
+    style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, note)
     divider  = axes_grid1.make_axes_locatable(ax)
     bar_axis = divider.append_axes("right", size=matrix_format.COLORBAR_SIZE, pad=matrix_format.HUE_PAD)
     bar      = inside_colorbar(fig, mesh, bar_axis, matrix_format.D1_LABEL, label_color=matrix_format.STRENGTH_LABEL_COLOR, ticks=matrix_format.D1_TICKS)
@@ -305,8 +377,7 @@ def plot_signal_matrix(D1, amplitude_edges_V, slope_edges_V_s):
     bar.update_ticks()
     bar.ax.axhline(1 / probability.size, color=matrix_format.D1_REFERENCE_COLOR, linewidth=matrix_format.GUIDE_WIDTH, label="Uniform occupancy")
     bar.ax.set_ylim(*matrix_format.D1_LIMITS)
-    matrix_format.title(fig, matrix_format.D1_TITLE.format(occupancy=100 * occupancy))
-    return fig, ax
+    return occupancy
 
 
 def save_matrix(fig, filename):

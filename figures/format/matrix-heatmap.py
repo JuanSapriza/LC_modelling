@@ -47,6 +47,9 @@ POWER_CMAP          = colors.LinearSegmentedColormap.from_list("washed_blue_gree
 POWER_LIMITS_UW     = (0, 5)                              # Fixed power color scale in µW, shared by every power matrix.
 POWER_LABEL         = "Power (µW)"                         # Single colorbar in physical power units.
 POWER_TITLE         = "Mean supply power"                  # Title above the power matrix.
+FREQUENCY_CMAP      = RELATIVE_CMAP                         # Shared frequency hues for F1, R1 and C1.
+FREQUENCY_LINEAR_HZ = 1.0                                   # Linear from zero to 1 Hz, logarithmic above it.
+FREQUENCY_SPREAD_LABEL = "Spread (% of shared max σ)"       # F1 and R1 use the same dispersion scale.
 D1_CMAP             = colors.LinearSegmentedColormap.from_list("transparent_white_black", [(1, 1, 1, 0), (0, 0, 0, 1)], N=257)  # Transparent white to opaque black for probability overlays.
 D1_LIMITS           = (1e-6, 1e-1)                         # Probability display floor and black saturation at 0.1.
 D1_TICKS            = np.logspace(-6, -1, 6)               # Label each decade of the logarithmic probability scale.

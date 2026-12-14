@@ -54,6 +54,11 @@ class Source_V:
     def plot_output(self, time_s):
         plt.step(time_s, self.outs_V)
 
+def next_noise_seed(seed):
+    """Next seed of the reproducible noise-seed sequence used by reset(new_noise_seed=True)."""
+    return int(np.random.SeedSequence(seed).spawn(1)[0].generate_state(1, dtype=np.uint64)[0])
+
+
 class Noise_V:
     """Band-limited input-referred noise with timestep-independent variance.
 
@@ -69,7 +74,7 @@ class Noise_V:
         self.reset(reset_rng=True)
 
     def reset(self, reset_rng=True, new_seed=False):
-        if new_seed: self.seed = int(np.random.SeedSequence(self.seed).spawn(1)[0].generate_state(1, dtype=np.uint64)[0])
+        if new_seed: self.seed = next_noise_seed(self.seed)
         if reset_rng or new_seed:
             self.rng = np.random.default_rng(self.seed)
         self.out_V = 0.0
@@ -709,8 +714,10 @@ class LC_ADC(CharacterizableADC):
         return up, dn
 
     @timed("LC_ADC.run")
-    def run(self, tf_s = None, fs_Hz=None, progress=True, adaptive_sampling=None):
+    def run(self, tf_s = None, fs_Hz=None, progress=True, adaptive_sampling=None, power_window_s=None, power_edges_s=None):
         """Run the circuit; callbacks receive steps in fixed mode or elapsed/total seconds in adaptive mode."""
+        # Power storage: native trace by default; power_window_s keeps one average per fixed window; power_edges_s (characterization only) keeps one average per given segment.
+        self.power_trace = PowerTrace(window_s=power_window_s, edges_s=power_edges_s)
         tf_s            = self.input_signal.time[-1] if tf_s == None or tf_s >= self.input_signal.time[-1] else tf_s
         if adaptive_sampling is not None:
             self.validate_adaptive_sampling(adaptive_sampling)
@@ -793,11 +800,18 @@ class LC_ADC(CharacterizableADC):
         self.save_power_timeseries()
 
     def save_power_timeseries(self):
-        """Expose the native left-held supply trace as a result Timeseries in watts."""
+        """Expose the supply trace in watts: native left-held, or its averages over fixed windows or given segments."""
         if self.power_parameters is None: return
-        self.power = Timeseries("Supply power (W)", time=self.power_trace.time_s, data=self.power_trace.power_W, f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
+        if not self.power_trace.averaging:
+            self.power = Timeseries("Supply power (W)", time=self.power_trace.time_s, data=self.power_trace.power_W, f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
+        else:
+            time_s, power_W = self.power_trace.averages()
+            label           = "given segments" if self.power_trace.window_s is None else f"{self.power_trace.window_s * 1e6:g} µs windows"
+            self.power      = Timeseries(f"Supply power (W), {label}", time=time_s, data=power_W, f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
         self.power.params["power_parameters"] = self.power_parameters
         self.power.params["interpolation"]    = "previous"
+        self.power.params["power_window_s"]   = self.power_trace.window_s           # None: native trace or given segments.
+        self.power.params["power_segments"]   = self.power_trace.edges_s is not None  # True: averaged over given segments (characterization).
 
     @staticmethod
     def validate_adaptive_sampling(adaptive_sampling):

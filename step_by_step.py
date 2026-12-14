@@ -1,60 +1,75 @@
 #In[]:
-# Imports
+# Imports and settings
 %reload_ext autoreload
 %autoreload 2
+%matplotlib inline
 
+import multiprocessing
 import pathlib
 import pickle
+from concurrent import futures
 import numpy as np
 import matplotlib.pyplot as plt
 
 from signals import generator as signal_generator
+from adc import adc as adc_model
 from model import storage
 from model import simulation
 from model import chirp_characterization as characterization
 from model import chirp_plots
 from model import empirical_plots
 from model import reconstruction
-from model import distributions
 from model import chirp_prediction
+from model import time_domain
 from tools import timeseries
 from tools import utils
 
-
-#In[]:
-# Settings
-FORCE_RUN                   = False                                         # Run fresh simulations and rebuild matrices; retain the empirical results.
-BUILD_MATRICES              = True                                         # Rebuild matrices from saved empirical runs without simulating.
-RUN_TESTS                   = True                                          # Fresh, reproducible empirical test runs; independent of characterization.
-TEST_NOISE_SEED             = 20261201                                      # First test-run seed; following signals use consecutive seeds.
-
 ROOT                        = pathlib.Path(__file__).resolve().parent       # Repository root used to locate the ADC definition.
-ADC_NAME                    = "mock/snh"                                   # Factory path in adc/definitions, without .py.
+ADC_NAME                    = "mock/snh"                                    # Factory path in adc/definitions, without .py.
+RESULTS_DIR                 = ROOT / "results" / ADC_NAME                   # All stored results of this ADC: characterization, and per signal its input, D1, and time-domain runs.
+CHARACTERIZATION_RUNS_FILE  = RESULTS_DIR / "characterization_runs.pkl"     # Chirp, crossings of every chirp run, and each run's power totals per fine cell.
+CHARACTERIZATION_FILE       = RESULTS_DIR / "characterization.pkl"          # Compact matrices (W1, F1, R1, C1, P) and their coordinates; independent of the runs.
+SIGNALS_DIR                 = ROOT / "signals" / "data"                     # Stored input signals.
+CHIRP_FILE                  = SIGNALS_DIR / "chirp.pkl"                     # Generated characterization chirp, stored as a Timeseries so it can also be evaluated as a signal.
+
+# Characterization
+FORCE_CHARACTERIZATION_RUNS = True                                         # Simulate the chirp runs again even when saved runs exist.
+FORCE_MATRICES              = False                                         # Rebuild the matrices from the saved chirp runs even when saved matrices exist.
 AMPLITUDE_LOW_V             = 0.0                                           # Minimum chirp voltage.
 AMPLITUDE_HIGH_V            = 1.0                                           # Maximum chirp voltage.
-CHARAC_VIN_BINS_V           = np.linspace(0.1,1.0,40)                        # Amplitude bin centers; midpoint limits, outermost bins extend to ±inf.
-SLOPES_V_S                  = np.logspace(-1,3,20)                        # Positive ramp slopes; each produces one upward/downward triangle.
-CHARAC_DVIN_BINS_V_S        = SLOPES_V_S                                   # Slope bin centers; geometric midpoint edges, innermost bins reach zero, mirrored.
-RUNS_N                      = 20                                             # Number of independent runs of the complete chirp.
+SLOPES_V_S                  = np.logspace(-1, 3, 20)                        # Positive ramp slopes; each produces one upward/downward triangle.
+CHARAC_VIN_BINS_V           = np.linspace(0.1, 1.0, 40)                     # Amplitude bin centers; midpoint limits, outermost bins extend to ±inf.
+CHARAC_DVIN_BINS_V_S        = SLOPES_V_S                                    # Slope bin centers; geometric midpoint edges, innermost bins reach zero, mirrored.
+RUNS_N                      = 16                                            # Number of independent runs of the complete chirp.
 NEW_NOISE_SEED              = True                                          # Advance the reproducible noise-seed sequence before each run.
+CHARACTERIZATION_WORKERS    = 8                                             # Parallel processes for the chirp runs; 1 runs them one after another in this process.
 CHARAC_DEV_NORM_W_BINS      = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2]     # Positive width-deviation bin centers; geometric midpoint edges, mirrored.
-CROSSINGS_FILE              = ROOT / "runs" / "characterizations" / f"{ADC_NAME}_chirp_crossings.pkl"  # Input, crossings, power Timeseries, and timestamp cell assignments.
-CHARACTERIZATION_FILE       = ROOT / "outputs" / "characterizations" / f"{ADC_NAME}_chirp_widths.pkl"  # Compact matrices and their coordinates; independent of empirical runs.
-PLOT_MATRICES               = True                                          # Show WW using cell median hue and dispersion color strength.
+EXCLUDE_MIXED_CELLS         = True                                         # True: cells with UP and DOWN intervals are invalid and carry no weight in W1/F1/R1/C1 metrics. False: keep each cell's majority direction.
 POWER_BIN_RATIO             = 1                                             # Group this many amplitude and slope bins for the power matrix.
-COLOR_MODE                  = "relative"                                    # Hue: "relative" (0–200%), "difference" (deviation), or "difference signed" (direction times deviation).
-CHIRP_FILE                  = ROOT / "signals" / "data" / "chirp.pkl"      # Generated characterization chirp, stored as a Timeseries.
+
+# Input signals
+SIGNALS                     = ["eeg"]                                       # Stored inputs in SIGNALS_DIR (file names without .pkl); conditioned by name in the input cell.
 SIGNAL_VIN_BINS_V           = np.linspace(0.1, 1.0, 40)                     # Independent signal amplitude centers; arithmetic midpoint limits with overflow bins.
 SIGNAL_DVIN_BINS_V_S        = np.logspace(-1, 3, 20)                        # Independent positive slope centers; geometric limits mirrored about zero.
+
+# Time-domain simulation
+FORCE_TIME_DOMAIN           = False                                         # Simulate again even when a saved run with the same settings exists.
+TEST_NOISE_SEED             = 20261201                                      # Noise seed of every time-domain run; the same for all signals.
+POWER_WINDOW_S              = 100e-6                                        # Fixed power averaging window: the ADC stores the moving mean once per window. Same for every ADC and signal.
 
 EMPIRICAL = simulation.EmpiricalSimulationParameters(
     sampling_frequency_Hz   = 100_000,                  # Fixed-step frequency when adaptive sampling is None.
     adaptive_sampling       = [0.05, 0.45, 1e5, 1e6],   # [V0, V1, fs0, fs1] for comparator-controlled timesteps.
 )
 
+# Plots
+PLOT_MATRICES               = True                                          # Show and save matrices, inputs, and comparison histograms.
+COLOR_MODE                  = "relative"                                    # Hue: "relative" (0–200%), "difference" (deviation), or "difference signed" (direction times deviation).
+WIDTH_VIN_INDEX             = 20                                            # Width cell shown with its histogram: zero-based amplitude row, counted from the bottom.
+WIDTH_DVIN_INDEX            = 0                                             # Width cell shown with its histogram: zero-based signed-slope column, counted from the left.
 
 PLOTTING = simulation.PlottingParameters(
-    enabled  = True,                                         # Plot empirical traces from the last run only.
+    enabled  = True,                                         # Plot empirical traces of the last chirp run, only when the chirp runs are simulated.
     subplots = [                                             # One shared-time row per list; all traces use marked post-step lines.
         ["self.comps.Vin.outs_V", "self.lvls_V", "self.zoh.data"],  # Input, held level, and baseline-width ZOH reconstruction.
         ["self.ress_V"],                                     # Residue into the comparators.
@@ -63,469 +78,385 @@ PLOTTING = simulation.PlottingParameters(
 
 
 #In[]:
-# Generate the input chirp
+# Characterization: simulate the chirp runs once, reduce them to the W1/F1/R1/C1/P matrices, and save both
 
-if FORCE_RUN:
-    chirp = signal_generator.generate_ramp_chirp(
-        amplitude_low_V  = AMPLITUDE_LOW_V,
-        amplitude_high_V = AMPLITUDE_HIGH_V,
-        slopes_V_s      = SLOPES_V_S,
-    )
+amplitude_edges_V = characterization.bin_limits(CHARAC_VIN_BINS_V)
+slope_edges_V_s   = characterization.bin_limits(CHARAC_DVIN_BINS_V_S, mirrored=True, logarithmic=True)
+fine_shape        = (len(amplitude_edges_V) - 1, len(slope_edges_V_s) - 1)
+build_matrices    = FORCE_CHARACTERIZATION_RUNS or FORCE_MATRICES or not CHARACTERIZATION_FILE.exists()
+simulate_chirp    = FORCE_CHARACTERIZATION_RUNS or (build_matrices and not CHARACTERIZATION_RUNS_FILE.exists())  # Saved matrices need no chirp runs.
+
+# Simulate: keep only the crossings and each run's power totals per fine cell. Characterization only: the ADC averages power over the chirp's
+# input-cell segments while it simulates, so the native power history is never stored.
+if simulate_chirp:
+    chirp = signal_generator.generate_ramp_chirp(amplitude_low_V=AMPLITUDE_LOW_V, amplitude_high_V=AMPLITUDE_HIGH_V, slopes_V_s=SLOPES_V_S)
     CHIRP_FILE.parent.mkdir(parents=True, exist_ok=True)
     with CHIRP_FILE.open("wb") as stream:
         pickle.dump(chirp, stream, protocol=pickle.HIGHEST_PROTOCOL)
-    print(f"Chirp: {chirp.time[-1] - chirp.time[0]:g} s, {len(SLOPES_V_S)} slope settings")
-    print(f"Saved chirp Timeseries: {CHIRP_FILE}")
+    print(f"Chirp: {chirp.time[-1] - chirp.time[0]:g} s, {len(SLOPES_V_S)} slope settings; saved {CHIRP_FILE}")
+    definition, _, _ = storage.load_adc_definition(ROOT, ADC_NAME)
+    power_parameters = definition.power_parameters
+    noise_seeds      = [definition.comps.noise.seed]                                       # The definition's seed; each run first advances it when NEW_NOISE_SEED.
+    for run_index in range(RUNS_N): noise_seeds.append(adc_model.next_noise_seed(noise_seeds[-1]) if NEW_NOISE_SEED else noise_seeds[-1])
+    noise_seeds      = noise_seeds[1:]                                                     # One explicit seed per run: same seeds and results as one ADC reset before each run.
+    chirp_cells      = characterization.assign_run_cells(chirp, chirp.time[[0, -1]], amplitude_edges_V, slope_edges_V_s)  # Input-only partition of the chirp into fine-cell segments; shared by all runs.
+    run_indices      = list(range(RUNS_N))
+    inline_indices   = run_indices if CHARACTERIZATION_WORKERS == 1 else run_indices[-1:] if PLOTTING.enabled else []  # The last run stays in this process when its traces are plotted.
+    pool_indices     = [run_index for run_index in run_indices if run_index not in inline_indices]
+    results          = {}
+    manager          = multiprocessing.get_context("fork").Manager()
+    fractions        = manager.list([0.0] * RUNS_N)                                        # Completed fraction of every run, written by the run itself, in any process.
+    progress         = utils.timed_progress(f"Chirp runs ({CHARACTERIZATION_WORKERS} processes)", RUNS_N)
 
+    def show_progress():
+        """Print one in-place line: total runs completed (fractional) and the percentage of every active run."""
+        values = list(fractions)
+        active = " ".join(f"#{run_index + 1}:{100 * value:.0f}%" for run_index, value in enumerate(values) if 0 < value < 1)
+        progress(sum(values) - 1, f"done {sum(value >= 1 for value in values)}/{RUNS_N} | {active}")
 
-#In[]:
-# Run the ADC and assign each simulation timestamp to the fine characterization grid
-
-if FORCE_RUN:
-    adc, _, _         = storage.load_adc_definition(ROOT, ADC_NAME)
-    adc.verbose       = False
-    crossing_runs     = []
-    power_runs        = []
-    cell_runs         = []
-    amplitude_edges_V = characterization.bin_limits(CHARAC_VIN_BINS_V)
-    slope_edges_V_s   = characterization.bin_limits(CHARAC_DVIN_BINS_V_S, mirrored=True, logarithmic=True)
-
-    for run_index in range(RUNS_N):
-        with utils.timed_block("Characterize: simulate chirp runs"):
-            adc.reset(new_noise_seed=NEW_NOISE_SEED)
-            adc.load_input_signal(chirp)
-            adc.run(fs_Hz=EMPIRICAL.sampling_frequency_Hz, adaptive_sampling=EMPIRICAL.adaptive_sampling)  # In-place percent bar updates within each run.
-        cell_runs.append(characterization.assign_run_cells(chirp, adc.sim_input_signal.time, amplitude_edges_V, slope_edges_V_s))
-        power_runs.append(adc.power)
-        crossings                      = timeseries.Timeseries(f"Crossings {run_index + 1}", time=adc.get_eb_tx_s(), data=adc.get_eb_dirs(), f_Hz=None, time_dtype=np.float64)
-        crossings.params["noise_seed"] = adc.comps.noise.seed
-        crossing_runs.append(crossings)
-        print(f"Run {run_index + 1}/{RUNS_N}: UP {np.count_nonzero(crossings.data == 1)}, DOWN {np.count_nonzero(crossings.data == -1)}")
-
-
-#In[]:
-# Save the input, event and power records, and shared cell assignments
-
-if FORCE_RUN:
-    CROSSINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    with CROSSINGS_FILE.open("wb") as stream:
-        pickle.dump({"input_signal": chirp, "crossing_runs": crossing_runs, "power_runs": power_runs, "cell_runs": cell_runs, "amplitude_edges_V": amplitude_edges_V, "slope_edges_V_s": slope_edges_V_s}, stream, protocol=pickle.HIGHEST_PROTOCOL)
-    print(f"Saved input, crossings, power, and cells: {CROSSINGS_FILE}")
-
-
-#In[]:
-# Load the saved runs and their grid for characterization
-
-if BUILD_MATRICES and not FORCE_RUN:
-    with CROSSINGS_FILE.open("rb") as stream:
-        saved_runs = pickle.load(stream)
-    chirp             = saved_runs["input_signal"]
-    crossing_runs     = saved_runs["crossing_runs"]
-    power_runs        = saved_runs["power_runs"]
-    cell_runs         = saved_runs["cell_runs"]
-    amplitude_edges_V = saved_runs["amplitude_edges_V"]
-    slope_edges_V_s   = saved_runs["slope_edges_V_s"]
-    del saved_runs
-
-
-#In[]:
-# Reduce consecutive same-direction crossings to (Vin, Vin', width, direction)
-
-if FORCE_RUN or BUILD_MATRICES:
-    characterization_array = []
-    record_cells           = []
-    progress               = utils.timed_progress("Reducing crossing runs", len(crossing_runs))
-    with utils.timed_block("Characterize: reduce crossing runs"):
-        for run_index, crossings in enumerate(crossing_runs):
-            characterization_array.extend(characterization.interval_records(chirp, crossings))
-            record_cells.extend(characterization.crossing_cells(crossings, cell_runs[run_index]))
-            progress(run_index)
-    print("")
-    print(f"Same-direction intervals: {len(characterization_array)}")
-
-
-#In[]:
-# Group records into independent amplitude/slope cells
-
-if FORCE_RUN or BUILD_MATRICES:
-    with utils.timed_block("Characterize: group records into cells"):
-        characterization_matrix, undefined_reasons = characterization.group_records(characterization_array, amplitude_edges_V, slope_edges_V_s, return_reasons=True, cell_indices=record_cells)
-
-
-#In[]:
-# Find the baseline and histogram normalized width deviations
-
-if FORCE_RUN or BUILD_MATRICES:
-    with utils.timed_block("Characterize: baseline and width histograms"):
-        baseline_width_V                  = characterization.median_width(characterization_matrix)
-        deviation_edges                   = characterization.bin_limits(CHARAC_DEV_NORM_W_BINS, mirrored=True, logarithmic=True)
-        counts, width_edges_V, directions = characterization.width_histograms(characterization_matrix, baseline_width_V, deviation_edges)
-        print(f"Median-of-medians width: {baseline_width_V} V")
-        print(f"Defined cells: {sum(cell is not None for row in counts for cell in row)}")
-        for amplitude_index, row in enumerate(counts):
-            for slope_index, cell in enumerate(row):
-                if cell is None and undefined_reasons[amplitude_index][slope_index] is None: undefined_reasons[amplitude_index][slope_index] = "undefined baseline width"
-        for message in chirp_plots.undefined_cell_messages(undefined_reasons, amplitude_edges_V, slope_edges_V_s): print(message)
-
-
-#In[]:
-# Normalize globally (C1) and within each cell (W1)
-
-if FORCE_RUN or BUILD_MATRICES:
-    with utils.timed_block("Characterize: normalize histograms"):
-        C1                           = characterization.normalize_histograms(counts, globally=True)  # WC in the heatmaps.
-        W1                           = characterization.normalize_histograms(counts)                 # WW in the heatmaps.
-        cell_medians_V, cell_sigma_V = characterization.cell_statistics(characterization_matrix)
-        print(f"Count in defined cells: {sum(int(cell.sum()) for row in counts for cell in row if cell is not None)}")
-
-
-#In[]:
-# Accumulate power energy and time across all runs, then combine neighboring fine cells
-
-if FORCE_RUN or BUILD_MATRICES:
-    with utils.timed_block("Characterize: average power runs"):
-        fine_energy_J = np.zeros((len(amplitude_edges_V) - 1, len(slope_edges_V_s) - 1))
-        fine_time_s   = np.zeros_like(fine_energy_J)
-        progress      = utils.timed_progress("Averaging power runs", len(power_runs))
-        for run_index, power in enumerate(power_runs):
-            energy_J, exposure_s = characterization.power_totals(power, cell_runs[run_index], fine_energy_J.shape)
-            fine_energy_J       += energy_J
-            fine_time_s         += exposure_s
-            progress(run_index)
+    print(f"Simulating {RUNS_N} chirp runs: {len(pool_indices)} in {min(CHARACTERIZATION_WORKERS, max(1, len(pool_indices)))} processes" + (f", {len(inline_indices)} in this process (last run kept for the trace plot)" if inline_indices else ""), flush=True)
+    with utils.timed_block("Characterize: simulate chirp runs"):                           # Wall-clock time of all runs together.
+        with futures.ProcessPoolExecutor(max_workers=max(1, min(CHARACTERIZATION_WORKERS, len(pool_indices))), mp_context=multiprocessing.get_context("fork")) as pool:  # fork: workers inherit the session; the script is never re-imported.
+            submitted = {pool.submit(characterization.simulate_chirp_run, ROOT, ADC_NAME, chirp, noise_seeds[run_index], EMPIRICAL, chirp_cells, fine_shape, run_index, fractions=fractions): run_index for run_index in pool_indices}
+            for run_index in inline_indices:                                               # Runs alongside the pool; its progress callback also refreshes the line.
+                results[run_index] = characterization.simulate_chirp_run(ROOT, ADC_NAME, chirp, noise_seeds[run_index], EMPIRICAL, chirp_cells, fine_shape, run_index, keep_adc=True, fractions=fractions, on_progress=show_progress)
+            running = set(submitted)
+            while running:                                                                 # Refresh about once per second until every worker run is back.
+                finished, running = futures.wait(running, timeout=1.0)
+                for future in finished: results[submitted[future]] = future.result()
+                show_progress()
+        show_progress()
         print("")
-        P, power_energy_J, power_time_s, power_amplitude_edges_V, power_slope_edges_V_s = characterization.coarse_power(fine_energy_J, fine_time_s, amplitude_edges_V, slope_edges_V_s, POWER_BIN_RATIO)
-        print(f"Power grid: {P.shape}; mean over characterization time: {fine_energy_J.sum() / fine_time_s.sum() * 1e6:g} µW")
+    manager.shutdown()
+    chirp_runs = [results[run_index]["run"] for run_index in run_indices]
+    adc        = results[run_indices[-1]]["adc"]                                           # None when every run was simulated in a worker process.
+    for run_index, run in enumerate(chirp_runs): print(f"Run {run_index + 1}/{RUNS_N}: seed {run['crossings'].params['noise_seed']}; simulation {utils.format_duration(results[run_index]['simulation_s'])}; UP {np.count_nonzero(run['crossings'].data == 1)}, DOWN {np.count_nonzero(run['crossings'].data == -1)}")
+    CHARACTERIZATION_RUNS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    with CHARACTERIZATION_RUNS_FILE.open("wb") as stream:
+        pickle.dump({"adc_name": ADC_NAME, "input_signal": chirp, "runs": chirp_runs, "amplitude_edges_V": amplitude_edges_V, "slope_edges_V_s": slope_edges_V_s, "power_parameters": power_parameters, "empirical": EMPIRICAL}, stream, protocol=pickle.HIGHEST_PROTOCOL)
+    print(f"Saved chirp runs: {CHARACTERIZATION_RUNS_FILE} ({CHARACTERIZATION_RUNS_FILE.stat().st_size / 1e6:.3g} MB)")
 
+# Load the saved runs when only the matrices are rebuilt; their power totals fix the fine grid.
+if build_matrices and not simulate_chirp:
+    with CHARACTERIZATION_RUNS_FILE.open("rb") as stream:
+        saved_runs = pickle.load(stream)
+    chirp            = saved_runs["input_signal"]
+    chirp_runs       = saved_runs["runs"]
+    power_parameters = saved_runs["power_parameters"]
+    if not (np.array_equal(saved_runs["amplitude_edges_V"], amplitude_edges_V) and np.array_equal(saved_runs["slope_edges_V_s"], slope_edges_V_s)): raise ValueError("Characterization bins differ from the saved chirp runs; set FORCE_CHARACTERIZATION_RUNS = True")
+    del saved_runs
+    print(f"Loaded {len(chirp_runs)} chirp runs: {CHARACTERIZATION_RUNS_FILE}")
 
-#In[]:
-# Save the completed characterization
+if build_matrices:
+    # Reduce consecutive same-direction crossings to (Vin, Vin', width, direction) and group them into amplitude/slope cells.
+    with utils.timed_block("Characterize: reduce crossing runs"):
+        records      = []
+        record_cells = []
+        for run in chirp_runs:
+            records.extend(characterization.interval_records(chirp, run["crossings"]))
+            record_cells.extend(characterization.ending_cells(chirp, run["crossings"], amplitude_edges_V, slope_edges_V_s))
+        cells, undefined_reasons = characterization.group_records(records, amplitude_edges_V, slope_edges_V_s, return_reasons=True, cell_indices=record_cells, majority=not EXCLUDE_MIXED_CELLS)
+    excluded_cells = np.asarray([[EXCLUDE_MIXED_CELLS and reason == "mixed crossings" for reason in row] for row in undefined_reasons])  # Invalid cells: no weight in crossing-based metrics.
+    kept_n         = sum(len(cell) for row in cells for cell in row)
+    print(f"Same-direction intervals: {len(records)}; kept {kept_n}; removed (minority direction in a cell, tied cells, nonfinite widths) {len(records) - kept_n}")
+    print(f"Mixed cells: {'excluded' if EXCLUDE_MIXED_CELLS else 'majority direction kept'}; excluded cells {excluded_cells.sum()}")
 
-if FORCE_RUN or BUILD_MATRICES:
+    # Baseline width, normalized width-deviation histograms, and their global (W1_global) and per-cell (W1) normalizations.
+    with utils.timed_block("Characterize: width histograms"):
+        baseline_width_V                  = characterization.median_width(cells)
+        deviation_edges                   = characterization.bin_limits(CHARAC_DEV_NORM_W_BINS, mirrored=True, logarithmic=True)
+        counts, width_edges_V, directions = characterization.width_histograms(cells, baseline_width_V, deviation_edges)
+        W1_global                         = characterization.normalize_histograms(counts, globally=True)  # WC in the heatmaps.
+        W1                                = characterization.normalize_histograms(counts)                 # WW in the heatmaps.
+        cell_medians_V, cell_sigma_V      = characterization.cell_statistics(cells)
+    for amplitude_index, row in enumerate(counts):
+        for slope_index, cell in enumerate(row):
+            if cell is None and undefined_reasons[amplitude_index][slope_index] is None: undefined_reasons[amplitude_index][slope_index] = "undefined baseline width"
+    print(f"Median-of-medians width: {baseline_width_V} V; defined cells {sum(cell is not None for row in counts for cell in row)}; count in defined cells {sum(int(cell.sum()) for row in counts for cell in row if cell is not None)}")
+    for message in chirp_plots.undefined_cell_messages(undefined_reasons, amplitude_edges_V, slope_edges_V_s): print(message)
+
+    # Frequency and time-weighted rate matrices from the width probabilities.
+    deviation_centers        = np.concatenate((-np.asarray(CHARAC_DEV_NORM_W_BINS)[::-1], CHARAC_DEV_NORM_W_BINS))
+    slope_centers_V_s        = np.concatenate((-np.asarray(CHARAC_DVIN_BINS_V_S)[::-1], CHARAC_DVIN_BINS_V_S))
+    frequency_Hz, F1, R1, C1 = chirp_prediction.frequency_matrices(W1, baseline_width_V, deviation_centers, width_edges_V, slope_centers_V_s, undefined_reasons)
+
+    # Power: add energy and time over all runs, then combine neighboring fine cells.
+    fine_energy_J = sum(run["energy_J"] for run in chirp_runs)
+    fine_time_s   = sum(run["time_s"] for run in chirp_runs)
+    P, power_energy_J, power_time_s, power_amplitude_edges_V, power_slope_edges_V_s = characterization.coarse_power(fine_energy_J, fine_time_s, amplitude_edges_V, slope_edges_V_s, POWER_BIN_RATIO)
+    print(f"Power grid: {P.shape}; mean over characterization time: {fine_energy_J.sum() / fine_time_s.sum() * 1e6:g} µW")
+
     CHARACTERIZATION_FILE.parent.mkdir(parents=True, exist_ok=True)
     with CHARACTERIZATION_FILE.open("wb") as stream:
-        pickle.dump({"adc_name": ADC_NAME, "amplitude_edges_V": amplitude_edges_V, "slope_edges_V_s": slope_edges_V_s, "deviation_edges": deviation_edges, "baseline_width_V": baseline_width_V, "width_edges_V": width_edges_V, "directions": directions, "counts": counts, "C1": C1, "W1": W1, "cell_medians_V": cell_medians_V, "cell_sigma_V": cell_sigma_V, "undefined_reasons": undefined_reasons, "P": P, "fine_energy_J": fine_energy_J, "fine_time_s": fine_time_s, "power_energy_J": power_energy_J, "power_time_s": power_time_s, "power_amplitude_edges_V": power_amplitude_edges_V, "power_slope_edges_V_s": power_slope_edges_V_s, "power_bin_ratio": POWER_BIN_RATIO, "power_parameters": power_runs[0].params["power_parameters"], "noise_seeds": [crossings.params["noise_seed"] for crossings in crossing_runs]}, stream, protocol=pickle.HIGHEST_PROTOCOL)
-    print(f"Saved characterization: {CHARACTERIZATION_FILE}")
+        pickle.dump({"adc_name": ADC_NAME, "amplitude_edges_V": amplitude_edges_V, "slope_edges_V_s": slope_edges_V_s, "deviation_edges": deviation_edges, "baseline_width_V": baseline_width_V, "width_edges_V": width_edges_V, "directions": directions, "counts": counts, "W1_global": W1_global, "C1": C1, "F1": F1, "R1": R1, "frequency_Hz": frequency_Hz, "slope_centers_V_s": slope_centers_V_s, "deviation_centers": deviation_centers, "W1": W1, "cell_medians_V": cell_medians_V, "cell_sigma_V": cell_sigma_V, "undefined_reasons": undefined_reasons, "excluded_cells": excluded_cells, "exclude_mixed_cells": EXCLUDE_MIXED_CELLS, "P": P, "fine_energy_J": fine_energy_J, "fine_time_s": fine_time_s, "power_energy_J": power_energy_J, "power_time_s": power_time_s, "power_amplitude_edges_V": power_amplitude_edges_V, "power_slope_edges_V_s": power_slope_edges_V_s, "power_bin_ratio": POWER_BIN_RATIO, "power_parameters": power_parameters, "noise_seeds": [run["crossings"].params["noise_seed"] for run in chirp_runs]}, stream, protocol=pickle.HIGHEST_PROTOCOL)
+    print(f"Saved characterization: {CHARACTERIZATION_FILE} ({CHARACTERIZATION_FILE.stat().st_size / 1e6:.3g} MB)")
 
-
-#In[]:
-# Plot the last run using the characterized baseline for ZOH steps
-%matplotlib inline
-
-if FORCE_RUN and PLOTTING.enabled:
-    adc.zoh      = reconstruction.zoh_from_crossings(chirp, crossing_runs[-1], baseline_width_V)  # Start at Vin(0) and step by direction times the baseline width.
+# Plot the last chirp run, with the characterized baseline for ZOH steps.
+if simulate_chirp and PLOTTING.enabled and adc is not None:
+    adc.zoh      = reconstruction.zoh_from_crossings(chirp, chirp_runs[-1]["crossings"], baseline_width_V)  # Start at Vin(0) and step by direction times the baseline width.
     subplot_rows = PLOTTING.validate(adc)              # Drop unavailable traces with a printed notice.
     empirical_plots.plot_run(adc, subplot_rows)
 
+if not build_matrices: print(f"Characterization exists: {CHARACTERIZATION_FILE}; nothing to do")
+
 
 #In[]:
-# Load the compact matrices; evaluation never uses in-memory characterization results
+# Load the characterization from disk (evaluation uses only what it contains) and show its matrices
 
 with CHARACTERIZATION_FILE.open("rb") as stream:
     matrices = pickle.load(stream)
-amplitude_edges_V       = matrices["amplitude_edges_V"]
-slope_edges_V_s         = matrices["slope_edges_V_s"]
-deviation_edges         = matrices["deviation_edges"]
-baseline_width_V        = matrices["baseline_width_V"]
-width_edges_V           = matrices["width_edges_V"]
-directions              = matrices["directions"]
-counts                  = matrices["counts"]
-C1                      = matrices["C1"]
-W1                      = matrices["W1"]
-cell_medians_V          = matrices["cell_medians_V"]
-cell_sigma_V            = matrices["cell_sigma_V"]
-undefined_reasons       = matrices["undefined_reasons"]
-P                       = matrices["P"]
-P1                      = P  # One time-averaged power per cell; stored under the original P key.
-power_amplitude_edges_V = matrices["power_amplitude_edges_V"]
-power_slope_edges_V_s   = matrices["power_slope_edges_V_s"]
 print(f"Loaded matrices: {CHARACTERIZATION_FILE}")
 
-#In[]:
-# Show the cell-conditioned width matrix
-
 if PLOT_MATRICES:
-    width_figure, _ = chirp_plots.plot_width_matrices(W1, cell_medians_V, cell_sigma_V, baseline_width_V, directions, amplitude_edges_V, slope_edges_V_s, color_mode=COLOR_MODE)
-    width_plot_file = CHARACTERIZATION_FILE.with_suffix(".png")
-    chirp_plots.save_matrix(width_figure, width_plot_file)
-    print(f"Saved width matrix plot: {width_plot_file}")
-
-
-#In[]:
-# Inspect one width cell and its stored histogram
-WIDTH_VIN_INDEX  = 20  # Zero-based amplitude row, counted from the bottom of the matrix.
-WIDTH_DVIN_INDEX = 0  # Zero-based signed-slope column, counted from the left.
-
-if PLOT_MATRICES:
-    width_cell_figure, _, _ = chirp_plots.plot_width_cell_histogram(W1, cell_medians_V, cell_sigma_V, baseline_width_V, directions, amplitude_edges_V, slope_edges_V_s, width_edges_V, WIDTH_VIN_INDEX, WIDTH_DVIN_INDEX, color_mode=COLOR_MODE, undefined_reasons=undefined_reasons)
-    width_cell_plot_file    = CHARACTERIZATION_FILE.with_name(f"{CHARACTERIZATION_FILE.stem}_cell_{WIDTH_VIN_INDEX}_{WIDTH_DVIN_INDEX}.png")
-    chirp_plots.save_matrix(width_cell_figure, width_cell_plot_file)
-    print(f"Saved selected width cell and histogram: {width_cell_plot_file}")
-
-
-#In[]:
-# Show mean power in the coarser amplitude/slope cells
-
-if PLOT_MATRICES:
-    power_figure, _ = chirp_plots.plot_power_matrix(P, power_amplitude_edges_V, power_slope_edges_V_s)
-    power_plot_file = CHARACTERIZATION_FILE.with_name(f"{CHARACTERIZATION_FILE.stem}_power.png")
-    chirp_plots.save_matrix(power_figure, power_plot_file)
-    print(f"Saved power matrix plot: {power_plot_file}")
-
-
-#In[]:
-# Get test signals; the chirp control is the unchanged characterization waveform
-SIGNAL_FILE = ROOT / "signals" / "data" / "chirp.pkl"        # Evaluation input; loaded and conditioned by name in the test-signals cell.
-
-
-with SIGNAL_FILE.open("rb") as stream:
-    signal = pickle.load(stream)
-
-    if "ecg" in signal.name.lower():
-        signal.data *= 0.8
-        signal.data += 0.2
-
-    if "eeg" in signal.name.lower():
-        signal.data *= 0.08
-        signal.data += 0.5
-
-    if "gsr" in signal.name.lower():
-        # Take a fraction of the recording
-        signal.data = signal.data[500000:600000]
-        signal.time = signal.time[500000:600000]
-        signal.time -= signal.time[0]
-        # sub-sample
-        signal.time = signal.time[::5]
-        signal.data = signal.data[::5]
-        # re-scale
-        signal.data *= 0.13
-        signal.data += +0.05
-
-signal_name = signal.name
-signals     = {signal_name: signal}
-
-if PLOT_MATRICES:
-    plt.figure(figsize=(10,3))
-    plt.plot(signal.time, signal.data)
-    plt.ylim(0,1)
+    figures = {
+        "W1":    chirp_plots.plot_width_matrices(matrices["W1"], matrices["cell_medians_V"], matrices["cell_sigma_V"], matrices["baseline_width_V"], matrices["directions"], matrices["amplitude_edges_V"], matrices["slope_edges_V_s"], color_mode=COLOR_MODE)[0],
+        f"W1_cell_{WIDTH_VIN_INDEX}_{WIDTH_DVIN_INDEX}": chirp_plots.plot_width_cell_histogram(matrices["W1"], matrices["cell_medians_V"], matrices["cell_sigma_V"], matrices["baseline_width_V"], matrices["directions"], matrices["amplitude_edges_V"], matrices["slope_edges_V_s"], matrices["width_edges_V"], WIDTH_VIN_INDEX, WIDTH_DVIN_INDEX, color_mode=COLOR_MODE, undefined_reasons=matrices["undefined_reasons"])[0],
+        "P":     chirp_plots.plot_power_matrix(matrices["P"], matrices["power_amplitude_edges_V"], matrices["power_slope_edges_V_s"])[0],
+    }
+    for matrix_name, (figure, axis) in chirp_plots.plot_frequency_matrices(matrices["frequency_Hz"], matrices["F1"], matrices["R1"], matrices["C1"], matrices["amplitude_edges_V"], matrices["slope_edges_V_s"]).items(): figures[matrix_name] = figure
+    for matrix_name, figure in figures.items():
+        plot_file = RESULTS_DIR / f"characterization_{matrix_name}.png"
+        chirp_plots.save_matrix(figure, plot_file)
+        print(f"Saved {matrix_name} plot: {plot_file}")
     plt.show()
 
 
-# Compute time occupancy for each signal and add Uniform = 1/N on each complete grid
+#In[]:
+# Input signals: load and condition each signal, then build (or load) its D1 time-occupancy matrix
 
 signal_amplitude_edges_V = characterization.bin_limits(SIGNAL_VIN_BINS_V)
 signal_slope_edges_V_s   = characterization.bin_limits(SIGNAL_DVIN_BINS_V_S, mirrored=True, logarithmic=True)
-signal_shape            = (len(signal_amplitude_edges_V) - 1, len(signal_slope_edges_V_s) - 1)
-power_shape             = P.shape
-D1_matrices             = {"Uniform": {"signal": np.full(signal_shape, 1 / np.prod(signal_shape)), "power": np.full(power_shape, 1 / np.prod(power_shape))}}
+signal_shape             = (len(signal_amplitude_edges_V) - 1, len(signal_slope_edges_V_s) - 1)
+inputs                   = globals().get("inputs", {})  # Per signal: conditioned input Timeseries, its D1, and the D1 grid.
 
-for signal_name, signal in signals.items():
+for signal_name in SIGNALS:
+    with (SIGNALS_DIR / f"{signal_name}.pkl").open("rb") as stream:
+        signal = pickle.load(stream)
+    if "ecg" in signal.name.lower():
+        signal.data *= 0.8
+        signal.data += 0.2
+    if "eeg" in signal.name.lower():
+        signal.data *= 0.08
+        signal.data += 0.5
+    if "gsr" in signal.name.lower():
+        signal.data  = signal.data[500000:600000]   # Take a fraction of the recording.
+        signal.time  = signal.time[500000:600000]
+        signal.time -= signal.time[0]
+        signal.time  = signal.time[::5]             # Sub-sample.
+        signal.data  = signal.data[::5]
+        signal.data *= 0.13                         # Re-scale.
+        signal.data += +0.05
+
+    signal_id  = utils.stable_id({"time": signal.time, "data": signal.data, "amplitude_edges_V": signal_amplitude_edges_V, "slope_edges_V_s": signal_slope_edges_V_s})
+    input_file = RESULTS_DIR / signal_name / "input.pkl"
+    if input_file.exists():
+        with input_file.open("rb") as stream:
+            saved_input = pickle.load(stream)
+        if saved_input["signal_id"] == signal_id:
+            inputs[signal_name] = saved_input
+            print(f"{signal_name}: loaded input and D1 {input_file}")
+            continue
+        print(f"{signal_name}: input or D1 grid changed; rebuilding {input_file}")
     with utils.timed_block(f"Statistical: input occupancy {signal_name}"):
-        signal_cells             = characterization.assign_run_cells(signal, signal.time, signal_amplitude_edges_V, signal_slope_edges_V_s)
-        signal_time_s            = characterization.cell_time_totals(signal_cells, signal_shape)
-        D1                       = signal_time_s / signal_time_s.sum()
-        power_cells              = characterization.assign_run_cells(signal, signal.time, power_amplitude_edges_V, power_slope_edges_V_s)
-        power_signal_time_s      = characterization.cell_time_totals(power_cells, power_shape)
-        D1_matrices[signal_name] = {"signal": D1, "power": power_signal_time_s / power_signal_time_s.sum()}
-    print(f"{signal_name}: {signal_time_s.sum():g} s; D1 {D1.shape}; total probability {D1.sum():g}")
-    if PLOT_MATRICES:
-        signal_figure, _ = chirp_plots.plot_signal_matrix(D1, signal_amplitude_edges_V, signal_slope_edges_V_s)
-        signal_plot_file = CHARACTERIZATION_FILE.with_name(f"{CHARACTERIZATION_FILE.stem}_D1_{signal_name}.png")
+        signal_cells  = characterization.assign_run_cells(signal, signal.time, signal_amplitude_edges_V, signal_slope_edges_V_s)
+        signal_time_s = characterization.cell_time_totals(signal_cells, signal_shape)
+        D1            = signal_time_s / signal_time_s.sum()
+    inputs[signal_name] = {"signal_name": signal_name, "signal_id": signal_id, "input_signal": signal, "D1": D1, "amplitude_edges_V": signal_amplitude_edges_V, "slope_edges_V_s": signal_slope_edges_V_s}
+    input_file.parent.mkdir(parents=True, exist_ok=True)
+    with input_file.open("wb") as stream:
+        pickle.dump(inputs[signal_name], stream, protocol=pickle.HIGHEST_PROTOCOL)
+    print(f"{signal_name}: {signal_time_s.sum():g} s; D1 {D1.shape}; total probability {D1.sum():g}; saved {input_file} ({input_file.stat().st_size / 1e6:.3g} MB)")
+
+if PLOT_MATRICES:
+    for signal_name in SIGNALS:
+        signal = inputs[signal_name]["input_signal"]
+        D1     = inputs[signal_name]["D1"]
+        plt.figure(figsize=(10, 3))
+        plt.plot(signal.time, signal.data)
+        plt.ylim(0, 1)
+        plt.title(signal_name)
+        plt.show()
+        signal_slope_V_s  = np.concatenate((SIGNAL_DVIN_BINS_V_S[::-1], SIGNAL_DVIN_BINS_V_S))  # |slope| at each mirrored slope-bin center.
+        crossing_weighted = D1 * signal_slope_V_s[np.newaxis, :]                                # Crossing rate scales with time spent times |slope|.
+        crossing_weighted = crossing_weighted / crossing_weighted.sum()
+        signal_figure, _  = chirp_plots.plot_signal_matrices({"Time-weighted": (D1, "time-weighted, globally normalized"), "Crossing-weighted": (crossing_weighted, "time × |slope|, globally normalized")}, signal_amplitude_edges_V, signal_slope_edges_V_s)
+        signal_plot_file  = RESULTS_DIR / signal_name / "D1.png"
         chirp_plots.save_matrix(signal_figure, signal_plot_file)
         print(f"Saved D1 matrix plot: {signal_plot_file}")
-print(f"Uniform: 1/{np.prod(signal_shape)} in every signal-grid cell; 1/{np.prod(power_shape)} in every power-grid cell")
-
-
-#In[]:
-# Run fresh empirical simulations with reproducible test seeds and retain the native arrays
-
-test_runs = {}
-if RUN_TESTS:
-    progress = utils.timed_progress("Simulating test signals", len(signals))
-    with utils.timed_block("Time-domain: simulate test signals"):
-        for signal_index, (signal_name, signal) in enumerate(signals.items()):
-            test_seed = TEST_NOISE_SEED + signal_index
-            if test_seed in matrices["noise_seeds"]: raise ValueError("Test seed must differ from characterization seeds")
-            test_adc, _, _            = storage.load_adc_definition(ROOT, matrices["adc_name"])
-            test_adc.verbose          = False
-            test_adc.comps.noise.seed = test_seed
-            test_adc.reset()
-            test_adc.load_input_signal(signal)
-            run_progress = utils.timed_progress(f"Simulating {signal_name}", 100)
-            print(f"Simulating {signal_name}: seed {test_seed}", flush=True)          # Newline-terminated stage line; visible in any console.
-            test_adc.run(fs_Hz=EMPIRICAL.sampling_frequency_Hz, adaptive_sampling=EMPIRICAL.adaptive_sampling, progress=lambda done, total, bar=run_progress: bar(100 * done / total - 1))  # Fractional progress, including zero before the first step.
-            crossings                     = timeseries.Timeseries(f"{signal_name} test crossings", time=test_adc.get_eb_tx_s(), data=test_adc.get_eb_dirs(), f_Hz=None, time_dtype=np.float64)
-            crossings.params["noise_seed"] = test_seed
-            test_runs[signal_name]         = {"input_signal": signal, "crossings": crossings, "power": test_adc.power, "noise_seed": test_seed}
-            print(f"\n{signal_name}: seed {test_seed}; UP {np.count_nonzero(crossings.data == 1)}, DOWN {np.count_nonzero(crossings.data == -1)}")
-            progress(signal_index)
-    print("")
-
-
-#In[]:
-# List magnitudes and their metrics; sigma is the population standard deviation, 3σ is not μ+3σ
-
-MAGNITUDES = {
-    "power": {
-        "label":        "Power",
-        "conditioning": "Time occupancy: D1 weights the cell-average powers in P1",
-        "empirical":    "Instantaneous power",
-        "model":        "Cell-average power",
-        "unit":         "µW",
-        "scale":        1e6,
-        "metrics": {
-            "mean":        "Mean",
-            "median":      "Median",
-            "sigma":       "Standard deviation",
-            "three_sigma": "3 × standard deviation",
-        },
-    },
-}
-
-
-#In[]:
-# Compute ground-truth metrics from the full native power trace, weighted by interval duration
-
-ground_truth = {}
-if RUN_TESTS:
-    with utils.timed_block("Time-domain: native power metrics"):
-        for signal_name, run in test_runs.items():
-            power        = run["power"]
-            distribution = distributions.power_histogram(power.time, power.data)
-            mean, sigma  = distributions.extract_power_metrics(distribution)
-            median       = distributions.extract_power_median(distribution)
-            ground_truth[signal_name] = {"power": {"mean": mean, "median": median, "sigma": sigma, "three_sigma": 3 * sigma}}
-
-
-#In[]:
-# Compute model-only metrics; Uniform is evaluated once, independently of every empirical run
-
-model_metrics = {}
-if RUN_TESTS:
-    with utils.timed_block("Statistical: D1-weighted power metrics"):
-        for signal_name, occupancy in D1_matrices.items():
-            metrics, _, coverage       = chirp_prediction.power_metrics(occupancy["power"], P1)
-            model_metrics[signal_name] = {"power": metrics}
-            print(f"{signal_name}: power characterization support {coverage:.6%}; missing time probability {1 - coverage:.6g}")
-            if not np.isclose(coverage, 1, rtol=0, atol=1e-10): print("Full-signal metrics are undefined; unsupported time is not renormalized")
-    print("Model metrics describe cell-average powers; empirical metrics describe instantaneous power.")
-
-
-#In[]:
-# Compare completed metrics; empirical results never feed back into model predictions
-
-if RUN_TESTS:
-    for signal_name in signals:
-        print(f"\n{signal_name} — time-conditioned power")
-        for metric, label in MAGNITUDES["power"]["metrics"].items():
-            scale     = MAGNITUDES["power"]["scale"]
-            measured  = ground_truth[signal_name]["power"][metric] * scale
-            predicted = model_metrics[signal_name]["power"][metric] * scale
-            uniform   = model_metrics["Uniform"]["power"][metric] * scale
-            print(f"  {label}: ground truth {measured:.6g} µW; D1-weighted {predicted:.6g} µW; Uniform {uniform:.6g} µW")
-
-
-#In[]:
-# Collect the three power samples; build your own histograms from these
-
-if RUN_TESTS:
-    power_values_W = P1.ravel()                                       # Characterized cell-average powers.
-    td_power       = test_runs[signal_name]["power"]
-    power_samples  = {
-        "P1 (uniform)":      {"values_W": power_values_W, "weights": np.full(power_values_W.size, 1 / power_values_W.size)},
-        "P1 weighted by D1": {"values_W": power_values_W, "weights": D1_matrices[signal_name]["power"].ravel()},
-        "tdP":               {"values_W": td_power.data[:-1], "weights": np.diff(td_power.time) / (td_power.time[-1] - td_power.time[0])},
-    }
-    for sample_name, sample in power_samples.items(): print(f"{sample_name}: {len(sample['values_W'])} values, weight sum {sample['weights'].sum():.6f}")
-# if PLOTTING.enabled or PLOT_MATRICES: plt.show()
-
-
-#In[]:
-# Power metrics from data, one plot, and a crossing-rate-sized averaging window
-%matplotlib widget
-
-def moving_average_time(series, window_s):
-    """Causal time-weighted moving average of a left-held series, exact on a non-uniform time base."""
-    t, p       = np.asarray(series.time, dtype=float), np.asarray(series.data, dtype=float)
-    cumulative = np.concatenate(([0.0], np.cumsum(p[:-1] * np.diff(t))))       # Exact integral of the left-held trace.
-    starts     = np.maximum(t - window_s, t[0])                                # Window start, clipped at the trace start.
-    idx        = np.searchsorted(t, starts, side="right") - 1                  # Start falls inside [t[idx], t[idx+1]).
-    past       = cumulative[idx] + p[idx] * (starts - t[idx])                  # Integral from t0 to the window start.
-    elapsed    = t - starts
-    return timeseries.Timeseries(f"{series.name} (avg {window_s*1e6:.0f} µs)", time=t,
-                                 data=(cumulative - past) / np.maximum(elapsed, window_s),
-                                 f_Hz=None, time_dtype=np.float64, data_dtype=np.float64)
-
-def weighted_metrics(values_W, weights):
-    """Mean, median and sigma of a weighted sample, computed directly without binning."""
-    values_W, weights = np.asarray(values_W, dtype=float), np.asarray(weights, dtype=float)
-    finite = np.isfinite(values_W) & (weights > 0)
-    return {"mean":   distributions.distribution_mean(values_W[finite], weights[finite]),
-            "median": distributions.distribution_median(values_W[finite], weights[finite]),
-            "sigma":  distributions.distribution_sigma(values_W[finite], weights[finite])}
-
-if RUN_TESTS:
-    PULSES_PER_WINDOW = 1                                                      # Crossing pulses contained by one averaging window.
-    bins_n            = 1024                                                   # Histogram bins; visualization only, data metrics never bin.
-
-    # One averaging window, sized by the run's own crossing rate: PULSES_PER_WINDOW mean inter-crossing intervals.
-    # Long enough to average over many crossing pulses; always a small, fixed fraction of the record; no per-signal tuning.
-    duration_s         = td_power.time[-1] - td_power.time[0]
-    crossings_n        = len(test_runs[signal_name]["crossings"].time)
-    POWER_LPF_WINDOW_s = duration_s * PULSES_PER_WINDOW / max(crossings_n, 1)  # Without crossings, fall back to the whole record.
-    print(f"Averaging window {POWER_LPF_WINDOW_s*1e6:.4g} µs = {PULSES_PER_WINDOW} mean inter-crossing intervals of {crossings_n} crossings in {duration_s:.4g} s")
-
-    with utils.timed_block("Time-domain: moving-average power"):
-        power_avg      = moving_average_time(td_power, POWER_LPF_WINDOW_s)
-        started        = power_avg.time >= td_power.time[0] + POWER_LPF_WINDOW_s   # Skip the zero-power startup transient.
-        td_durations_s = np.diff(power_avg.time)
-        td_values_W    = power_avg.data[started][:-1]                              # The final timestamp has no forward duration.
-        td_weights     = td_durations_s[started[:-1]]                              # Elapsed time, not the adaptive timestamp count.
-        td_weights    /= td_weights.sum()
-
-    options = {
-        "U":     {"values_W": power_samples["P1 (uniform)"]["values_W"],      "weights": power_samples["P1 (uniform)"]["weights"]},
-        "P1·D1": {"values_W": power_samples["P1 weighted by D1"]["values_W"], "weights": power_samples["P1 weighted by D1"]["weights"]},
-        "TD":    {"values_W": td_values_W,                                    "weights": td_weights},
-    }
-
-    edges_W = np.linspace(power_values_W.min(), power_values_W.max(), bins_n + 1)  # Bins from the uniform distribution's range, as before.
-
-    METRIC_NAMES = ("mean", "median", "sigma")
-    with utils.timed_block("Comparison: weighted metrics from data"):
-        for option in options.values():
-            option["metrics"] = weighted_metrics(option["values_W"], option["weights"])  # From the data; U-range bins do not bound TD values.
-
-    scale = 1e6
-    print(f"\nPower metrics in µW, computed from the data; histogram with {bins_n} bins over the uniform range {edges_W[0]*scale:.4g}–{edges_W[-1]*scale:.4g} µW")
-    print(f"{'metric':>8}" + "".join(f"{name:>18}" for name in options))
-    for metric in METRIC_NAMES:
-        print(f"{metric:>8}" + "".join(f"{option['metrics'][metric]*scale:18.4f}" for option in options.values()))
-
-    plt.figure(figsize=(6, 3))
-    styles = {"U": {"color": "lightgray", "linewidth": 3, "alpha": .5}, "P1·D1": {"color": "k", "linestyle": "--", "linewidth": 2}, "TD": {"color": "r", "linewidth": 1.5}}
-    for name, option in options.items():
-        counts, _ = np.histogram(option["values_W"], bins=edges_W, weights=option["weights"])
-        plt.plot(edges_W[:-1], counts / counts.sum(), label=name, **styles[name])
-        mean, median, std = (option["metrics"][metric] for metric in METRIC_NAMES)
-        color = styles[name]["color"]
-        plt.axvline(x=mean,         color=color, linewidth=1, linestyle=':')
-        plt.axvline(x=median,       color=color, linewidth=1, linestyle='-')
-        plt.axvline(x=mean + std,   color=color, linewidth=1, linestyle='-.')
-    plt.legend(loc="upper right")
-    plt.xscale("log")
-    plt.xlabel("Power (W)")
-    plt.ylabel("Probability per bin")
-    plt.tight_layout()
     plt.show()
 
 
 #In[]:
-# Print the timing summary and the time-domain vs statistical cost comparison
+# Time-domain simulation: run (or load) each signal through the ADC; store its crossings and the windowed power trace
 
+if "matrices" not in globals():
+    with CHARACTERIZATION_FILE.open("rb") as stream: matrices = pickle.load(stream)  # Only to keep test seeds distinct from the characterization seeds.
+inputs         = globals().get("inputs", {})   # Filled by the input cell; anything missing is loaded from disk below.
+td_runs        = globals().get("td_runs", {})  # Per signal: crossings, windowed power, seed, and run settings.
+_, adc_hash, _ = storage.load_adc_definition(ROOT, ADC_NAME)
+
+# Load saved runs; list the runs that must be simulated.
+pending = {}  # signal name -> (seed, run_id, run_file)
+for signal_name in SIGNALS:
+    if signal_name not in inputs:
+        with (RESULTS_DIR / signal_name / "input.pkl").open("rb") as stream: inputs[signal_name] = pickle.load(stream)
+    signal    = inputs[signal_name]["input_signal"]
+    test_seed = TEST_NOISE_SEED
+    if test_seed in matrices["noise_seeds"]: raise ValueError("Test seed must differ from characterization seeds")
+    run_id    = utils.stable_id({"adc_definition": adc_hash, "signal_time": signal.time, "signal_data": signal.data, "noise_seed": test_seed, "empirical": EMPIRICAL, "power_window_s": POWER_WINDOW_S})  # Changes with the ADC file, the input samples, the seed, or the simulation settings.
+    run_file  = RESULTS_DIR / signal_name / f"time_domain_seed{test_seed}.pkl"
+    if run_file.exists() and not FORCE_TIME_DOMAIN:
+        with run_file.open("rb") as stream:
+            saved_run = pickle.load(stream)
+        if saved_run["run_id"] == run_id:
+            td_runs[signal_name] = saved_run
+            print(f"{signal_name}: loaded {run_file}; seed {test_seed}; UP {np.count_nonzero(saved_run['crossings'].data == 1)}, DOWN {np.count_nonzero(saved_run['crossings'].data == -1)}")
+            continue
+        print(f"{signal_name}: ADC, input, or simulation settings changed; simulating again")
+    pending[signal_name] = (test_seed, run_id, run_file)
+
+# Simulate the pending runs one after another, each with its own progress bar.
+results = {}
+for signal_name, (test_seed, run_id, run_file) in pending.items():
+    print(f"Simulating {signal_name}: seed {test_seed}", flush=True)                      # Newline-terminated stage line; visible in any console.
+    run_progress = utils.timed_progress(f"Simulating {signal_name}", 100)
+    with utils.timed_block("Time-domain: simulate test signals"):
+        results[signal_name] = time_domain.run_signal(ROOT, ADC_NAME, signal_name, inputs[signal_name]["input_signal"], test_seed, EMPIRICAL, POWER_WINDOW_S, progress=lambda done, total, bar=run_progress: bar(100 * done / total - 1))  # Fractional progress, including zero before the first step.
+    print("")
+
+# Report and save in signal order. What the windowed power keeps: the energy of every window is exact, so only variations faster than the window are lost.
+for signal_name, (test_seed, run_id, run_file) in pending.items():
+    result               = results[signal_name]
+    crossings, power     = result["crossings"], result["power"]
+    native               = result["native"]
+    stored_metrics       = chirp_prediction.weighted_metrics(power.data[:-1], np.diff(power.time))
+    stored_J             = np.sum(power.data[:-1] * np.diff(power.time))
+    td_runs[signal_name] = {"adc_name": ADC_NAME, "signal_name": signal_name, "signal_id": inputs[signal_name]["signal_id"], "run_id": run_id, "adc_definition": adc_hash, "noise_seed": test_seed, "empirical": EMPIRICAL, "power_window_s": POWER_WINDOW_S, "crossings": crossings, "power": power}
+    print(f"{signal_name}: seed {test_seed}; simulation {utils.format_duration(result['simulation_s'])}; UP {np.count_nonzero(crossings.data == 1)}, DOWN {np.count_nonzero(crossings.data == -1)}")
+    print(f"Power trace: {native['samples']} native samples -> {len(power.data)} windows of {POWER_WINDOW_S * 1e6:g} µs; energy relative difference {(stored_J - native['energy_J']) / native['energy_J']:.3g}")
+    print(f"Power sigma: native {native['sigma_W'] * 1e6:.4g} µW, windowed {stored_metrics['sigma'] * 1e6:.4g} µW; mean {native['mean_W'] * 1e6:.6g} / {stored_metrics['mean'] * 1e6:.6g} µW")
+    run_file.parent.mkdir(parents=True, exist_ok=True)
+    with run_file.open("wb") as stream:
+        pickle.dump(td_runs[signal_name], stream, protocol=pickle.HIGHEST_PROTOCOL)
+    print(f"Saved time-domain run: {run_file} ({run_file.stat().st_size / 1e6:.3g} MB)")
+
+
+#In[]:
+# Metrics and comparison: predict from the matrices and D1 first, then measure the time-domain runs, then compare
+
+if "matrices" not in globals():
+    with CHARACTERIZATION_FILE.open("rb") as stream: matrices = pickle.load(stream)
+signal_amplitude_edges_V = characterization.bin_limits(SIGNAL_VIN_BINS_V)
+signal_slope_edges_V_s   = characterization.bin_limits(SIGNAL_DVIN_BINS_V_S, mirrored=True, logarithmic=True)
+signal_shape             = (len(signal_amplitude_edges_V) - 1, len(signal_slope_edges_V_s) - 1)
+_, adc_hash, _           = storage.load_adc_definition(ROOT, ADC_NAME)
+
+# Every signal stored for this ADC (not only SIGNALS), with its latest time-domain run that matches the current ADC file and settings.
+inputs  = {}
+td_runs = {}
+for input_file in sorted(RESULTS_DIR.glob("*/input.pkl")):
+    signal_name = input_file.parent.name
+    with input_file.open("rb") as stream:
+        saved_input = pickle.load(stream)
+    if not (np.array_equal(saved_input["amplitude_edges_V"], signal_amplitude_edges_V) and np.array_equal(saved_input["slope_edges_V_s"], signal_slope_edges_V_s)):
+        print(f"{signal_name}: skipped; its D1 grid differs from SIGNAL_VIN_BINS_V / SIGNAL_DVIN_BINS_V_S (run the input cell for it)")
+        continue
+    current_runs = []
+    for run_file in sorted(input_file.parent.glob("time_domain_seed*.pkl"), key=lambda path: path.stat().st_mtime):
+        with run_file.open("rb") as stream:
+            saved_run = pickle.load(stream)
+        if saved_run["signal_id"] == saved_input["signal_id"] and saved_run["adc_definition"] == adc_hash and saved_run["empirical"] == EMPIRICAL and saved_run["power_window_s"] == POWER_WINDOW_S: current_runs.append(saved_run)
+    if not current_runs:
+        print(f"{signal_name}: skipped; no time-domain run matches the current input, ADC file, and simulation settings (run the time-domain cell for it)")
+        continue
+    inputs[signal_name]  = saved_input
+    td_runs[signal_name] = current_runs[-1]
+    if len(current_runs) > 1: print(f"{signal_name}: {len(current_runs)} matching runs; using the latest (seed {current_runs[-1]['noise_seed']})")
+available_signals = list(td_runs)
+print(f"Signals with results: {', '.join(available_signals)}")
+
+# Predictions: transfer each signal PMF to the ADC grids and weight the matrices; Uniform = 1/N on the complete signal grid.
+occupancies = {"Uniform": {"D1": np.full(signal_shape, 1 / np.prod(signal_shape)), "amplitude_edges_V": signal_amplitude_edges_V, "slope_edges_V_s": signal_slope_edges_V_s}}
+occupancies.update({signal_name: inputs[signal_name] for signal_name in available_signals})
+matrix_inputs = {
+    "power":     {"values": matrices["P"],            "probabilities": None,          "rates": None,          "excluded": None,                       "grid": "power", "label": "POWER, D1·P1", "unit": "µW", "scale": 1e6},              # P holds one time-averaged power per cell (P1); defined in mixed cells, never excluded.
+    "rate":      {"values": matrices["frequency_Hz"], "probabilities": matrices["R1"], "rates": None,          "excluded": matrices["excluded_cells"], "grid": "adc",   "label": "RATE (time-weighted frequency), D1·R1", "unit": "Hz", "scale": 1},
+    "frequency": {"values": matrices["frequency_Hz"], "probabilities": matrices["F1"], "rates": matrices["C1"], "excluded": matrices["excluded_cells"], "grid": "adc",   "label": "FREQUENCY (per crossing), D1·C1·F1", "unit": "Hz", "scale": 1},
+}
+matrix_results = {}
+with utils.timed_block("Statistical: matrix predictions"):
+    for occupancy_name, occupancy in occupancies.items():
+        adc_grids = {
+            "power": chirp_prediction.remap_occupancy(occupancy["D1"], occupancy["amplitude_edges_V"], occupancy["slope_edges_V_s"], matrices["power_amplitude_edges_V"], matrices["power_slope_edges_V_s"]),
+            "adc":   chirp_prediction.remap_occupancy(occupancy["D1"], occupancy["amplitude_edges_V"], occupancy["slope_edges_V_s"], matrices["amplitude_edges_V"], matrices["slope_edges_V_s"]),
+        }
+        matrix_results[occupancy_name] = {}
+        for magnitude, settings in matrix_inputs.items():
+            sample            = chirp_prediction.matrix_samples(adc_grids[settings["grid"]], settings["values"], settings["probabilities"], settings["rates"], settings["excluded"])
+            sample["metrics"] = chirp_prediction.weighted_metrics(sample["values"], sample["weights"], sample["coverage"])
+            matrix_results[occupancy_name][magnitude] = sample
+            print(f"{occupancy_name}: {settings['label']} characterization support {sample['coverage']:.6%}; time in excluded mixed cells {sample['excluded_mass']:.6%}")
+
+# Time-domain measurements: frequency statistics include reversals and use complete intervals; power is the stored windowed trace.
+td_results = {}
+for signal_name in available_signals:
+    run         = td_runs[signal_name]
+    intervals_s = np.diff(run["crossings"].time)
+    frequency   = 1 / intervals_s
+    power       = run["power"]
+    duration_s  = power.time[-1] - power.time[0]
+    td_results[signal_name] = {
+        "power":     {"values": power.data[:-1], "weights": np.diff(power.time)},  # Left-held windows; the final value has no duration.
+        "rate":      {"values": frequency, "weights": intervals_s},
+        "frequency": {"values": frequency, "weights": np.ones_like(frequency)},
+    }
+    if len(run["crossings"].time) == 0: td_results[signal_name]["rate"] = {"values": np.array([0.0]), "weights": np.array([duration_s])}
+    for sample in td_results[signal_name].values(): sample["metrics"] = chirp_prediction.weighted_metrics(sample["values"], sample["weights"])
+    print(f"\n{signal_name}: measured full-record event rate {len(run['crossings'].time) / duration_s:g} Hz; complete inter-event intervals cover {intervals_s.sum() / duration_s:.6%} of recording time; power windows {run['power_window_s'] * 1e6:g} µs")
+
+# Comparison: Uniform, D1-weighted matrices, and time domain for each signal and magnitude.
+for signal_name in available_signals:
+    for magnitude, settings in matrix_inputs.items():
+        options = {"U": matrix_results["Uniform"][magnitude], "D1": matrix_results[signal_name][magnitude], "TD": td_results[signal_name][magnitude]}
+        print(f"\n{signal_name} — {settings['label']} ({settings['unit']})")
+        print(f"{'metric':>8}" + "".join(f"{name:>18}" for name in options))
+        for metric in ("mean", "median", "sigma"):
+            print(f"{metric:>8}" + "".join(f"{sample['metrics'][metric] * settings['scale']:18.6g}" for sample in options.values()))
+        if PLOT_MATRICES:
+            all_values = np.concatenate([sample["values"][np.isfinite(sample["values"]) & (sample["weights"] > 0)] for sample in options.values()])
+            if not len(all_values): continue
+            edges = np.histogram_bin_edges(all_values, bins=128)
+            plt.figure(figsize=(6, 3))
+            for name, sample in options.items():
+                valid = np.isfinite(sample["values"]) & (sample["weights"] > 0)
+                total = sample["weights"].sum()
+                if total <= 0: continue
+                mass, _ = np.histogram(sample["values"][valid], bins=edges, weights=sample["weights"][valid] / total)
+                plt.stairs(mass, edges * settings["scale"], label=f"{name} (support {sample.get('coverage', 1):.1%})")
+            plt.title(signal_name)
+            plt.xlabel(f"{settings['label']} ({settings['unit']})")
+            plt.ylabel("Probability per bin (supported values)")
+            plt.legend()
+            plt.tight_layout()
+            plt.show()
+
+# Summary table: Uniform, then time domain (TD) and matrix estimate for each signal, one block per magnitude.
+columns = [("Uniform", matrix_results["Uniform"])]
+for signal_name in available_signals: columns += [(f"{signal_name} TD", td_results[signal_name]), (f"{signal_name} matrices", matrix_results[signal_name])]
+width = max(16, *(len(name) + 2 for name, _ in columns))
+rule  = "-" * (10 + width * len(columns))
+print("\n" + f"{'':10}" + "".join(f"{name:>{width}}" for name, _ in columns))
+for magnitude, settings in matrix_inputs.items():
+    print(rule)
+    print(f"{settings['label']} ({settings['unit']})")
+    for metric in ("mean", "median", "sigma"):
+        print(f"{metric:>10}" + "".join(f"{results[magnitude]['metrics'][metric] * settings['scale']:>{width}.5g}" for _, results in columns))
+    print(f"{'excluded':>10}" + "".join(f"{results[magnitude]['excluded_mass']:>{width}.2%}" if "excluded_mass" in results[magnitude] else f"{'-':>{width}}" for _, results in columns))  # Signal time in excluded mixed cells.
+print(rule)
+
+# Timing summary and the time-domain vs statistical cost comparison.
 utils.print_timing_summary()
-
 totals        = {label: total for label, calls, total, max_s, last_s in utils.timing_rows()}
 time_domain_s = sum(value for label, value in totals.items() if label.startswith("Time-domain"))
 statistical_s = sum(value for label, value in totals.items() if label.startswith("Statistical"))
-if time_domain_s > 0 and statistical_s > 0:
-    print(f"\nTime-domain total {utils.format_duration(time_domain_s)} vs statistical total {utils.format_duration(statistical_s)}: ratio {time_domain_s / statistical_s:.6g}x")
+if time_domain_s > 0 and statistical_s > 0: print(f"\nTime-domain total {utils.format_duration(time_domain_s)} vs statistical total {utils.format_duration(statistical_s)}: ratio {time_domain_s / statistical_s:.6g}x")

@@ -10,6 +10,9 @@ import numpy as np
 from model import chirp_characterization as characterization
 from model import chirp_prediction
 from model import distributions
+from adc import power as power_model
+from adc.definitions.mock import snh
+from signals import generator
 
 
 class ChirpPowerTests(unittest.TestCase):
@@ -59,75 +62,101 @@ class ChirpPowerTests(unittest.TestCase):
         np.testing.assert_array_equal(pooled[:, :2].sum(axis=(0, 1)), values[:, :3].sum(axis=(0, 1)))
         np.testing.assert_array_equal(pooled[:, 2:].sum(axis=(0, 1)), values[:, 3:].sum(axis=(0, 1)))
 
-    def test_small_script_runs_fresh_seeded_control_and_predicts_without_characterization_runs(self):
+    def test_power_window_average_keeps_every_window_energy(self):
+        time_s          = np.array([0, .3, 1, 1.7, 2.5])
+        power_W         = np.array([1., 5, 2, 7, 7])
+        edges, average  = power_model.average_on_grid(time_s, power_W, 1)
+        np.testing.assert_allclose(edges, [0, 1, 2, 2.5])
+        np.testing.assert_allclose(average, [.3 + 3.5, 1.4 + 2.1, 7, 7])
+        self.assertAlmostEqual(np.sum(average[:-1] * np.diff(edges)), np.sum(power_W[:-1] * np.diff(time_s)))
+
+    def test_online_power_averages_match_the_native_trace(self):
+        rng     = np.random.default_rng(3)
+        updates = np.cumsum(rng.uniform(1e-6, 3e-5, 4000))                     # Irregular adaptive-like timestamps.
+        updates = np.insert(updates, [100, 2000], updates[[99, 1999]])        # Repeated timestamps overwrite the held power.
+        events  = rng.random(len(updates)) < .05
+        idle_W  = rng.uniform(1e-6, 2e-6, len(updates))
+        native, windowed = power_model.PowerTrace(), power_model.PowerTrace(window_s=1e-4)
+        for trace in (native, windowed):
+            for time_s, idle, event in zip(updates, idle_W, events): trace.record(time_s, idle, 1e-10, 1e-5, int(event))  # Pulses end between updates.
+        self.assertEqual(len(windowed.time_s), 0)                             # Nothing per update is stored.
+        edges, average = power_model.average_on_grid(native.time_s, native.power_W, 1e-4)
+        online_edges, online_average = windowed.averages()
+        np.testing.assert_array_equal(online_edges, edges)
+        np.testing.assert_allclose(online_average, average, rtol=1e-12)
+        for key, value in native.summary().items(): self.assertAlmostEqual(windowed.summary()[key] / value, 1, places=10)
+        segment_edges = np.concatenate(([native.time_s[0]], np.sort(rng.uniform(native.time_s[0], native.time_s[-1], 50)), [native.time_s[-1]]))
+        segments      = power_model.PowerTrace(edges_s=segment_edges)
+        for time_s, power_W in zip(native.time_s, native.power_W): segments._append(time_s, power_W)
+        segment_starts, segment_average = segments.averages()
+        np.testing.assert_array_equal(segment_starts, segment_edges)
+        cumulative = np.concatenate(([0.0], np.cumsum(np.asarray(native.power_W)[:-1] * np.diff(native.time_s))))
+        index      = np.clip(np.searchsorted(native.time_s, segment_edges, side="right") - 1, 0, len(native.time_s) - 1)
+        energy     = cumulative[index] + np.asarray(native.power_W)[index] * (segment_edges - np.asarray(native.time_s)[index])
+        np.testing.assert_allclose(segment_average[:-1] * np.diff(segment_edges), np.diff(energy), rtol=1e-12)
+
+    def test_adc_power_storage_does_not_change_the_simulation(self):
+        signal  = generator.generate_ramp_chirp(.4, .6, [100, 200])
+        results = {}
+        for name, options in (("native", {}), ("windows", {"power_window_s": 1e-4}), ("segments", {"power_edges_s": [signal.time[0], .3 * signal.time[-1], signal.time[-1]]})):
+            adc                  = snh.make_adc()
+            adc.comps.noise.seed = 7
+            adc.reset()
+            adc.load_input_signal(signal)
+            adc.run(fs_Hz=1e5, adaptive_sampling=[.05, .45, 1e5, 1e6], progress=False, **options)
+            results[name] = (np.asarray(adc.get_eb_tx_s()), adc.power, adc.power_trace)
+        native = results["native"][1]
+        for name in ("windows", "segments"):
+            np.testing.assert_array_equal(results[name][0], results["native"][0])  # Same crossings.
+            self.assertEqual(len(results[name][2].time_s), 0)
+        edges, average = power_model.average_on_grid(native.time, native.data, 1e-4)
+        np.testing.assert_array_equal(results["windows"][1].time, edges)
+        np.testing.assert_allclose(results["windows"][1].data, average, rtol=1e-12)
+        self.assertEqual(results["windows"][1].params["power_window_s"], 1e-4)
+        segment = results["segments"][1]
+        self.assertAlmostEqual(np.sum(segment.data[:-1] * np.diff(segment.time)) / np.sum(native.data[:-1] * np.diff(native.time)), 1, places=12)
+
+    def test_script_stores_light_results_and_evaluates_from_disk(self):
         path      = pathlib.Path(__file__).resolve().parents[1] / "step_by_step.py"
-        cells     = path.read_text().split("#In[]:")
-        namespace = {"__file__": str(path)}
-        exec("\n".join(line for line in cells[1].splitlines() if not line.lstrip().startswith("%")), namespace)
-        exec(cells[2], namespace)
+        cells     = ["\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")) for cell in path.read_text().split("#In[]:")]
         with tempfile.TemporaryDirectory(dir="/tmp/opencode") as directory:
-            root = pathlib.Path(directory)
-            namespace.update(FORCE_RUN=True, ADC_NAME="mock/snh", RUNS_N=2, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_S=[100, 200], CHARAC_VIN_BINS_V=[.425, .475, .525, .575], CHARAC_DVIN_BINS_V_S=[100, 200], SIGNAL_VIN_BINS_V=[.425, .475, .525, .575], SIGNAL_DVIN_BINS_V_S=[100, 200], CROSSINGS_FILE=root / "runs.pkl", CHARACTERIZATION_FILE=root / "matrices.pkl", CHIRP_FILE=root / "chirp.pkl", SIGNAL_FILE=root / "chirp.pkl", PLOT_MATRICES=False)
+            root      = pathlib.Path(directory)
+            overrides = dict(FORCE_CHARACTERIZATION_RUNS=False, FORCE_MATRICES=False, FORCE_TIME_DOMAIN=False, RESULTS_DIR=root / "results", CHARACTERIZATION_RUNS_FILE=root / "results" / "characterization_runs.pkl", CHARACTERIZATION_FILE=root / "results" / "characterization.pkl", SIGNALS_DIR=root, CHIRP_FILE=root / "chirp.pkl", SIGNALS=["chirp"], RUNS_N=2, AMPLITUDE_LOW_V=.4, AMPLITUDE_HIGH_V=.6, SLOPES_V_S=[100, 200], CHARAC_VIN_BINS_V=[.425, .475, .525, .575], CHARAC_DVIN_BINS_V_S=[100, 200], SIGNAL_VIN_BINS_V=[.425, .475, .525, .575], SIGNAL_DVIN_BINS_V_S=[100, 200], PLOT_MATRICES=False)
+            namespace = {"__file__": str(path)}
+            exec(cells[1], namespace)
+            namespace.update(overrides)
             namespace["PLOTTING"] = namespace["simulation"].PlottingParameters(enabled=False)
             with contextlib.redirect_stdout(io.StringIO()):
-                for cell in cells[3:]: exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), namespace)
+                for cell in cells[2:]: exec(cell, namespace)
             with namespace["CHARACTERIZATION_FILE"].open("rb") as stream: matrices = pickle.load(stream)
-            signal_name = next(iter(namespace["signals"]))
-            run = namespace["test_runs"][signal_name]
+            with namespace["CHARACTERIZATION_RUNS_FILE"].open("rb") as stream: chirp_runs = pickle.load(stream)
+            self.assertEqual(sorted(chirp_runs["runs"][0]), ["crossings", "energy_J", "time_s"])  # No per-step arrays are stored.
+            self.assertEqual(matrices["P"].ndim, 2)
+            np.testing.assert_allclose(matrices["fine_energy_J"], sum(run["energy_J"] for run in chirp_runs["runs"]))
+            run = namespace["td_runs"]["chirp"]
             self.assertNotIn(run["noise_seed"], matrices["noise_seeds"])
             self.assertEqual(run["noise_seed"], namespace["TEST_NOISE_SEED"])
-            self.assertEqual(matrices["P"].ndim, 2)
-            self.assertNotIn("power_bins_W", matrices)
-            np.testing.assert_array_equal(namespace["P1"], matrices["P"])
-            np.testing.assert_allclose(namespace["D1_matrices"]["Uniform"]["power"], 1 / 16)
-            np.testing.assert_allclose(namespace["D1_matrices"][signal_name]["power"].sum(axis=0), [1 / 6, 1 / 3, 1 / 3, 1 / 6])
-            # The power_samples cell hands over the three distributions; nothing else is pre-binned.
-            samples = namespace["power_samples"]
-            self.assertEqual(sorted(samples), ["P1 (uniform)", "P1 weighted by D1", "tdP"])
-            cell_power = namespace["P1"].ravel()
-            np.testing.assert_array_equal(samples["P1 (uniform)"]["values_W"], cell_power)
-            np.testing.assert_array_equal(samples["P1 weighted by D1"]["values_W"], cell_power)
-            np.testing.assert_allclose(samples["P1 (uniform)"]["weights"], 1 / cell_power.size)
-            self.assertAlmostEqual(samples["P1 (uniform)"]["weights"].sum(), 1)
-            np.testing.assert_allclose(samples["P1 weighted by D1"]["weights"], namespace["D1_matrices"][signal_name]["power"].ravel())
-            self.assertAlmostEqual(samples["P1 weighted by D1"]["weights"].sum(), 1)
-            power = run["power"]
-            np.testing.assert_array_equal(samples["tdP"]["values_W"], power.data[:-1])
-            np.testing.assert_allclose(samples["tdP"]["weights"], np.diff(power.time) / (power.time[-1] - power.time[0]))
-            self.assertAlmostEqual(samples["tdP"]["weights"].sum(), 1)
-            mean = namespace["model_metrics"][signal_name]["power"]["mean"]
-            self.assertAlmostEqual(mean * 1e6, matrices["power_energy_J"].sum() / matrices["power_time_s"].sum() * 1e6)
-            empirical_mean = namespace["ground_truth"][signal_name]["power"]["mean"]
-            power          = run["power"]
-            self.assertAlmostEqual(empirical_mean * 1e6, np.sum(power.data[:-1] * np.diff(power.time)) / (power.time[-1] - power.time[0]) * 1e6)
+            np.testing.assert_allclose(np.diff(run["power"].time)[:-1], namespace["POWER_WINDOW_S"])  # Fixed grid, independent of the ADC's crossings.
+            self.assertTrue((root / "results" / "chirp" / "input.pkl").exists())
+            self.assertAlmostEqual(namespace["matrix_results"]["Uniform"]["power"]["weights"].sum(), 1)
 
-            # Replay only the empirical cell: the same seed reproduces every retained array.
-            run_cell = next(cell for cell in cells if "# Run fresh empirical simulations" in cell)
-            with contextlib.redirect_stdout(io.StringIO()): exec(run_cell, namespace)
-            repeated = namespace["test_runs"][signal_name]
+            # Replay the time-domain cell: a saved run is loaded, and a forced run with the same seed reproduces it.
+            td_cell = next(cell for cell in cells if "# Time-domain simulation: run" in cell)
+            output  = io.StringIO()
+            with contextlib.redirect_stdout(output): exec(td_cell, namespace)
+            self.assertIn("loaded", output.getvalue())
+            namespace["FORCE_TIME_DOMAIN"] = True
+            with contextlib.redirect_stdout(io.StringIO()): exec(td_cell, namespace)
+            repeated = namespace["td_runs"]["chirp"]
             np.testing.assert_array_equal(repeated["crossings"].time, run["crossings"].time)
-            np.testing.assert_array_equal(repeated["crossings"].data, run["crossings"].data)
-            np.testing.assert_array_equal(repeated["power"].time, run["power"].time)
             np.testing.assert_array_equal(repeated["power"].data, run["power"].data)
 
-            # A cold evaluation loads matrices and input only, then performs a fresh test.
-            namespace["CROSSINGS_FILE"].unlink()
+            # A cold metrics cell loads matrices, inputs, and runs from disk only; the chirp runs are not needed.
+            namespace["CHARACTERIZATION_RUNS_FILE"].unlink()
             cold = {"__file__": str(path)}
-            exec("\n".join(line for line in cells[1].splitlines() if not line.lstrip().startswith("%")), cold)
-            exec(cells[2], cold)
-            for key in ("CHARACTERIZATION_FILE", "SIGNAL_FILE", "SIGNAL_VIN_BINS_V", "SIGNAL_DVIN_BINS_V_S"):
-                cold[key] = namespace[key]
-            cold.update(PLOT_MATRICES=False)
-            cold["PLOTTING"] = cold["simulation"].PlottingParameters(enabled=False)
-            first = next(index for index, cell in enumerate(cells) if "# Load the compact matrices" in cell)
-            with contextlib.redirect_stdout(io.StringIO()):
-                for cell in cells[first:]: exec("\n".join(line for line in cell.splitlines() if not line.lstrip().startswith("%")), cold)
-            self.assertNotIn("power_runs", cold)
-            np.testing.assert_array_equal(cold["test_runs"][signal_name]["power"].data, run["power"].data)
-
-            # Model metrics need no observations and are unchanged if empirical data disappear.
-            model_cell = next(cell for cell in cells if "# Compute model-only metrics" in cell)
-            cold["test_runs"] = None
-            del cold["ground_truth"]
-            with contextlib.redirect_stdout(io.StringIO()): exec(model_cell, cold)
-            self.assertEqual(cold["model_metrics"], namespace["model_metrics"])
+            exec(cells[1], cold)
+            cold.update(overrides)
+            with contextlib.redirect_stdout(io.StringIO()): exec(cells[-1], cold)
+            for magnitude in ("power", "rate", "frequency"):
+                for name in ("Uniform", "chirp"): self.assertEqual(cold["matrix_results"][name][magnitude]["metrics"], namespace["matrix_results"][name][magnitude]["metrics"])
+                self.assertEqual(cold["td_results"]["chirp"][magnitude]["metrics"], namespace["td_results"]["chirp"][magnitude]["metrics"])

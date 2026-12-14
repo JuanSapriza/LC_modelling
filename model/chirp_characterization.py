@@ -1,6 +1,34 @@
 """Width characterization from an input Timeseries and signed crossing Timeseries."""
 
+from time import perf_counter
 import numpy as np
+
+from model import storage
+from tools import timeseries
+
+
+def simulate_chirp_run(root, adc_name, chirp, noise_seed, empirical, chirp_cells, shape, run_index, keep_adc=False, fractions=None, on_progress=None):
+    """Characterization only: simulate one chirp run with one seed, filling the per-cell power totals while simulating; self-contained for a worker process.
+
+    fractions: shared list where this run writes its completed fraction at fractions[run_index]; on_progress: called after each update (main process only).
+    """
+    def progress(done, total):
+        if fractions is not None: fractions[run_index] = done / total
+        if on_progress is not None: on_progress()
+
+    adc, _, _            = storage.load_adc_definition(root, adc_name)
+    adc.verbose          = False
+    adc.comps.noise.seed = noise_seed
+    adc.reset()
+    adc.load_input_signal(chirp)
+    start_s = perf_counter()
+    adc.run(fs_Hz=empirical.sampling_frequency_Hz, adaptive_sampling=empirical.adaptive_sampling, power_edges_s=chirp_cells["partition_time_s"], progress=progress if fractions is not None or on_progress is not None else False)  # Power averaged per input-cell segment while simulating.
+    simulation_s                   = perf_counter() - start_s
+    energy_J, time_s               = power_totals(adc.power, chirp_cells, shape)  # Exact: each segment lies in one fine cell.
+    crossings                      = timeseries.Timeseries(f"Crossings {run_index + 1}", time=adc.get_eb_tx_s(), data=adc.get_eb_dirs(), f_Hz=None, time_dtype=np.float64)
+    crossings.params["noise_seed"] = noise_seed
+    run = {"crossings": crossings, "energy_J": energy_J, "time_s": time_s}
+    return {"run": run, "simulation_s": simulation_s, "adc": adc if keep_adc else None}  # The ADC is only kept in the main process, for plotting.
 
 
 def interval_records(input_signal, crossings):
@@ -72,6 +100,12 @@ def crossing_cells(crossings, run_cells):
     return run_cells["indices"][indices]
 
 
+def ending_cells(input_signal, crossings, amplitude_limits, slope_limits):
+    """Assign the ending crossing of each pair accepted by interval_records to a fine-grid cell, directly from the input."""
+    endings = crossings.time[1:][crossings.data[:-1] == crossings.data[1:]]
+    return input_cell_indices(input_signal, endings, amplitude_limits, slope_limits)
+
+
 def power_intervals(power, run_cells):
     """Split native left-held power at input-cell boundaries, retaining each duration."""
     partition = run_cells["partition_time_s"]
@@ -122,8 +156,16 @@ def coarse_power(energy_J, exposure_s, amplitude_limits, slope_limits, ratio):
     return power, energy, exposure, amplitudes, slopes
 
 
-def group_records(records, amplitude_edges_V, slope_edges_V_s, return_reasons=False, cell_indices=None):
-    """Assign records to left-inclusive cells and empty cells with mixed event directions."""
+def majority_direction(cell):
+    """Keep only the intervals of a cell's most frequent direction; a tie keeps both."""
+    directions = np.asarray([record[3] for record in cell])
+    up, down   = np.count_nonzero(directions == 1), np.count_nonzero(directions == -1)
+    if up == down: return cell
+    return [record for record in cell if record[3] == (1 if up > down else -1)]
+
+
+def group_records(records, amplitude_edges_V, slope_edges_V_s, return_reasons=False, cell_indices=None, majority=True):
+    """Assign records to left-inclusive cells; keep each cell's majority direction (or none if majority=False); empty mixed cells."""
     cells   = [[[] for _ in range(len(slope_edges_V_s) - 1)] for _ in range(len(amplitude_edges_V) - 1)]
     reasons = [[None for cell in row] for row in cells]
     for record_index, record in enumerate(records):
@@ -135,6 +177,8 @@ def group_records(records, amplitude_edges_V, slope_edges_V_s, return_reasons=Fa
         cells[amplitude_index][slope_index].append(record)
     for amplitude_index, row in enumerate(cells):
         for index, cell in enumerate(row):
+            cell       = majority_direction(cell) if majority else cell
+            row[index] = cell
             directions = {record[3] for record in cell}
             widths     = [record[2] for record in cell]
             if not cell: reasons[amplitude_index][index] = "no crossings"
