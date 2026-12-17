@@ -25,7 +25,7 @@ from tools import timeseries
 from tools import utils
 
 ROOT                        = pathlib.Path(__file__).resolve().parent       # Repository root used to locate the ADC definition.
-ADC_NAME                    = "mock/snh"                                    # Factory path in adc/definitions, without .py.
+ADC_NAME                    = "mock/dac"                                    # Factory path in adc/definitions, without .py.
 RESULTS_DIR                 = ROOT / "results" / ADC_NAME                   # All stored results of this ADC: characterization, and per signal its input, D1, and time-domain runs.
 CHARACTERIZATION_RUNS_FILE  = RESULTS_DIR / "characterization_runs.pkl"     # Chirp, crossings of every chirp run, and each run's power totals per fine cell.
 CHARACTERIZATION_FILE       = RESULTS_DIR / "characterization.pkl"          # Compact matrices (W1, F1, R1, C1, P) and their coordinates; independent of the runs.
