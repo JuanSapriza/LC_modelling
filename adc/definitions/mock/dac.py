@@ -8,7 +8,7 @@ def make_adc():
         Vdd_V               = 1.0,                        # Upper supply and DAC reference voltage.
         Vss_V               = 0.0,                        # Lower supply and DAC reference voltage.
         Vm_V                = 0.5,                        # Midscale voltage used by the comparators and residue.
-        lsb_range_b         = 8,                          # Number of bits in the counter and DAC.
+        lsb_range_b         = 7,                          # Number of bits in the counter and DAC.
         lvl_distance_lsbs   = 1,                          # Crossing-threshold separation from midscale, in LSBs.
         lvl_offset_V        = 0.0,                        # Additional offset of the upward crossing threshold.
         cmp_offset_V        = 0.0,                        # Input offset voltage of both comparators.

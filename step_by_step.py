@@ -49,7 +49,11 @@ EXCLUDE_MIXED_CELLS         = True                                         # Tru
 POWER_BIN_RATIO             = 1                                             # Group this many amplitude and slope bins for the power matrix.
 
 # Input signals
-SIGNALS                     = ["eeg"]                                       # Stored inputs in SIGNALS_DIR (file names without .pkl); conditioned by name in the input cell.
+SIGNALS                     = ["sine", "ecg", "eeg", "gsr"]                 # "sine" is generated; the others are stored inputs in SIGNALS_DIR (file names without .pkl), conditioned by name in the input cell.
+SINE_REFERENCE              = "ecg"                                         # The sine takes this stored signal's conditioned amplitude and maximum slew rate; it is centered at SINE_OFFSET_V.
+SINE_OFFSET_V               = 0.5                                           # Sine center voltage.
+SINE_SAMPLING_Hz            = 50_000                                        # Sine sampling frequency.
+SINE_DURATION_s             = 5.0                                           # Sine duration.
 SIGNAL_VIN_BINS_V           = np.linspace(0.1, 1.0, 40)                     # Independent signal amplitude centers; arithmetic midpoint limits with overflow bins.
 SIGNAL_DVIN_BINS_V_S        = np.logspace(-1, 3, 20)                        # Independent positive slope centers; geometric limits mirrored about zero.
 
@@ -66,8 +70,7 @@ EMPIRICAL = simulation.EmpiricalSimulationParameters(
 # Plots
 PLOT_MATRICES               = True                                          # Show and save matrices, inputs, and comparison histograms.
 COLOR_MODE                  = "relative"                                    # Hue: "relative" (0–200%), "difference" (deviation), or "difference signed" (direction times deviation).
-WIDTH_VIN_INDEX             = 20                                            # Width cell shown with its histogram: zero-based amplitude row, counted from the bottom.
-WIDTH_DVIN_INDEX            = 0                                             # Width cell shown with its histogram: zero-based signed-slope column, counted from the left.
+PLOT_HISTORGRAMS            = False
 
 PLOTTING = simulation.PlottingParameters(
     enabled  = True,                                         # Plot empirical traces of the last chirp run, only when the chirp runs are simulated.
@@ -213,8 +216,7 @@ print(f"Loaded matrices: {CHARACTERIZATION_FILE}")
 
 if PLOT_MATRICES:
     figures = {
-        "W1":    chirp_plots.plot_width_matrices(matrices["W1"], matrices["cell_medians_V"], matrices["cell_sigma_V"], matrices["baseline_width_V"], matrices["directions"], matrices["amplitude_edges_V"], matrices["slope_edges_V_s"], color_mode=COLOR_MODE)[0],
-        f"W1_cell_{WIDTH_VIN_INDEX}_{WIDTH_DVIN_INDEX}": chirp_plots.plot_width_cell_histogram(matrices["W1"], matrices["cell_medians_V"], matrices["cell_sigma_V"], matrices["baseline_width_V"], matrices["directions"], matrices["amplitude_edges_V"], matrices["slope_edges_V_s"], matrices["width_edges_V"], WIDTH_VIN_INDEX, WIDTH_DVIN_INDEX, color_mode=COLOR_MODE, undefined_reasons=matrices["undefined_reasons"])[0],
+        "W1":    chirp_plots.plot_width_matrices(matrices["W1"], matrices["cell_medians_V"], matrices["cell_sigma_V"], matrices["baseline_width_V"], matrices["directions"], matrices["amplitude_edges_V"], matrices["slope_edges_V_s"], color_mode=COLOR_MODE, nominal_width_V=matrices["nominal_width_V"])[0],
         "P":     chirp_plots.plot_power_matrix(matrices["P"], matrices["power_amplitude_edges_V"], matrices["power_slope_edges_V_s"])[0],
     }
     for matrix_name, (figure, axis) in chirp_plots.plot_frequency_matrices(matrices["frequency_Hz"], matrices["F1"], matrices["R1"], matrices["C1"], matrices["amplitude_edges_V"], matrices["slope_edges_V_s"]).items(): figures[matrix_name] = figure
@@ -233,7 +235,8 @@ signal_slope_edges_V_s   = characterization.bin_limits(SIGNAL_DVIN_BINS_V_S, mir
 signal_shape             = (len(signal_amplitude_edges_V) - 1, len(signal_slope_edges_V_s) - 1)
 inputs                   = globals().get("inputs", {})  # Per signal: conditioned input Timeseries, its D1, and the D1 grid.
 
-for signal_name in SIGNALS:
+def load_conditioned(signal_name):
+    """Load a stored signal and scale it into the ADC input range."""
     with (SIGNALS_DIR / f"{signal_name}.pkl").open("rb") as stream:
         signal = pickle.load(stream)
     if "ecg" in signal.name.lower():
@@ -250,6 +253,18 @@ for signal_name in SIGNALS:
         signal.data  = signal.data[::5]
         signal.data *= 0.13                         # Re-scale.
         signal.data += +0.05
+    return signal
+
+
+for signal_name in SIGNALS:
+    if signal_name == "sine":
+        reference   = load_conditioned(SINE_REFERENCE)
+        amplitude_V = (reference.data.max() - reference.data.min()) / 2                                          # Half the peak-to-peak of the reference.
+        slew_V_s    = np.abs(np.gradient(reference.data, reference.time)).max()                                  # Reference maximum slew rate.
+        signal      = signal_generator.generate_sine(frequency_Hz=slew_V_s / (2 * np.pi * amplitude_V), sampling_frequency_Hz=SINE_SAMPLING_Hz, duration_s=SINE_DURATION_s, amplitude_V=amplitude_V, offset_V=SINE_OFFSET_V)  # A sine's maximum slew rate is 2π·f·amplitude.
+        print(f"sine (matches {SINE_REFERENCE}): amplitude {amplitude_V:.4f} V, frequency {slew_V_s / (2 * np.pi * amplitude_V):.3f} Hz, maximum slew rate {np.abs(np.gradient(signal.data, signal.time)).max():.2f} V/s (reference {slew_V_s:.2f} V/s)")
+    else:
+        signal = load_conditioned(signal_name)
 
     signal_id  = utils.stable_id({"time": signal.time, "data": signal.data, "amplitude_edges_V": signal_amplitude_edges_V, "slope_edges_V_s": signal_slope_edges_V_s})
     input_file = RESULTS_DIR / signal_name / "input.pkl"
@@ -376,11 +391,17 @@ for input_file in sorted(RESULTS_DIR.glob("*/input.pkl")):
     inputs[signal_name]  = saved_input
     td_runs[signal_name] = current_runs[-1]
     if len(current_runs) > 1: print(f"{signal_name}: {len(current_runs)} matching runs; using the latest (seed {current_runs[-1]['noise_seed']})")
-available_signals = list(td_runs)
+available_signals = [name for name in SIGNALS if name in td_runs] + [name for name in td_runs if name not in SIGNALS]  # SIGNALS order first, then any other stored signal.
 print(f"Signals with results: {', '.join(available_signals)}")
 
-# Predictions: transfer each signal PMF to the ADC grids and weight the matrices; Uniform = 1/N on the complete signal grid.
-occupancies = {"Uniform": {"D1": np.full(signal_shape, 1 / np.prod(signal_shape)), "amplitude_edges_V": signal_amplitude_edges_V, "slope_edges_V_s": signal_slope_edges_V_s}}
+# Predictions: transfer each signal PMF to the ADC grids and weight the matrices.
+# 𝒰t (uniform time) = 1/N on the complete signal grid. 𝒰x (uniform crossings) = time ∝ 1/C1 on the ADC grid, so D1·C1 is equal in every cell with crossings; cells without crossings or undefined C1 get no time.
+crossing_cells = np.isfinite(matrices["C1"]) & (matrices["C1"] > 0)
+uniform_x      = np.divide(1, matrices["C1"], out=np.zeros(matrices["C1"].shape), where=crossing_cells)
+occupancies    = {
+    "𝒰t": {"D1": np.full(signal_shape, 1 / np.prod(signal_shape)), "amplitude_edges_V": signal_amplitude_edges_V, "slope_edges_V_s": signal_slope_edges_V_s},
+    "𝒰x": {"D1": uniform_x / uniform_x.sum(), "amplitude_edges_V": matrices["amplitude_edges_V"], "slope_edges_V_s": matrices["slope_edges_V_s"]},
+}
 occupancies.update({signal_name: inputs[signal_name] for signal_name in available_signals})
 W1_array      = np.array([[np.full(len(matrices["width_centers_V"]), np.nan) if cell is None else cell for cell in row] for row in matrices["W1"]])  # W1 as one (amplitude, slope, width) array; NaN where a cell is undefined.
 width_V       = np.broadcast_to(matrices["width_centers_V"], W1_array.shape)  # Width |ΔVin| at each width-bin center; the same in every cell.
@@ -423,15 +444,16 @@ for signal_name in available_signals:
     for sample in td_results[signal_name].values(): sample["metrics"] = chirp_prediction.weighted_metrics(sample["values"], sample["weights"])
     print(f"\n{signal_name}: measured full-record event rate {len(run['crossings'].time) / duration_s:g} Hz; complete inter-event intervals cover {intervals_s.sum() / duration_s:.6%} of recording time; same-direction intervals {len(widths_V)}, reversals skipped {len(intervals_s) - len(widths_V)}; power windows {run['power_window_s'] * 1e6:g} µs")
 
-# Comparison: Uniform, D1-weighted matrices, and time domain for each signal and magnitude.
+# Comparison: 𝒰t, 𝒰x, D1-weighted matrices, and time domain for each signal and magnitude.
 for signal_name in available_signals:
     for magnitude, settings in matrix_inputs.items():
-        options = {"U": matrix_results["Uniform"][magnitude], "D1": matrix_results[signal_name][magnitude], "TD": td_results[signal_name][magnitude]}
-        print(f"\n{signal_name} — {settings['label']} ({settings['unit']})")
-        print(f"{'metric':>8}" + "".join(f"{name:>18}" for name in options))
-        for metric in ("mean", "median", "sigma"):
-            print(f"{metric:>8}" + "".join(f"{sample['metrics'][metric] * settings['scale']:18.6g}" for sample in options.values()))
-        if PLOT_MATRICES:
+        options = {"𝒰t": matrix_results["𝒰t"][magnitude], "𝒰x": matrix_results["𝒰x"][magnitude], "D1": matrix_results[signal_name][magnitude], "TD": td_results[signal_name][magnitude]}
+        if 0:
+            print(f"\n{signal_name} — {settings['label']} ({settings['unit']})")
+            print(f"{'metric':>8}" + "".join(f"{name:>18}" for name in options))
+            for metric in ("mean", "median", "sigma"):
+                print(f"{metric:>8}" + "".join(f"{sample['metrics'][metric] * settings['scale']:18.6g}" for sample in options.values()))
+        if PLOT_HISTORGRAMS:
             all_values = np.concatenate([sample["values"][np.isfinite(sample["values"]) & (sample["weights"] > 0)] for sample in options.values()])
             if not len(all_values): continue
             edges = np.histogram_bin_edges(all_values, bins=128)
@@ -449,19 +471,48 @@ for signal_name in available_signals:
             plt.tight_layout()
             plt.show()
 
-# Summary table: Uniform, then time domain (TD) and matrix estimate for each signal, one block per magnitude.
-columns = [("Uniform", matrix_results["Uniform"])]
-for signal_name in available_signals: columns += [(f"{signal_name} TD", td_results[signal_name]), (f"{signal_name} matrices", matrix_results[signal_name])]
-width = max(16, *(len(name) + 2 for name, _ in columns))
-rule  = "-" * (10 + width * len(columns))
-print("\n" + f"{'':10}" + "".join(f"{name:>{width}}" for name, _ in columns))
+# Summary table: 𝒰t, 𝒰x, then per signal its D1 properties above the TD column and Model beside it; every row comes from the same fixed-width layout.
+uniform_column = [("𝒰t", matrix_results["𝒰t"]), ("𝒰x", matrix_results["𝒰x"])]
+signal_columns = [(name, td_results[name], matrix_results[name]) for name in available_signals]
+label_width    = 10                                   # Row labels.
+width          = 12                                   # Every value column.
+
+def table_row(label, uniform_cells, signal_cells, bar="|"):
+    """One row: label, uniform cells, then per signal ' | ' + TD cell + Model cell, and a closing bar."""
+    text = f"{label:<{label_width}}" + "".join(f"{cell:>{width}}" for cell in uniform_cells)
+    for td_cell, model_cell in signal_cells: text += f" {bar} " + f"{td_cell:>{width}}{model_cell:>{width}}"
+    return text + f" {bar}"
+
+def table_rule():
+    """A separator with '+' exactly where the rows have bars."""
+    return table_row("", [""] * len(uniform_column), [("", "")] * len(signal_columns), bar="+").replace(" ", "-")
+
+# Input properties from D1 only (signal grid, quantized to its bin centers); shown above the TD column. Uniform columns have no signal: "-".
+signal_amplitude_centers_V = SIGNAL_VIN_BINS_V
+signal_slope_centers_V_s   = np.concatenate((-np.asarray(SIGNAL_DVIN_BINS_V_S)[::-1], SIGNAL_DVIN_BINS_V_S))
+input_properties           = {}
+for signal_name in available_signals:
+    D1                           = inputs[signal_name]["D1"]
+    occupied_amplitudes_V        = signal_amplitude_centers_V[D1.sum(axis=1) > 0]
+    occupied_slopes_V_s          = np.abs(signal_slope_centers_V_s[D1.sum(axis=0) > 0])
+    amplitude_V                  = (occupied_amplitudes_V.max() - occupied_amplitudes_V.min()) / 2  # Half the occupied peak-to-peak.
+    max_slew_V_s                 = occupied_slopes_V_s.max()
+    bandwidth_Hz                 = max_slew_V_s / (2 * np.pi * amplitude_V)  # Exact for a sine; for other signals the lowest bandwidth compatible with this slew and amplitude.
+    input_properties[signal_name] = {"amplitude": f"{amplitude_V:.3g} V", "bandwidth": f"{bandwidth_Hz:.3g} Hz", "max slew": f"{max_slew_V_s:.3g} V/s", "asymmetry": "-", "activity": "-"}  # Asymmetry and activity are not computed yet.
+
+print("")
+print(table_row("", [name for name, _ in uniform_column], [(name, "") for name, _, _ in signal_columns]))
+print(table_row("", [""] * len(uniform_column), [("TD", "Model")] * len(signal_columns)))
+print(table_rule())
+print("INPUT (from D1)")
+for property_name in ("amplitude", "bandwidth", "max slew", "asymmetry", "activity"):
+    print(table_row(property_name, ["-"] * len(uniform_column), [(input_properties[name][property_name], "") for name, _, _ in signal_columns]))
 for magnitude, settings in matrix_inputs.items():
-    print(rule)
+    print(table_rule())
     print(f"{settings['label']} ({settings['unit']})")
     for metric in ("mean", "median", "sigma"):
-        print(f"{metric:>10}" + "".join(f"{results[magnitude]['metrics'][metric] * settings['scale']:>{width}.5g}" for _, results in columns))
-    print(f"{'excluded':>10}" + "".join(f"{results[magnitude]['excluded_mass']:>{width}.2%}" if "excluded_mass" in results[magnitude] else f"{'-':>{width}}" for _, results in columns))  # Signal time in excluded mixed cells.
-print(rule)
+        print(table_row(metric, [f"{results[magnitude]['metrics'][metric] * settings['scale']:.5g}" for _, results in uniform_column], [(f"{td_result[magnitude]['metrics'][metric] * settings['scale']:.5g}", f"{model_result[magnitude]['metrics'][metric] * settings['scale']:.5g}") for _, td_result, model_result in signal_columns]))
+print(table_rule())
 
 # Timing summary and the time-domain vs statistical cost comparison.
 utils.print_timing_summary()

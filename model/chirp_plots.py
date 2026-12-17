@@ -208,7 +208,7 @@ def style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, note):
     ax.set_title(note, color=matrix_format.NOTE_COLOR, fontsize=matrix_format.NOTE_SIZE, loc="left")
 
 
-def plot_width_matrices(WW, medians_V, sigma_V, baseline_width_V, directions, amplitude_edges_V, slope_edges_V_s, color_mode="difference"):
+def plot_width_matrices(WW, medians_V, sigma_V, baseline_width_V, directions, amplitude_edges_V, slope_edges_V_s, color_mode="difference", nominal_width_V=None):
     """Draw WW using median hue and dispersion strength with shared paper-style axes."""
     defined   = np.asarray([[cell is not None for cell in row] for row in WW])
     sigma_max = float(np.max(sigma_V[defined])) if np.any(defined) else 0.0
@@ -216,7 +216,8 @@ def plot_width_matrices(WW, medians_V, sigma_V, baseline_width_V, directions, am
     fig, ax   = matrix_format.subplots(defined.shape, colorbars=2)
     ax.pcolormesh(np.arange(len(slope_edges_V_s)), np.arange(len(amplitude_edges_V)), shades, edgecolors=matrix_format.CELL_EDGE_COLOR, linewidth=matrix_format.CELL_EDGE_WIDTH)
     for x, y in division_lines(directions, amplitude_edges_V): ax.plot(x, y, color=matrix_format.DIRECTION_COLOR, linewidth=matrix_format.DIRECTION_WIDTH, linestyle=matrix_format.DIRECTION_STYLE, dash_capstyle="butt", zorder=4)
-    style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, matrix_format.NOTE)
+    note          = matrix_format.NOTE if nominal_width_V is None else f"{matrix_format.NOTE}; nominal/median: {nominal_width_V * 1e3:1.1f}/{baseline_width_V * 1e3:1.1f} mV"
+    style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, note)
     scale, hue_label = color_scale(color_mode)
     divider       = axes_grid1.make_axes_locatable(ax)
     hue_axis      = divider.append_axes("right", size=matrix_format.COLORBAR_SIZE, pad=matrix_format.HUE_PAD)
@@ -227,7 +228,7 @@ def plot_width_matrices(WW, medians_V, sigma_V, baseline_width_V, directions, am
     intensity_map = colors.LinearSegmentedColormap.from_list("pale_to_red", [minimum, reference])
     intensity     = cm.ScalarMappable(norm=colors.Normalize(0, 100), cmap=intensity_map)
     inside_colorbar(fig, intensity, strength_axis, matrix_format.INTENSITY_LABEL, label_color=matrix_format.STRENGTH_LABEL_COLOR, ticks=matrix_format.INTENSITY_TICKS)
-    matrix_format.title(fig, f"Median width: {baseline_width_V * 1e3:1.1f} mV")
+    matrix_format.title(fig, "W1")
     return fig, ax
 
 
@@ -321,7 +322,7 @@ def plot_frequency_matrices(frequency_Hz, F1, R1, C1, amplitude_edges_V, slope_e
         fig, ax         = matrix_format.subplots(values.shape, colorbars=1 if sigma is None else 2)
         ax.pcolormesh(np.arange(len(slope_edges_V_s)), np.arange(len(amplitude_edges_V)), shades, edgecolors=matrix_format.CELL_EDGE_COLOR, linewidth=matrix_format.CELL_EDGE_WIDTH)
         note    = "mean rate" if sigma is None else "crossing-conditioned median" if name == "F1" else "time-conditioned median"
-        style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, f"{note}; gray = undefined")
+        style_matrix_axes(ax, amplitude_edges_V, slope_edges_V_s, note)
         divider = axes_grid1.make_axes_locatable(ax)
         hue_ax  = divider.append_axes("right", size=matrix_format.COLORBAR_SIZE, pad=matrix_format.HUE_PAD)
         bar     = fig.colorbar(scale, cax=hue_ax)
@@ -332,9 +333,12 @@ def plot_frequency_matrices(frequency_Hz, F1, R1, C1, amplitude_edges_V, slope_e
             intensity    = cm.ScalarMappable(norm=colors.Normalize(0, 100), cmap=colors.LinearSegmentedColormap.from_list("frequency_spread", [pale, reference]))
             intensity_ax = divider.append_axes("right", size=matrix_format.COLORBAR_SIZE, pad=matrix_format.INTENSITY_PAD)
             inside_colorbar(fig, intensity, intensity_ax, matrix_format.FREQUENCY_SPREAD_LABEL, label_color=matrix_format.STRENGTH_LABEL_COLOR, ticks=matrix_format.INTENSITY_TICKS)
-        title = f"{name}: {defined.sum()}/{defined.size} defined cells"
-        if sigma is not None: title += f"; max σ = {sigma_max:g} Hz"
-        matrix_format.title(fig, title)
+        if name == "R1":
+            dc_column = int(np.searchsorted(slope_edges_V_s, 0))  # Innermost cell right of V' = 0.
+            rows_n    = values.shape[0]
+            for row in (1, rows_n // 4, rows_n // 2, 3 * rows_n // 4, rows_n - 2):  # DC event rate: C1 (mean crossing rate) in the slowest positive-slope cell.
+                ax.text(dc_column + 1, row + .5, f"← {C1[row, dc_column]:.0f} xps", ha="left", va="center", fontsize=1.5 * matrix_format.NOTE_SIZE, bbox={"facecolor": "white", "alpha": .5, "edgecolor": "none", "pad": 1})  # The arrow points at the cell's right edge.
+        matrix_format.title(fig, name)
         figures[name] = (fig, ax)
     return figures
 

@@ -310,9 +310,9 @@ class ChirpCharacterizationTests(unittest.TestCase):
             namespace.update(overrides)
             with contextlib.redirect_stdout(io.StringIO()):
                 for cell in cells[2:5]: exec(cell, namespace)  # Characterization, loaded matrices, and input signals.
-            figures = [plt.figure(number) for number in plt.get_fignums()]  # Last-run traces, width, selected-cell histogram, power, F1, R1, C1, signal, and D1.
+            figures = [plt.figure(number) for number in plt.get_fignums()]  # Last-run traces, width, power, F1, R1, C1, signal, and D1.
             plt.close("all")
-            self.assertEqual(len(figures), 9)
+            self.assertEqual(len(figures), 8)
             with namespace["CHIRP_FILE"].open("rb") as stream: stored_signal = pickle.load(stream)
             self.assertIsInstance(stored_signal, timeseries.Timeseries)
             chirp_input = namespace["inputs"]["chirp"]
@@ -321,14 +321,15 @@ class ChirpCharacterizationTests(unittest.TestCase):
             self.assertEqual(chirp_input["D1"].shape, (4, 4))
             self.assertAlmostEqual(namespace["signal_time_s"].sum(), stored_signal.time[-1] - stored_signal.time[0])
             np.testing.assert_allclose(chirp_input["D1"].sum(axis=0), [1 / 6, 1 / 3, 1 / 3, 1 / 6])
-            for plot_file in (root / "characterization_W1.png", root / f"characterization_W1_cell_{namespace['WIDTH_VIN_INDEX']}_{namespace['WIDTH_DVIN_INDEX']}.png", root / "characterization_P.png", root / "chirp" / "D1.png"):
+            for plot_file in (root / "characterization_W1.png", root / "characterization_P.png", root / "chirp" / "D1.png"):
                 image = plt.imread(plot_file)
                 self.assertEqual(image.shape[2], 4)
                 self.assertEqual(image[0, 0, 3], 0)
             trace_labels = [line.get_label() for axis in figures[0].axes for line in axis.get_lines()]
             self.assertIn("zoh.data", trace_labels)
             matrix_titles = [axis.get_title(loc="left") for axis in figures[1].axes if axis.get_title(loc="left")]  # Exclude the colorbar axis.
-            self.assertEqual(matrix_titles, ["cell-normalized"])
+            self.assertEqual(len(matrix_titles), 1)
+            self.assertTrue(matrix_titles[0].startswith("cell-normalized; nominal/median: "))
             with namespace["CHARACTERIZATION_RUNS_FILE"].open("rb") as stream: saved = pickle.load(stream)
             self.assertEqual(set(saved), {"adc_name", "input_signal", "runs", "amplitude_edges_V", "slope_edges_V_s", "power_parameters", "nominal_width_V", "empirical"})
             self.assertEqual(len(saved["runs"]), 2)
@@ -371,7 +372,7 @@ class ChirpCharacterizationTests(unittest.TestCase):
                     else:
                         self.assertNotIn("chirp_runs", reused)
                         self.assertNotIn("chirp", reused)
-                    self.assertEqual(len(plt.get_fignums()), 8)  # Width, selected-cell histogram, power, F1, R1, C1, signal, and D1 without empirical traces.
+                    self.assertEqual(len(plt.get_fignums()), 7)  # Width, power, F1, R1, C1, signal, and D1 without empirical traces.
                     np.testing.assert_allclose(reused["matrices"]["P"], matrices["P"], equal_nan=True)
                     np.testing.assert_allclose(reused["matrices"]["cell_medians_V"], matrices["cell_medians_V"], equal_nan=True)
                     np.testing.assert_allclose(reused["inputs"]["chirp"]["D1"], chirp_input["D1"])
@@ -576,7 +577,7 @@ class ChirpPlotTests(unittest.TestCase):
         self.assertEqual([label.get_text() for label in ax.get_yticklabels()], ["0.0", "0.5", "1.0"])
         self.assertEqual(ax.yaxis.label.get_fontfamily(), ["serif"])
         self.assertEqual(ax.get_aspect(), 1)  # Square cells, including overflow rows.
-        self.assertEqual(fig._suptitle.get_text(), "Median width: 31.9 mV")
+        self.assertEqual(fig._suptitle.get_text(), "W1")
         self.assertEqual(fig.axes[1].texts[0].get_text(), "Median difference (%)")
         self.assertEqual(fig.axes[2].texts[0].get_text(), r"Intensity: $100 \times \sigma / \sigma_{\max}$")
         reference = np.asarray(plt.get_cmap("RdYlGn")(0.0)[:3])
