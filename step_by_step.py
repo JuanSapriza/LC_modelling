@@ -25,7 +25,7 @@ from tools import timeseries
 from tools import utils
 
 ROOT                        = pathlib.Path(__file__).resolve().parent       # Repository root used to locate the ADC definition.
-ADC_NAME                    = "mock/dac"                                    # Factory path in adc/definitions, without .py.
+ADC_NAME                    = "mock/snh"                                    # Factory path in adc/definitions, without .py.
 RESULTS_DIR                 = ROOT / "results" / ADC_NAME                   # All stored results of this ADC: characterization, and per signal its input, D1, and time-domain runs.
 CHARACTERIZATION_RUNS_FILE  = RESULTS_DIR / "characterization_runs.pkl"     # Chirp, crossings of every chirp run, and each run's power totals per fine cell.
 CHARACTERIZATION_FILE       = RESULTS_DIR / "characterization.pkl"          # Compact matrices (W1, F1, R1, C1, P) and their coordinates; independent of the runs.
@@ -411,6 +411,16 @@ matrix_inputs = {
     "frequency": {"values": matrices["frequency_Hz"], "probabilities": matrices["F1"], "rates": matrices["C1"], "excluded": matrices["excluded_cells"], "grid": "adc",   "label": "FREQUENCY (per crossing), D1·C1·F1", "unit": "Hz", "scale": 1},
     "width":     {"values": width_V,                  "probabilities": W1_array,      "rates": matrices["C1"], "excluded": matrices["excluded_cells"], "grid": "adc",   "label": "WIDTH (per same-direction interval), D1·C1·W1", "unit": "mV", "scale": 1e3},  # Global distortion: crossing-weighted width distribution.
 }
+width_directions = np.broadcast_to(np.array([[0 if direction is None else direction for direction in row] for row in matrices["directions"]])[..., None], W1_array.shape).ravel()  # Event direction (+1 UP, -1 DOWN, 0 undefined) of each (cell, width bin) weight.
+
+def drift_metrics(widths_V, weights, directions, rate_Hz, coverage=1.0):
+    """Drift of a constant-width reconstruction from the UP/DOWN mean widths: in steps (any width) and in volts at the midpoint width."""
+    if not np.isclose(coverage, 1, rtol=0, atol=1e-10): return dict.fromkeys(("up_V", "down_V", "steps_per_crossing", "steps_per_s", "V_per_s"), np.nan)
+    up_V               = np.sum(weights[directions > 0] * widths_V[directions > 0]) / np.sum(weights[directions > 0])  # Crossing-weighted mean UP width.
+    down_V             = np.sum(weights[directions < 0] * widths_V[directions < 0]) / np.sum(weights[directions < 0])  # Crossing-weighted mean DOWN width.
+    steps_per_crossing = -(up_V - down_V) / (up_V + down_V)                                                            # η: reconstruction drift per same-direction interval in units of the reconstruction width; positive drifts up.
+    return {"up_V": up_V, "down_V": down_V, "steps_per_crossing": steps_per_crossing, "steps_per_s": steps_per_crossing * rate_Hz, "V_per_s": -(up_V - down_V) / 2 * rate_Hz}  # V/s at the midpoint width (w̄↑ + w̄↓)/2, the only width with no gain-error term.
+
 matrix_results = {}
 with utils.timed_block("Statistical: matrix predictions"):
     for occupancy_name, occupancy in occupancies.items():
@@ -424,6 +434,8 @@ with utils.timed_block("Statistical: matrix predictions"):
             sample["metrics"] = chirp_prediction.weighted_metrics(sample["values"], sample["weights"], sample["coverage"])
             matrix_results[occupancy_name][magnitude] = sample
             print(f"{occupancy_name}: {settings['label']} characterization support {sample['coverage']:.6%}; time in excluded mixed cells {sample['excluded_mass']:.6%}")
+        width_sample = matrix_results[occupancy_name]["width"]
+        matrix_results[occupancy_name]["drift"] = drift_metrics(width_sample["values"], width_sample["weights"], width_directions, width_sample["weights"].sum(), width_sample["coverage"])  # Σ D1·C1·W1 = Σ D1·C1: same-direction interval rate.
 
 # Time-domain measurements: frequency statistics include reversals and use complete intervals; widths skip reversals (same as characterization); power is the stored windowed trace.
 td_results = {}
@@ -431,7 +443,9 @@ for signal_name in available_signals:
     run         = td_runs[signal_name]
     intervals_s = np.diff(run["crossings"].time)
     frequency   = 1 / intervals_s
-    widths_V    = np.array([record[2] for record in characterization.interval_records(inputs[signal_name]["input_signal"], run["crossings"])])  # |ΔVin| between consecutive same-direction crossings.
+    records     = characterization.interval_records(inputs[signal_name]["input_signal"], run["crossings"])
+    widths_V    = np.array([record[2] for record in records])  # |ΔVin| between consecutive same-direction crossings.
+    directions  = np.array([record[3] for record in records])  # Direction of each same-direction interval.
     power       = run["power"]
     duration_s  = power.time[-1] - power.time[0]
     td_results[signal_name] = {
@@ -442,6 +456,7 @@ for signal_name in available_signals:
     }
     if len(run["crossings"].time) == 0: td_results[signal_name]["rate"] = {"values": np.array([0.0]), "weights": np.array([duration_s])}
     for sample in td_results[signal_name].values(): sample["metrics"] = chirp_prediction.weighted_metrics(sample["values"], sample["weights"])
+    td_results[signal_name]["drift"] = drift_metrics(widths_V, np.ones_like(widths_V), directions, len(widths_V) / duration_s)
     print(f"\n{signal_name}: measured full-record event rate {len(run['crossings'].time) / duration_s:g} Hz; complete inter-event intervals cover {intervals_s.sum() / duration_s:.6%} of recording time; same-direction intervals {len(widths_V)}, reversals skipped {len(intervals_s) - len(widths_V)}; power windows {run['power_window_s'] * 1e6:g} µs")
 
 # Comparison: 𝒰t, 𝒰x, D1-weighted matrices, and time domain for each signal and magnitude.
@@ -512,6 +527,11 @@ for magnitude, settings in matrix_inputs.items():
     print(f"{settings['label']} ({settings['unit']})")
     for metric in ("mean", "median", "sigma"):
         print(table_row(metric, [f"{results[magnitude]['metrics'][metric] * settings['scale']:.5g}" for _, results in uniform_column], [(f"{td_result[magnitude]['metrics'][metric] * settings['scale']:.5g}", f"{model_result[magnitude]['metrics'][metric] * settings['scale']:.5g}") for _, td_result, model_result in signal_columns]))
+print(table_rule())
+print("DRIFT (same-direction intervals, UP vs DOWN of D1·C1·W1)")
+drift_rows = {"w̄ UP mV": ("up_V", 1e3), "w̄ DOWN mV": ("down_V", 1e3), "step/x": ("steps_per_crossing", 1), "step/s": ("steps_per_s", 1), "mV/s": ("V_per_s", 1e3)}  # step/x and step/s hold for any constant width; mV/s uses the midpoint width.
+for row_label, (key, scale) in drift_rows.items():
+    print(table_row(row_label, [f"{results['drift'][key] * scale:.5g}" for _, results in uniform_column], [(f"{td_result['drift'][key] * scale:.5g}", f"{model_result['drift'][key] * scale:.5g}") for _, td_result, model_result in signal_columns]))
 print(table_rule())
 
 # Timing summary and the time-domain vs statistical cost comparison.
