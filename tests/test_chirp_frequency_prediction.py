@@ -14,7 +14,7 @@ def metrics(sample):
 class FrequencyPredictionTests(unittest.TestCase):
     def test_interval_and_time_conditioning(self):
         W1                  = [[np.array([.5, .5])]]
-        values, F1, R1, C1 = chirp_prediction.frequency_matrices(W1, 1, [-.5, 0], [[np.array([.25, .75, 1.25])]], [500], [[None]])
+        values, F1, R1, C1 = chirp_prediction.frequency_matrices(W1, [.5, 1], [500], [[None]])
         np.testing.assert_allclose(values, [[[1000, 500]]])
         np.testing.assert_allclose(R1, [[[1 / 3, 2 / 3]]])
         self.assertAlmostEqual(C1[0, 0], 2000 / 3)
@@ -23,16 +23,15 @@ class FrequencyPredictionTests(unittest.TestCase):
         self.assertAlmostEqual(metrics(time_sample)["mean"], 2000 / 3)
         self.assertAlmostEqual(metrics(event_sample)["mean"], 750)
 
-    def test_zero_width_uses_positive_edge_for_both_directions(self):
+    def test_both_directions_use_absolute_slope(self):
         W1                  = [[np.array([1.0]), np.array([1.0])]]
-        edges               = [[np.array([.4, -.3]), np.array([-.4, .3])]]
-        values, F1, R1, C1 = chirp_prediction.frequency_matrices(W1, 1, [-1], edges, [-3, 3], [[None, None]])
+        values, F1, R1, C1 = chirp_prediction.frequency_matrices(W1, [.3], [-3, 3], [[None, None]])
         np.testing.assert_allclose(values, [[[10], [10]]])
         np.testing.assert_allclose(C1, [[10, 10]])
 
     def test_no_crossings_preserve_zero_rate_time(self):
         W1                  = [[np.array([1.0]), None]]
-        values, F1, R1, C1 = chirp_prediction.frequency_matrices(W1, 1, [0], [[np.array([.5, 1.5]), None]], [10, 20], [[None, "no crossings"]])
+        values, F1, R1, C1 = chirp_prediction.frequency_matrices(W1, [1], [10, 20], [[None, "no crossings"]])
         time_sample         = chirp_prediction.matrix_samples([[.25, .75]], values, R1)
         event_sample        = chirp_prediction.matrix_samples([[.25, .75]], values, F1, C1)
         time_metrics        = metrics(time_sample)
@@ -43,13 +42,13 @@ class FrequencyPredictionTests(unittest.TestCase):
         self.assertAlmostEqual(metrics(event_sample)["mean"], 10)
 
     def test_missing_support_is_not_zero_rate(self):
-        values, F1, R1, C1 = chirp_prediction.frequency_matrices([[None]], 1, [0], [[None]], [10], [["mixed crossings"]])
+        values, F1, R1, C1 = chirp_prediction.frequency_matrices([[None]], [1], [10], [["mixed crossings"]])
         sample             = chirp_prediction.matrix_samples([[1]], values, R1)
         self.assertEqual(sample["coverage"], 0)
         self.assertTrue(np.isnan(metrics(sample)["mean"]))
 
     def test_excluded_cells_carry_no_weight_and_do_not_reduce_coverage(self):
-        values, F1, R1, C1 = chirp_prediction.frequency_matrices([[np.array([1.0]), None]], 1, [0], [[np.array([.5, 1.5]), None]], [10, 20], [[None, "mixed crossings"]])
+        values, F1, R1, C1 = chirp_prediction.frequency_matrices([[np.array([1.0]), None]], [1], [10, 20], [[None, "mixed crossings"]])
         missing            = chirp_prediction.matrix_samples([[.25, .75]], values, R1)
         excluded           = chirp_prediction.matrix_samples([[.25, .75]], values, R1, excluded=[[False, True]])
         self.assertAlmostEqual(missing["coverage"], .25)

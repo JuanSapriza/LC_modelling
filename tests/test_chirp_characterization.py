@@ -106,8 +106,8 @@ class ChirpCharacterizationTests(unittest.TestCase):
         records   = [(.1, 2, 1, 1)] * 9 + [(.7, 2, 3, -1), (1.2, 2, 100, 1), (1.2, 2, 100, -1)]
         cells     = characterization.group_records(records, characterization.bin_limits([.4, .8, 1.2]), characterization.bin_limits([1, 10], mirrored=True, logarithmic=True))
         baseline  = characterization.median_width(cells)
-        edges     = characterization.bin_limits([.25, .5, 1], mirrored=True, logarithmic=True)
-        counts, widths, directions = characterization.width_histograms(cells, baseline, edges)
+        centers   = characterization.width_bin_centers(1, 4, 4)  # Bins [0, 1), [1, 2), [2, 3), [3, inf).
+        counts, widths, directions = characterization.width_histograms(cells, centers)
         C1        = characterization.normalize_histograms(counts, globally=True)
         W1        = characterization.normalize_histograms(counts)
         self.assertEqual(cells[2][2], [])
@@ -115,28 +115,28 @@ class ChirpCharacterizationTests(unittest.TestCase):
         self.assertIsNone(counts[2][2])
         self.assertIsNone(C1[2][2])
         self.assertIsNone(W1[2][2])
-        self.assertEqual(counts[0][2][1], 9)  # Deviation -0.5 falls in the [-0.707, -0.354) bin.
-        self.assertEqual(counts[1][2][4], 1)  # Deviation +0.5 falls in the [0.354, 0.707) bin.
+        self.assertEqual(counts[0][2][1], 9)  # Width 1 falls in the [1, 2) bin.
+        self.assertEqual(counts[1][2][3], 1)  # Width 3 falls in the [3, inf) bin.
         self.assertAlmostEqual(C1[0][2].sum(), .9)
         self.assertAlmostEqual(C1[1][2].sum(), .1)
         self.assertEqual(W1[0][2].sum(), 1)
         self.assertEqual(W1[1][2].sum(), 1)
         self.assertEqual(directions[1][2], -1)  # Recorded direction, despite positive input slope.
-        np.testing.assert_array_equal(widths[1][2], -baseline * (edges + 1))
+        np.testing.assert_array_equal(widths[1][2], -np.array([0, 1, 2, 3, np.inf]))
 
-    def test_deviation_overflow_is_counted_and_uncomputable_cells_stay_empty(self):
-        cells = [[[(.5, 2, 1, 1), (.5, 2, 9, 1)]]]
-        edges = characterization.bin_limits([.1, .2], mirrored=True, logarithmic=True)
-        counts, _, _ = characterization.width_histograms(cells, 5, edges)
-        self.assertEqual(counts[0][0][0], 1)
-        self.assertEqual(counts[0][0][-1], 1)
+    def test_width_bins_are_even_from_zero_and_overflow_is_counted_in_the_last_bin(self):
+        centers = characterization.width_bin_centers(.5, 2, 4)
+        np.testing.assert_allclose(centers, [.125, .375, .625, .875])
+        np.testing.assert_allclose(characterization.width_bin_limits(centers), [0, .25, .5, .75, np.inf])
+        cells = [[[(.5, 2, 0, 1), (.5, 2, .3, 1), (.5, 2, 9, 1)]]]
+        counts, _, _ = characterization.width_histograms(cells, centers)
+        np.testing.assert_array_equal(counts[0][0], [1, 1, 0, 1])
         self.assertIsNone(characterization.median_width([[[]]]))
-        for baseline in (None, 0):
-            counts, widths, directions = characterization.width_histograms(cells, baseline, edges)
-            self.assertEqual(counts, [[None]])
-            self.assertEqual(widths, [[None]])
-            self.assertEqual(directions, [[None]])
-            self.assertEqual(characterization.normalize_histograms(counts, globally=True), [[None]])
+        counts, widths, directions = characterization.width_histograms([[[]]], centers)
+        self.assertEqual(counts, [[None]])
+        self.assertEqual(widths, [[None]])
+        self.assertEqual(directions, [[None]])
+        self.assertEqual(characterization.normalize_histograms(counts, globally=True), [[None]])
 
     def test_timestamp_cells_use_local_slope_and_width_histograms_keep_pair_counts(self):
         signal     = generator.generate_ramp_chirp(0, 1, [1])
@@ -151,7 +151,7 @@ class ChirpCharacterizationTests(unittest.TestCase):
         np.testing.assert_array_equal(cells, [[1, 1], [1, 0], [0, 0]])
         self.assertEqual(records[1][1], 0)  # The turnaround pair keeps its measured width but uses the ending timestamp's negative slope cell.
         grouped    = characterization.group_records(records * 2, amplitudes, slopes, cell_indices=np.tile(cells, (2, 1)))
-        counts, _, _ = characterization.width_histograms(grouped, .5, characterization.bin_limits([.1, 1], mirrored=True))
+        counts, _, _ = characterization.width_histograms(grouped, characterization.width_bin_centers(.5, 2, 4))
         self.assertEqual(sum(cell.sum() for row in counts for cell in row if cell is not None), 6)
         self.assertEqual(counts[1][0].sum(), 2)
         straight    = [records[0], records[2]]
@@ -330,7 +330,7 @@ class ChirpCharacterizationTests(unittest.TestCase):
             matrix_titles = [axis.get_title(loc="left") for axis in figures[1].axes if axis.get_title(loc="left")]  # Exclude the colorbar axis.
             self.assertEqual(matrix_titles, ["cell-normalized"])
             with namespace["CHARACTERIZATION_RUNS_FILE"].open("rb") as stream: saved = pickle.load(stream)
-            self.assertEqual(set(saved), {"adc_name", "input_signal", "runs", "amplitude_edges_V", "slope_edges_V_s", "power_parameters", "empirical"})
+            self.assertEqual(set(saved), {"adc_name", "input_signal", "runs", "amplitude_edges_V", "slope_edges_V_s", "power_parameters", "nominal_width_V", "empirical"})
             self.assertEqual(len(saved["runs"]), 2)
             for run in saved["runs"]:
                 self.assertEqual(set(run), {"crossings", "energy_J", "time_s"})  # No per-step arrays.

@@ -207,21 +207,33 @@ def median_width(cells):
     return float(np.median(medians)) if medians else None
 
 
-def width_histograms(cells, baseline_width_V, deviation_edges):
-    """Histogram normalized deviations and recover signed edges from each cell's event direction."""
+def width_bin_centers(nominal_width_V, range_nominal, bins_n):
+    """Return evenly spaced |width| bin centers covering 0 to range_nominal nominal widths."""
+    step_V = range_nominal * nominal_width_V / bins_n
+    return (np.arange(bins_n) + 0.5) * step_V
+
+
+def width_bin_limits(width_centers_V):
+    """Return |width| limits: the first bin starts at zero and the last bin extends to +inf (it also counts wider intervals)."""
+    limits    = bin_limits(width_centers_V)
+    limits[0] = 0
+    return limits
+
+
+def width_histograms(cells, width_centers_V):
+    """Histogram each cell's |width| on the fixed width bins and recover signed edges from each cell's event direction."""
     counts        = [[None for cell in row] for row in cells]
     width_edges_V = [[None for cell in row] for row in cells]
     directions    = [[None for cell in row] for row in cells]
-    if baseline_width_V is None or baseline_width_V == 0 or not np.isfinite(baseline_width_V): return counts, width_edges_V, directions
+    limits_V      = width_bin_limits(width_centers_V)
     for amplitude_index, row in enumerate(cells):
         for slope_index, cell in enumerate(row):
             if not cell: continue
-            widths    = np.asarray([record[2] for record in cell])
-            deviation = (widths - baseline_width_V) / baseline_width_V
+            widths    = np.abs([record[2] for record in cell])
             direction = cell[0][3]
-            counts[amplitude_index][slope_index]        = np.histogram(deviation, bins=deviation_edges)[0]
-            # DOWN edges descend: retain the original deviation-bin order and its counts.
-            width_edges_V[amplitude_index][slope_index] = direction * baseline_width_V * (deviation_edges + 1)
+            counts[amplitude_index][slope_index]        = np.histogram(widths, bins=limits_V)[0]
+            # DOWN edges descend: retain the original width-bin order and its counts.
+            width_edges_V[amplitude_index][slope_index] = direction * limits_V
             directions[amplitude_index][slope_index]    = direction
     return counts, width_edges_V, directions
 

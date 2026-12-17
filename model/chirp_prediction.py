@@ -30,14 +30,14 @@ def weighted_metrics(values, weights, coverage=1.0):
     return metrics
 
 
-def frequency_matrices(W1, baseline_width_V, deviation_centers, width_edges_V, slope_centers_V_s, undefined_reasons):
+def frequency_matrices(W1, width_centers_V, slope_centers_V_s, undefined_reasons):
     """Transform width-bin masses into crossing frequencies, time probabilities and mean cell rates."""
-    shape       = (len(W1), len(W1[0]), len(deviation_centers))
+    shape       = (len(W1), len(W1[0]), len(width_centers_V))
     frequencies = np.full(shape, np.nan)
     F1          = np.full(shape, np.nan)
     R1          = np.full(shape, np.nan)
     C1          = np.full(shape[:2], np.nan)
-    widths      = baseline_width_V * (1 + np.asarray(deviation_centers, dtype=float))
+    widths      = np.asarray(width_centers_V, dtype=float)
     for row, cells in enumerate(W1):
         for column, mass in enumerate(cells):
             if mass is None:
@@ -47,14 +47,8 @@ def frequency_matrices(W1, baseline_width_V, deviation_centers, width_edges_V, s
                     R1[row, column]             = 0
                     R1[row, column, 0]          = 1
                 continue
-            cell_widths = widths.copy()
-            # The zero-width representative uses the finite positive edge agreed for this bin.
-            for index in np.flatnonzero(cell_widths == 0):
-                edges              = np.asarray(width_edges_V[row][column][index:index + 2])
-                edges              = edges * np.sign(edges[1] - edges[0])
-                cell_widths[index] = np.max(edges[np.isfinite(edges)])
             with np.errstate(divide="ignore", invalid="ignore"):
-                frequency = np.abs(slope_centers_V_s[column] / cell_widths)
+                frequency = np.abs(slope_centers_V_s[column] / widths)
             frequency[~np.isfinite(frequency)] = np.nan
             frequencies[row, column]          = frequency
             F1[row, column]                   = mass
